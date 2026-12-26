@@ -3,6 +3,7 @@
   "buildCommand": "pnpm run build:web",
   "outputDirectory": "apps/mobile/dist",
   "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
 }

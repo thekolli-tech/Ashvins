@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Image, Platform, Pressable, StyleSheet, Text, View, type ImageSourcePropType } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
+import { useTheme } from '../services/theme-context';
 
 export type JivaMood =
   | 'happy'
@@ -52,6 +53,7 @@ export function JivaMascot({
   onPress,
   float = true,
 }: JivaMascotProps) {
+  const { theme } = useTheme();
   const bob = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -83,8 +85,13 @@ export function JivaMascot({
         accessibilityLabel={`Jiva assistant feeling ${mood}`}
       />
       {label ? (
-        <View style={styles.bubble}>
-          <Text style={styles.bubbleText}>{label}</Text>
+        <View
+          style={[
+            styles.bubble,
+            { backgroundColor: theme.surface, borderColor: theme.border },
+          ]}
+        >
+          <Text style={[styles.bubbleText, { color: theme.text }]}>{label}</Text>
         </View>
       ) : null}
     </Animated.View>

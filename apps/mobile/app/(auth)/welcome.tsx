@@ -12,26 +12,25 @@ import { router } from 'expo-router';
 import { accessibility, brandColors, fontFamilies, spacing } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import { PulseBackdrop } from '../../src/components/PulseBackdrop';
-import { JIVA_MOODS, JivaMascot } from '../../src/components/JivaMascot';
+import { JivaChatWidget } from '../../src/components/JivaChatWidget';
+import { useTheme } from '../../src/services/theme-context';
 
 export default function WelcomeScreen() {
   const t = getMessages('en');
+  const { theme, isDark, toggleTheme } = useTheme();
   const [consentOpen, setConsentOpen] = useState(false);
-  const [jivaIndex, setJivaIndex] = useState(0);
-  const currentMood = JIVA_MOODS[jivaIndex] ?? 'happy';
-
-  const cycleMood = () => setJivaIndex((i) => (i + 1) % JIVA_MOODS.length);
 
   const webSceneStyle =
     Platform.OS === 'web'
       ? ({
-          backgroundImage:
-            'radial-gradient(680px circle at 50% 50%, rgba(255, 107, 0, 0.045), transparent 62%)',
+          backgroundImage: isDark
+            ? 'radial-gradient(680px circle at 50% 50%, rgba(255, 107, 0, 0.08), transparent 62%)'
+            : 'radial-gradient(680px circle at 50% 50%, rgba(255, 107, 0, 0.045), transparent 62%)',
         } as unknown as object)
       : undefined;
 
   return (
-    <View style={[styles.scene, webSceneStyle]}>
+    <View style={[styles.scene, { backgroundColor: theme.bg }, webSceneStyle]}>
       {/* Orange ECG pulse meter sweeping across the background */}
       <PulseBackdrop />
 
@@ -43,53 +42,88 @@ export default function WelcomeScreen() {
           resizeMode="contain"
           accessibilityLabel="Ashvins"
         />
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setConsentOpen(true)}
-          style={({ pressed, hovered }) => [
-            styles.navAuthBtn,
-            pressed && styles.navAuthBtnPressed,
-            Platform.OS === 'web'
-              ? ({
-                  transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
-                  transform: pressed ? 'scale(0.98)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
-                  backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-                  boxShadow: hovered
-                    ? '0 8px 20px rgba(255, 107, 0, 0.24)'
-                    : '0 4px 12px rgba(255, 107, 0, 0.16)',
-                } as unknown as object)
-              : undefined,
-          ]}
-        >
-          <Text style={styles.navAuthBtnText}>Login / Sign up</Text>
-        </Pressable>
+
+        <View style={styles.navActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            onPress={toggleTheme}
+            style={({ pressed, hovered }) => [
+              styles.themeBtn,
+              {
+                backgroundColor: theme.surface,
+                borderColor: theme.border,
+              },
+              pressed && styles.pressed,
+              Platform.OS === 'web'
+                ? ({
+                    transition: 'transform 160ms ease, border-color 160ms ease',
+                    transform: hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                  } as unknown as object)
+                : undefined,
+            ]}
+          >
+            <Text style={[styles.themeIcon, { color: theme.text }]}>
+              {isDark ? '☀' : '☾'}
+            </Text>
+            <Text style={[styles.themeLabel, { color: theme.textSecondary }]}>
+              {isDark ? 'Light' : 'Dark'}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setConsentOpen(true)}
+            style={({ pressed, hovered }) => [
+              styles.navAuthBtn,
+              pressed && styles.navAuthBtnPressed,
+              Platform.OS === 'web'
+                ? ({
+                    transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
+                    transform: pressed ? 'scale(0.98)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                    backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                    boxShadow: hovered
+                      ? '0 8px 20px rgba(255, 107, 0, 0.24)'
+                      : '0 4px 12px rgba(255, 107, 0, 0.16)',
+                  } as unknown as object)
+                : undefined,
+            ]}
+          >
+            <Text style={styles.navAuthBtnText}>Login / Sign up</Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* Pure centered transparent Ashvins logo */}
       <View style={styles.centerStage}>
         <Image
           source={require('../../assets/ashvins-logo-transparent.png')}
-          style={styles.logo}
+          style={[
+            styles.logo,
+            isDark && Platform.OS === 'web'
+              ? ({
+                  filter: 'drop-shadow(0 6px 24px rgba(255, 107, 0, 0.18))',
+                } as unknown as object)
+              : undefined,
+          ]}
           resizeMode="contain"
           accessibilityLabel="Ashvins by Genemax"
         />
       </View>
 
-      {/* Meet Jiva floating softly in the bottom-right corner */}
-      <View style={styles.jivaCorner}>
-        <JivaMascot
-          mood={currentMood}
-          size={86}
-          label="Meet Jiva"
-          onPress={cycleMood}
-        />
-      </View>
+      {/* Interactive Jiva AI Chatbox Widget */}
+      <JivaChatWidget />
 
       {/* Care, connected. pill anchored at bottom */}
-      <View style={styles.bottomFooter}>
-        <View style={styles.pill}>
+      <View style={styles.bottomFooter} pointerEvents="none">
+        <View
+          style={[
+            styles.pill,
+            { backgroundColor: theme.pillBg, borderColor: theme.pillBorder },
+          ]}
+        >
           <View style={styles.pillPulse} />
-          <Text style={styles.pillText}>{t.brand.tagline}</Text>
+          <Text style={[styles.pillText, { color: theme.pillText }]}>{t.brand.tagline}</Text>
         </View>
       </View>
 
@@ -100,10 +134,19 @@ export default function WelcomeScreen() {
         animationType="fade"
         onRequestClose={() => setConsentOpen(false)}
       >
-        <Pressable style={styles.modalBackdrop} onPress={() => setConsentOpen(false)}>
-          <Pressable style={styles.modalCard} onPress={() => undefined}>
-            <Text style={styles.modalTitle}>Before you continue</Text>
-            <Text style={styles.modalBody}>
+        <Pressable
+          style={[styles.modalBackdrop, { backgroundColor: theme.overlay }]}
+          onPress={() => setConsentOpen(false)}
+        >
+          <Pressable
+            style={[
+              styles.modalCard,
+              { backgroundColor: theme.surface, borderColor: theme.border },
+            ]}
+            onPress={() => undefined}
+          >
+            <Text style={[styles.modalTitle, { color: theme.text }]}>Before you continue</Text>
+            <Text style={[styles.modalBody, { color: theme.textSecondary }]}>
               By continuing, you agree to the Ashvins Terms of Use and Privacy Policy. Ashvins is
               not an emergency response or diagnostic service.
             </Text>
@@ -136,7 +179,7 @@ export default function WelcomeScreen() {
                 onPress={() => setConsentOpen(false)}
                 style={styles.modalCancelBtn}
               >
-                <Text style={styles.modalCancelText}>Cancel</Text>
+                <Text style={[styles.modalCancelText, { color: theme.textMuted }]}>Cancel</Text>
               </Pressable>
             </View>
           </Pressable>
@@ -149,7 +192,6 @@ export default function WelcomeScreen() {
 const styles = StyleSheet.create({
   scene: {
     flex: 1,
-    backgroundColor: '#F6F7F9',
     overflow: 'hidden',
   },
   topNav: {
@@ -164,6 +206,32 @@ const styles = StyleSheet.create({
   navIcon: {
     width: 48,
     height: 33,
+  },
+  navActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  themeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderRadius: 999,
+  },
+  themeIcon: {
+    fontSize: 13.5,
+    lineHeight: 16,
+  },
+  themeLabel: {
+    fontFamily: fontFamilies.display,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  pressed: {
+    opacity: 0.85,
   },
   navAuthBtn: {
     backgroundColor: brandColors.pulseOrange,
@@ -195,12 +263,6 @@ const styles = StyleSheet.create({
     height: 238,
     maxWidth: '90%',
   },
-  jivaCorner: {
-    position: 'absolute',
-    right: 28,
-    bottom: 28,
-    zIndex: 12,
-  },
   bottomFooter: {
     width: '100%',
     alignItems: 'center',
@@ -213,9 +275,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 7,
-    backgroundColor: '#FFF6EF',
     borderWidth: 1,
-    borderColor: 'rgba(255, 107, 0, 0.18)',
     borderRadius: 999,
     paddingHorizontal: 15,
     paddingVertical: 6,
@@ -230,13 +290,11 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.display,
     fontSize: 11.5,
     fontWeight: '600',
-    color: brandColors.pulseOrangeDeep,
     letterSpacing: 0.6,
     textTransform: 'uppercase',
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 17, 21, 0.42)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: spacing.md,
@@ -244,10 +302,8 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 400,
-    backgroundColor: '#FFFFFF',
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#EAECEF',
     paddingHorizontal: 26,
     paddingVertical: 28,
     shadowColor: '#0F1115',
@@ -260,7 +316,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.display,
     fontSize: 20,
     fontWeight: '700',
-    color: brandColors.obsidian,
     letterSpacing: -0.3,
     marginBottom: 10,
   },
@@ -268,7 +323,6 @@ const styles = StyleSheet.create({
     fontFamily: fontFamilies.sans,
     fontSize: 14.5,
     lineHeight: 22,
-    color: '#4B5563',
     marginBottom: 22,
   },
   modalActions: {
@@ -297,7 +351,6 @@ const styles = StyleSheet.create({
   },
   modalCancelText: {
     fontFamily: fontFamilies.display,
-    color: '#6B7280',
     fontSize: 14,
     fontWeight: '600',
   },
