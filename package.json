@@ -18,7 +18,8 @@
     "dev:api": "pnpm --filter @g-health/api dev",
     "dev:admin": "pnpm --filter @g-health/admin dev",
     "dev:pharmacy": "pnpm --filter @g-health/pharmacy dev",
-    "dev:mobile": "pnpm --filter @g-health/mobile start"
+    "dev:mobile": "pnpm --filter @g-health/mobile start",
+    "build:web": "pnpm --filter @g-health/mobile^... build && pnpm --filter @g-health/mobile exec expo export --platform web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
