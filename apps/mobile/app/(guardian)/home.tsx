@@ -1,14 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { accessibility, brandColors, lightTheme, spacing, typography } from '@g-health/design-tokens';
+import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { GuardianInvitationView, SupportedLocale } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { useAuth } from '../../src/services/auth-context';
+import { useTheme } from '../../src/services/theme-context';
+import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 
 export default function GuardianHomeScreen() {
   const { user, logout } = useAuth();
+  const { theme } = useTheme();
   const [locale, setLocale] = useState<SupportedLocale>('en');
   const [relationships, setRelationships] = useState<GuardianInvitationView[]>([]);
   const t = getMessages(locale);
@@ -21,68 +24,105 @@ export default function GuardianHomeScreen() {
   }, []);
 
   const tiles = [
-    { key: 'invitations', label: t.guardian.invitations, route: '/(guardian)/invitations' as const },
-    { key: 'carePlan', label: t.guardian.carePlan, route: '/(guardian)/care-plan' as const },
-    { key: 'checkins', label: t.guardian.checkins, route: '/(guardian)/checkins' as const },
-    { key: 'settings', label: t.guardian.settings, route: '/(guardian)/settings' as const },
+    { key: 'invitations', label: t.guardian.invitations, sub: 'Pending family invites', route: '/(guardian)/invitations' as const, badge: '01', accent: true },
+    { key: 'carePlan', label: t.guardian.carePlan, sub: 'Shared care timeline', route: '/(guardian)/care-plan' as const, badge: '02', accent: false },
+    { key: 'checkins', label: t.guardian.checkins, sub: 'Daily well-being updates', route: '/(guardian)/checkins' as const, badge: '03', accent: false },
+    { key: 'settings', label: t.guardian.settings, sub: 'Alerts & preferences', route: '/(guardian)/settings' as const, badge: '04', accent: false },
   ];
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.title}>{t.guardian.title}</Text>
-          <Text style={styles.meta}>
-            {user?.fullName ?? 'Guardian'} · {relationships.length} {t.guardian.connectedPatients}
-          </Text>
-        </View>
+    <AppShell
+      mode="guardian"
+      activeTab="home"
+      title={t.guardian.title}
+      subtitle={`${user?.fullName ?? 'Guardian'} · ${relationships.length} ${t.guardian.connectedPatients.toLowerCase()}`}
+      rightAction={
         <Pressable
-          style={styles.langBtn}
+          accessibilityRole="button"
           onPress={() => setLocale((l) => (l === 'en' ? 'kn' : 'en'))}
+          style={[styles.langBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
-          <Text style={styles.langText}>{locale === 'en' ? 'ಕನ್ನಡ' : 'EN'}</Text>
+          <Text style={[styles.langText, { color: theme.text }]}>
+            {locale === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+          </Text>
         </Pressable>
-      </View>
-
-      <Text style={styles.notice}>{t.guardian.missedReminderNotice}</Text>
+      }
+    >
+      <DepthCard style={styles.banner}>
+        <StatusPill label="Consent-first access" tone="accent" />
+        <Text style={[styles.bannerText, { color: theme.textSecondary }]}>
+          {t.guardian.missedReminderNotice}
+        </Text>
+      </DepthCard>
 
       <View style={styles.grid}>
         {tiles.map((tile) => (
-          <Pressable
+          <DepthCard
             key={tile.key}
-            accessibilityRole="button"
-            style={styles.tile}
+            accent={tile.accent}
             onPress={() => router.push(tile.route)}
+            style={styles.tile}
           >
-            <Text style={styles.tileLabel}>{tile.label}</Text>
-          </Pressable>
+            <View
+              style={[
+                styles.badge,
+                {
+                  backgroundColor: tile.accent ? 'rgba(255,255,255,0.2)' : theme.surfaceAlt,
+                  borderColor: tile.accent ? 'rgba(255,255,255,0.28)' : theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.badgeText, { color: tile.accent ? '#FFFFFF' : theme.textMuted }]}>
+                {tile.badge}
+              </Text>
+            </View>
+            <View>
+              <Text style={[styles.tileLabel, { color: tile.accent ? '#FFFFFF' : theme.text }]}>
+                {tile.label}
+              </Text>
+              <Text style={[styles.tileSub, { color: tile.accent ? 'rgba(255,255,255,0.88)' : theme.textSecondary }]}>
+                {tile.sub}
+              </Text>
+            </View>
+          </DepthCard>
         ))}
       </View>
 
-      <Pressable
-        style={styles.signOutBtn}
-        onPress={async () => {
-          await logout();
-          router.replace('/(auth)/welcome');
-        }}
-      >
-        <Text style={styles.signOutText}>Sign out</Text>
-      </Pressable>
-    </ScrollView>
+      <View style={styles.footerRow}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.push('/(patient)/home')}
+          style={[styles.footerBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
+          <Text style={[styles.footerBtnText, { color: theme.text }]}>Switch to Patient View</Text>
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          onPress={async () => {
+            await logout();
+            router.replace('/(auth)/welcome');
+          }}
+          style={[styles.footerBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+        >
+          <Text style={[styles.footerBtnText, { color: brandColors.pulseOrangeDeep }]}>Sign out</Text>
+        </Pressable>
+      </View>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: lightTheme.background, padding: spacing.lg, paddingTop: spacing.xxl },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: spacing.md },
-  title: { fontSize: typography.fontSize.headline, fontWeight: '700', color: brandColors.obsidian },
-  meta: { fontSize: typography.fontSize.body, color: lightTheme.textSecondary, marginTop: spacing.xs },
-  langBtn: { minHeight: accessibility.minTouchTarget, justifyContent: 'center', paddingHorizontal: spacing.md, borderRadius: 12, borderWidth: 1.5, borderColor: brandColors.pulseOrange, backgroundColor: lightTheme.surface },
-  langText: { fontSize: typography.fontSize.body, fontWeight: '700', color: brandColors.pulseOrangeDeep },
-  notice: { fontSize: typography.fontSize.caption, color: lightTheme.textSecondary, marginBottom: spacing.lg, lineHeight: 18 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  tile: { width: '47%', minHeight: 108, borderRadius: 18, backgroundColor: lightTheme.surface, borderWidth: 1.5, borderColor: lightTheme.border, justifyContent: 'center', alignItems: 'center', padding: spacing.md },
-  tileLabel: { fontSize: typography.fontSize.bodyLarge, fontWeight: '700', color: brandColors.obsidian, textAlign: 'center' },
-  signOutBtn: { marginTop: spacing.xl, minHeight: accessibility.minTouchTarget, borderRadius: 12, borderWidth: 1.5, borderColor: lightTheme.border, justifyContent: 'center', alignItems: 'center', backgroundColor: lightTheme.surface },
-  signOutText: { fontSize: typography.fontSize.body, fontWeight: '600', color: brandColors.obsidian },
+  langBtn: { height: 36, paddingHorizontal: 13, borderRadius: 999, borderWidth: 1, justifyContent: 'center' },
+  langText: { fontFamily: fontFamilies.display, fontSize: 12.5, fontWeight: '600' },
+  banner: { gap: 8 },
+  bannerText: { fontFamily: fontFamilies.sans, fontSize: 13.5, lineHeight: 20 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  tile: { width: '48.2%', minWidth: 150, flexGrow: 1, minHeight: 130, justifyContent: 'space-between', gap: 14 },
+  badge: { alignSelf: 'flex-start', paddingHorizontal: 9, paddingVertical: 4, borderRadius: 9, borderWidth: 1 },
+  badgeText: { fontFamily: fontFamilies.display, fontSize: 11, fontWeight: '700' },
+  tileLabel: { fontFamily: fontFamilies.display, fontSize: 17, fontWeight: '700' },
+  tileSub: { fontFamily: fontFamilies.sans, fontSize: 12.5, marginTop: 2 },
+  footerRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  footerBtn: { flex: 1, minWidth: 160, minHeight: 44, borderRadius: 14, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  footerBtnText: { fontFamily: fontFamilies.display, fontSize: 13.5, fontWeight: '600' },
 });

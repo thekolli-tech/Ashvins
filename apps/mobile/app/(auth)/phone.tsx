@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { accessibility, brandColors, fontFamilies, lightTheme, spacing, typography } from '@g-health/design-tokens';
 import { validatePhoneInput } from '../../src/services/auth-logic';
 import { useAuth } from '../../src/services/auth-context';
+import { useTheme } from '../../src/services/theme-context';
 
 interface CountryOption {
   name: string;
@@ -35,6 +36,7 @@ const COUNTRY_OPTIONS: CountryOption[] = [
 
 export default function PhoneNumberScreen() {
   const { setPendingPhone } = useAuth();
+  const { theme } = useTheme();
   const [selectedCountry, setSelectedCountry] = useState<CountryOption>(COUNTRY_OPTIONS[0]!);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState('');
@@ -59,47 +61,56 @@ export default function PhoneNumberScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.outer} keyboardShouldPersistTaps="handled">
-      <View style={styles.shell}>
+    <ScrollView
+      style={{ backgroundColor: theme.bg }}
+      contentContainerStyle={[styles.outer, { backgroundColor: theme.bg }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.shell, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backLink}>
-          <Text style={styles.backLinkText}>← Back</Text>
+          <Text style={[styles.backLinkText, { color: theme.textMuted }]}>← Back</Text>
         </Pressable>
 
-        <Text style={styles.heading}>Enter your mobile number</Text>
-        <Text style={styles.subheading}>
-          We will send a 6-digit verification code via Firebase Phone Authentication.
+        <Text style={[styles.heading, { color: theme.text }]}>Enter your mobile number</Text>
+        <Text style={[styles.subheading, { color: theme.textSecondary }]}>
+          We will send a 6-digit verification code to verify your number.
         </Text>
 
-        <Text style={styles.label}>Mobile number</Text>
-        <View style={[styles.inputRow, error && styles.inputRowError]}>
+        <Text style={[styles.label, { color: theme.text }]}>Mobile number</Text>
+        <View
+          style={[
+            styles.inputRow,
+            { backgroundColor: theme.inputBg, borderColor: error ? lightTheme.danger : theme.border },
+          ]}
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Select country code"
-            style={styles.countryTrigger}
+            style={[styles.countryTrigger, { backgroundColor: theme.surfaceAlt }]}
             onPress={() => {
               setSearch('');
               setDropdownOpen(true);
             }}
           >
             <Text style={styles.flag}>{selectedCountry.flag}</Text>
-            <Text style={styles.codeText}>{selectedCountry.code}</Text>
-            <Text style={styles.chevron}>▾</Text>
+            <Text style={[styles.codeText, { color: theme.text }]}>{selectedCountry.code}</Text>
+            <Text style={[styles.chevron, { color: theme.textMuted }]}>▾</Text>
           </Pressable>
 
-          <View style={styles.divider} />
+          <View style={[styles.divider, { backgroundColor: theme.border }]} />
 
           <TextInput
             accessibilityLabel="Mobile number"
             keyboardType="phone-pad"
             placeholder="98765 43210"
-            placeholderTextColor="#9CA3AF"
+            placeholderTextColor={theme.textMuted}
             maxLength={15}
             value={localNumber}
             onChangeText={(text) => {
               setLocalNumber(text);
               if (error) setError(null);
             }}
-            style={styles.input}
+            style={[styles.input, { color: theme.text }]}
           />
         </View>
 

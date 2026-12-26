@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { accessibility, brandColors, lightTheme, spacing, typography } from '@g-health/design-tokens';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { HealthDocumentView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
+import { useTheme } from '../../src/services/theme-context';
+import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 
 export default function HealthVaultScreen() {
   const t = getMessages('en');
+  const { theme } = useTheme();
   const [docs, setDocs] = useState<HealthDocumentView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -20,37 +22,88 @@ export default function HealthVaultScreen() {
       .finally(() => setLoading(false));
   }, [t.home.offlineNotice]);
 
+  const handleUploadPick = () => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/pdf,image/png,image/jpeg,image/webp';
+    input.onchange = () => {
+      const f = input.files?.[0];
+      if (!f) return;
+      const item: HealthDocumentView = {
+        id: `local-${Date.now()}`,
+        patientId: 'dev-preview-profile',
+        documentType: 'lab_report',
+        title: f.name,
+        description: null,
+        mimeType: f.type || 'application/octet-stream',
+        fileSize: f.size,
+        checksumSha256: 'local-preview',
+        sourceType: 'PATIENT_ENTERED',
+        providerName: null,
+        documentDate: new Date().toISOString().slice(0, 10),
+        uploadStatus: 'uploaded',
+        createdAt: new Date().toISOString(),
+      };
+      setDocs((prev) => [item, ...prev]);
+    };
+    input.click();
+  };
+
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t.vault.title}</Text>
-      <Text style={styles.privacy}>{t.vault.privateNotice}</Text>
+    <AppShell
+      mode="patient"
+      activeTab="vault"
+      title={t.vault.title}
+      subtitle={t.vault.privateNotice}
+      rightAction={
+        <Pressable accessibilityRole="button" onPress={handleUploadPick} style={styles.uploadBtn}>
+          <Text style={styles.uploadBtnText}>+ Upload</Text>
+        </Pressable>
+      }
+    >
       {loading ? <ActivityIndicator size="large" color={brandColors.pulseOrange} /> : null}
-      {error ? <Text style={styles.notice}>{error}</Text> : null}
-      {!loading && docs.length === 0 ? <Text style={styles.empty}>{t.vault.empty}</Text> : null}
-      {docs.map((d) => (
-        <View key={d.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{d.title}</Text>
-          <Text style={styles.cardMeta}>
-            {d.documentType} · {d.documentDate ?? 'Undated'} · {d.uploadStatus}
+      {error && docs.length === 0 ? (
+        <DepthCard>
+          <StatusPill label="Offline preview" tone="warning" />
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 8 }]}>{error}</Text>
+        </DepthCard>
+      ) : null}
+      {!loading && docs.length === 0 ? (
+        <DepthCard>
+          <Text style={[styles.cardTitle, { color: theme.text }]}>{t.vault.empty}</Text>
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 4 }]}>
+            Click + Upload to add a prescription, lab report, scan, or bill (PDF or photo).
           </Text>
-        </View>
+        </DepthCard>
+      ) : null}
+      {docs.map((d) => (
+        <DepthCard key={d.id} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{d.title}</Text>
+            <StatusPill label={d.uploadStatus} tone="success" />
+          </View>
+          <Text style={[styles.meta, { color: theme.textMuted }]}>
+            {d.documentType} · {d.documentDate ?? 'Undated'} · {Math.max(1, Math.round(d.fileSize / 1024))} KB
+          </Text>
+        </DepthCard>
       ))}
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backText}>Back</Text>
-      </Pressable>
-    </ScrollView>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: lightTheme.background, padding: spacing.lg, paddingTop: spacing.xxl },
-  title: { fontSize: typography.fontSize.headline, fontWeight: '700', color: brandColors.obsidian, marginBottom: spacing.xs },
-  privacy: { fontSize: typography.fontSize.caption, color: lightTheme.textSecondary, marginBottom: spacing.md, lineHeight: 18 },
-  notice: { color: brandColors.pulseOrangeDeep, fontSize: typography.fontSize.body, marginBottom: spacing.md },
-  empty: { color: lightTheme.textSecondary, fontSize: typography.fontSize.bodyLarge, marginVertical: spacing.lg },
-  card: { backgroundColor: lightTheme.surface, borderRadius: 14, borderWidth: 1, borderColor: lightTheme.border, padding: spacing.md, marginBottom: spacing.md },
-  cardTitle: { fontSize: typography.fontSize.bodyLarge, fontWeight: '700', color: brandColors.obsidian },
-  cardMeta: { fontSize: typography.fontSize.body, color: lightTheme.textSecondary, marginTop: spacing.xs },
-  backBtn: { marginTop: spacing.lg, minHeight: accessibility.minTouchTarget, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: lightTheme.border, backgroundColor: lightTheme.surface },
-  backText: { fontSize: typography.fontSize.body, fontWeight: '600', color: brandColors.obsidian },
+  uploadBtn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: brandColors.pulseOrange,
+    justifyContent: 'center',
+  },
+  uploadBtnText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
+  card: { gap: 6 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  cardTitle: { fontFamily: fontFamilies.display, fontSize: 16.5, fontWeight: '700', flex: 1 },
+  meta: { fontFamily: fontFamilies.sans, fontSize: 13 },
+  body: { fontFamily: fontFamilies.sans, fontSize: 14, lineHeight: 20 },
 });

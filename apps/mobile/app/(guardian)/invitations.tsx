@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { accessibility, brandColors, lightTheme, spacing, typography } from '@g-health/design-tokens';
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import type { GuardianInvitationView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
+import { useTheme } from '../../src/services/theme-context';
+import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 
 export default function GuardianInvitationsScreen() {
+  const { theme } = useTheme();
   const [invites, setInvites] = useState<GuardianInvitationView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,47 +36,55 @@ export default function GuardianInvitationsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Pending Invitations</Text>
+    <AppShell
+      mode="guardian"
+      activeTab="invitations"
+      title="Pending Invitations"
+      subtitle="Accepting an invite connects your account; record access still requires explicit patient consent."
+    >
       {loading ? <ActivityIndicator size="large" color={brandColors.pulseOrange} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <DepthCard>
+          <StatusPill label="Offline preview" tone="warning" />
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 8 }]}>{error}</Text>
+        </DepthCard>
+      ) : null}
       {!loading && invites.length === 0 ? (
-        <Text style={styles.empty}>No pending guardian invitations.</Text>
+        <DepthCard>
+          <Text style={[styles.body, { color: theme.textSecondary }]}>No pending guardian invitations.</Text>
+        </DepthCard>
       ) : null}
       {invites.map((inv) => (
-        <View key={inv.id} style={styles.card}>
-          <Text style={styles.cardTitle}>Relationship: {inv.relationship}</Text>
-          <Text style={styles.cardMeta}>Status: {inv.status}</Text>
+        <DepthCard key={inv.id} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{inv.relationship}</Text>
+            <StatusPill label={inv.status} tone="accent" />
+          </View>
           <View style={styles.actions}>
             <Pressable style={styles.acceptBtn} onPress={() => void respond(inv.id, true)}>
               <Text style={styles.acceptText}>Accept</Text>
             </Pressable>
-            <Pressable style={styles.rejectBtn} onPress={() => void respond(inv.id, false)}>
-              <Text style={styles.rejectText}>Reject</Text>
+            <Pressable
+              style={[styles.rejectBtn, { borderColor: theme.border, backgroundColor: theme.surfaceAlt }]}
+              onPress={() => void respond(inv.id, false)}
+            >
+              <Text style={[styles.rejectText, { color: theme.text }]}>Reject</Text>
             </Pressable>
           </View>
-        </View>
+        </DepthCard>
       ))}
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backText}>Back</Text>
-      </Pressable>
-    </ScrollView>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: lightTheme.background, padding: spacing.lg, paddingTop: spacing.xxl },
-  title: { fontSize: typography.fontSize.headline, fontWeight: '700', color: brandColors.obsidian, marginBottom: spacing.md },
-  empty: { color: lightTheme.textSecondary, fontSize: typography.fontSize.bodyLarge },
-  error: { color: lightTheme.danger, fontSize: typography.fontSize.body, marginBottom: spacing.sm },
-  card: { backgroundColor: lightTheme.surface, borderRadius: 14, borderWidth: 1, borderColor: lightTheme.border, padding: spacing.md, marginBottom: spacing.md },
-  cardTitle: { fontSize: typography.fontSize.bodyLarge, fontWeight: '700', color: brandColors.obsidian },
-  cardMeta: { fontSize: typography.fontSize.caption, color: lightTheme.textSecondary, marginTop: spacing.xs },
-  actions: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md },
-  acceptBtn: { flex: 1, minHeight: accessibility.minTouchTarget, backgroundColor: brandColors.pulseOrange, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  acceptText: { color: '#FFFFFF', fontWeight: '700' },
-  rejectBtn: { flex: 1, minHeight: accessibility.minTouchTarget, borderColor: lightTheme.border, borderWidth: 1.5, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  rejectText: { color: brandColors.obsidian, fontWeight: '700' },
-  backBtn: { marginTop: spacing.xl, minHeight: accessibility.minTouchTarget, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: lightTheme.border, backgroundColor: lightTheme.surface },
-  backText: { fontSize: typography.fontSize.body, fontWeight: '600', color: brandColors.obsidian },
+  card: { gap: 10 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { fontFamily: fontFamilies.display, fontSize: 17, fontWeight: '700' },
+  body: { fontFamily: fontFamilies.sans, fontSize: 14, lineHeight: 20 },
+  actions: { flexDirection: 'row', gap: 10 },
+  acceptBtn: { flex: 1, minHeight: 42, backgroundColor: brandColors.pulseOrange, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  acceptText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  rejectBtn: { flex: 1, minHeight: 42, borderWidth: 1, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
+  rejectText: { fontFamily: fontFamilies.display, fontWeight: '600', fontSize: 14 },
 });

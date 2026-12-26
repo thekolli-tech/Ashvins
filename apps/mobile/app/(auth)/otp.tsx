@@ -13,6 +13,7 @@ import { router } from 'expo-router';
 import { accessibility, brandColors, fontFamilies, lightTheme, spacing } from '@g-health/design-tokens';
 import { validateOtpInput } from '../../src/services/auth-logic';
 import { useAuth } from '../../src/services/auth-context';
+import { useTheme } from '../../src/services/theme-context';
 
 const OTP_LENGTH = 6;
 const RESEND_COOLDOWN_SECONDS = 30;
@@ -20,6 +21,7 @@ const DEV_PREVIEW_OTP = '123456';
 
 export default function OtpVerificationScreen() {
   const { pendingPhone, firebaseConfigured, startDevSession } = useAuth();
+  const { theme } = useTheme();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
@@ -122,16 +124,20 @@ export default function OtpVerificationScreen() {
   const isComplete = digits.every((d) => d.length === 1);
 
   return (
-    <ScrollView contentContainerStyle={styles.outer} keyboardShouldPersistTaps="handled">
-      <View style={styles.shell}>
+    <ScrollView
+      style={{ backgroundColor: theme.bg }}
+      contentContainerStyle={[styles.outer, { backgroundColor: theme.bg }]}
+      keyboardShouldPersistTaps="handled"
+    >
+      <View style={[styles.shell, { backgroundColor: theme.surface, borderColor: theme.border }]}>
         <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.backLink}>
-          <Text style={styles.backLinkText}>← Change number</Text>
+          <Text style={[styles.backLinkText, { color: theme.textMuted }]}>← Change number</Text>
         </Pressable>
 
-        <Text style={styles.heading}>Verify your number</Text>
-        <Text style={styles.subheading}>
+        <Text style={[styles.heading, { color: theme.text }]}>Verify your number</Text>
+        <Text style={[styles.subheading, { color: theme.textSecondary }]}>
           Enter the 6-digit code sent to{' '}
-          <Text style={styles.phoneHighlight}>{pendingPhone ?? ''}</Text>
+          <Text style={[styles.phoneHighlight, { color: theme.text }]}>{pendingPhone ?? ''}</Text>
         </Text>
 
         <View style={styles.otpRow}>
@@ -154,9 +160,15 @@ export default function OtpVerificationScreen() {
                 onChangeText={(v) => handleDigitChange(index, v)}
                 style={[
                   styles.otpBox,
-                  hasValue && styles.otpBoxFilled,
-                  isFocused && styles.otpBoxFocused,
-                  error && styles.otpBoxError,
+                  {
+                    backgroundColor: hasValue || isFocused ? theme.surface : theme.inputBg,
+                    borderColor: error
+                      ? lightTheme.danger
+                      : isFocused
+                        ? brandColors.pulseOrange
+                        : theme.border,
+                    color: theme.text,
+                  },
                 ]}
               />
             );

@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { router } from 'expo-router';
-import { accessibility, brandColors, lightTheme, spacing, typography } from '@g-health/design-tokens';
+import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { GuardianInvitationView, GuardianPatientOverview } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
+import { useTheme } from '../../src/services/theme-context';
+import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 
 export default function GuardianCarePlanScreen() {
   const t = getMessages('en');
+  const { theme } = useTheme();
   const [patients, setPatients] = useState<GuardianInvitationView[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [overview, setOverview] = useState<GuardianPatientOverview | null>(null);
@@ -59,75 +61,100 @@ export default function GuardianCarePlanScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t.guardian.carePlan}</Text>
-
+    <AppShell
+      mode="guardian"
+      activeTab="care-plan"
+      title={t.guardian.carePlan}
+      subtitle="View only records and schedules explicitly shared by the patient."
+    >
       {patients.length > 1 ? (
-        <View style={styles.patientRow}>
-          {patients.map((p) => (
-            <Pressable
-              key={p.id}
-              style={[styles.chip, selectedPatientId === p.patientId && styles.chipActive]}
-              onPress={() => setSelectedPatientId(p.patientId)}
-            >
-              <Text style={styles.chipText}>{p.relationship}</Text>
-            </Pressable>
-          ))}
+        <View style={styles.chipRow}>
+          {patients.map((p) => {
+            const active = selectedPatientId === p.patientId;
+            return (
+              <Pressable
+                key={p.id}
+                onPress={() => setSelectedPatientId(p.patientId)}
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: active ? brandColors.pulseOrange : theme.surface,
+                    borderColor: active ? brandColors.pulseOrange : theme.border,
+                  },
+                ]}
+              >
+                <Text style={[styles.chipText, { color: active ? '#FFFFFF' : theme.text }]}>
+                  {p.relationship}
+                </Text>
+              </Pressable>
+            );
+          })}
         </View>
       ) : null}
 
       {loading ? <ActivityIndicator size="large" color={brandColors.pulseOrange} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <DepthCard>
+          <StatusPill label="Offline preview" tone="warning" />
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 8 }]}>{error}</Text>
+        </DepthCard>
+      ) : null}
       {!loading && patients.length === 0 ? (
-        <Text style={styles.empty}>{t.guardian.noPatients}</Text>
+        <DepthCard>
+          <Text style={[styles.cardTitle, { color: theme.text }]}>{t.guardian.noPatients}</Text>
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 4 }]}>
+            Once a patient invites you and grants consent, their shared care plan appears here.
+          </Text>
+        </DepthCard>
       ) : null}
 
       {overview ? (
         <>
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Medicines (Read-only)</Text>
+          <DepthCard style={styles.card}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>Medicines (Read-only)</Text>
             {overview.permissions.medicines === 'not_shared' ? (
-              <Text style={styles.muted}>{t.guardian.notShared}</Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>{t.guardian.notShared}</Text>
             ) : overview.medicines.length === 0 ? (
-              <Text style={styles.muted}>No medicine plans recorded.</Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>No medicine plans recorded.</Text>
             ) : (
               overview.medicines.map((m) => (
-                <Text key={m.id} style={styles.item}>
+                <Text key={m.id} style={[styles.body, { color: theme.text }]}>
                   • {m.medicineName} {m.strength ?? ''} ({m.schedule.times.join(', ')})
                 </Text>
               ))
             )}
-          </View>
+          </DepthCard>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>Appointments</Text>
+          <DepthCard style={styles.card}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>Appointments</Text>
             {overview.permissions.appointments === 'not_shared' ? (
-              <Text style={styles.muted}>{t.guardian.notShared}</Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>{t.guardian.notShared}</Text>
             ) : overview.appointments.length === 0 ? (
-              <Text style={styles.muted}>No upcoming appointments.</Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>No upcoming appointments.</Text>
             ) : (
               overview.appointments.map((a) => (
-                <Text key={a.id} style={styles.item}>
+                <Text key={a.id} style={[styles.body, { color: theme.text }]}>
                   • {a.title} ({a.scheduledStart})
                 </Text>
               ))
             )}
-          </View>
+          </DepthCard>
 
-          <View style={styles.card}>
-            <Text style={styles.cardTitle}>{t.guardian.noteLabel}</Text>
+          <DepthCard style={styles.card}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{t.guardian.noteLabel}</Text>
             {overview.permissions.careStatus === 'not_shared' ? (
-              <Text style={styles.muted}>{t.guardian.notShared}</Text>
+              <Text style={[styles.body, { color: theme.textMuted }]}>{t.guardian.notShared}</Text>
             ) : (
               <>
                 {overview.careNotes.map((n) => (
-                  <Text key={n.id} style={styles.item}>
+                  <Text key={n.id} style={[styles.body, { color: theme.text }]}>
                     • [{n.sourceLabel}] {n.note}
                   </Text>
                 ))}
                 <TextInput
-                  style={styles.input}
+                  style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.text }]}
                   placeholder="Add a family care note…"
+                  placeholderTextColor={theme.textMuted}
                   value={noteText}
                   onChangeText={setNoteText}
                 />
@@ -136,33 +163,21 @@ export default function GuardianCarePlanScreen() {
                 </Pressable>
               </>
             )}
-          </View>
+          </DepthCard>
         </>
       ) : null}
-
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backText}>Back</Text>
-      </Pressable>
-    </ScrollView>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: lightTheme.background, padding: spacing.lg, paddingTop: spacing.xxl },
-  title: { fontSize: typography.fontSize.headline, fontWeight: '700', color: brandColors.obsidian, marginBottom: spacing.md },
-  patientRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.md },
-  chip: { borderWidth: 1, borderColor: lightTheme.border, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, backgroundColor: lightTheme.surface },
-  chipActive: { borderColor: brandColors.pulseOrange, backgroundColor: lightTheme.accentSoft },
-  chipText: { fontWeight: '600', color: brandColors.obsidian },
-  empty: { color: lightTheme.textSecondary, fontSize: typography.fontSize.bodyLarge },
-  error: { color: lightTheme.danger, fontSize: typography.fontSize.body, marginBottom: spacing.sm },
-  card: { backgroundColor: lightTheme.surface, borderRadius: 14, borderWidth: 1, borderColor: lightTheme.border, padding: spacing.md, marginBottom: spacing.md },
-  cardTitle: { fontSize: typography.fontSize.bodyLarge, fontWeight: '700', color: brandColors.obsidian, marginBottom: spacing.xs },
-  muted: { fontSize: typography.fontSize.body, color: lightTheme.textSecondary },
-  item: { fontSize: typography.fontSize.body, color: brandColors.obsidian, marginTop: spacing.xs },
-  input: { marginTop: spacing.sm, borderWidth: 1, borderColor: lightTheme.border, borderRadius: 10, padding: spacing.sm, minHeight: 48, color: brandColors.obsidian },
-  addBtn: { marginTop: spacing.sm, minHeight: accessibility.minTouchTarget, backgroundColor: brandColors.pulseOrange, borderRadius: 10, justifyContent: 'center', alignItems: 'center' },
-  addText: { color: '#FFFFFF', fontWeight: '700' },
-  backBtn: { marginTop: spacing.xl, minHeight: accessibility.minTouchTarget, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: lightTheme.border, backgroundColor: lightTheme.surface },
-  backText: { fontSize: typography.fontSize.body, fontWeight: '600', color: brandColors.obsidian },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  chipText: { fontFamily: fontFamilies.display, fontSize: 13, fontWeight: '600' },
+  card: { gap: 8 },
+  cardTitle: { fontFamily: fontFamilies.display, fontSize: 17, fontWeight: '700' },
+  body: { fontFamily: fontFamilies.sans, fontSize: 14, lineHeight: 20 },
+  input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontFamily: fontFamilies.sans, fontSize: 14 },
+  addBtn: { minHeight: 44, backgroundColor: brandColors.pulseOrange, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  addText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
 });

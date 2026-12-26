@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
-import { accessibility, brandColors, lightTheme, spacing, typography } from '@g-health/design-tokens';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { AppointmentView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
+import { useTheme } from '../../src/services/theme-context';
+import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 
 export default function AppointmentsScreen() {
   const t = getMessages('en');
+  const { theme } = useTheme();
   const [items, setItems] = useState<AppointmentView[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -21,36 +23,50 @@ export default function AppointmentsScreen() {
   }, [t.home.offlineNotice]);
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>{t.appointments.title}</Text>
+    <AppShell
+      mode="patient"
+      activeTab="appointments"
+      title={t.appointments.title}
+      subtitle="Track doctor consultations, lab visits, and follow-up schedules."
+    >
       {loading ? <ActivityIndicator size="large" color={brandColors.pulseOrange} /> : null}
-      {error ? <Text style={styles.notice}>{error}</Text> : null}
-      {!loading && items.length === 0 ? <Text style={styles.empty}>{t.appointments.empty}</Text> : null}
-      {items.map((a) => (
-        <View key={a.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{a.title}</Text>
-          <Text style={styles.cardMeta}>
-            {a.scheduledStart} ({a.timezone}) · {a.status}
+      {error ? (
+        <DepthCard>
+          <StatusPill label="Offline preview" tone="warning" />
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 8 }]}>{error}</Text>
+        </DepthCard>
+      ) : null}
+      {!loading && items.length === 0 ? (
+        <DepthCard>
+          <Text style={[styles.cardTitle, { color: theme.text }]}>{t.appointments.empty}</Text>
+          <Text style={[styles.body, { color: theme.textSecondary, marginTop: 4 }]}>
+            Confirmed clinic and lab visits will appear here with reminder support.
           </Text>
-          {a.location ? <Text style={styles.cardBody}>{a.location}</Text> : null}
-        </View>
+        </DepthCard>
+      ) : null}
+      {items.map((a) => (
+        <DepthCard key={a.id} style={styles.card}>
+          <View style={styles.cardHeader}>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>{a.title}</Text>
+            <StatusPill
+              label={a.status}
+              tone={a.status === 'confirmed' ? 'success' : a.status === 'cancelled' ? 'danger' : 'accent'}
+            />
+          </View>
+          <Text style={[styles.meta, { color: theme.textMuted }]}>
+            {a.scheduledStart} · {a.timezone}
+          </Text>
+          {a.location ? <Text style={[styles.body, { color: theme.textSecondary }]}>{a.location}</Text> : null}
+        </DepthCard>
       ))}
-      <Pressable style={styles.backBtn} onPress={() => router.back()}>
-        <Text style={styles.backText}>Back</Text>
-      </Pressable>
-    </ScrollView>
+    </AppShell>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: lightTheme.background, padding: spacing.lg, paddingTop: spacing.xxl },
-  title: { fontSize: typography.fontSize.headline, fontWeight: '700', color: brandColors.obsidian, marginBottom: spacing.md },
-  notice: { color: brandColors.pulseOrangeDeep, fontSize: typography.fontSize.body, marginBottom: spacing.md },
-  empty: { color: lightTheme.textSecondary, fontSize: typography.fontSize.bodyLarge, marginVertical: spacing.lg },
-  card: { backgroundColor: lightTheme.surface, borderRadius: 14, borderWidth: 1, borderColor: lightTheme.border, padding: spacing.md, marginBottom: spacing.md },
-  cardTitle: { fontSize: typography.fontSize.bodyLarge, fontWeight: '700', color: brandColors.obsidian },
-  cardMeta: { fontSize: typography.fontSize.body, color: lightTheme.textSecondary, marginTop: spacing.xs },
-  cardBody: { fontSize: typography.fontSize.body, color: lightTheme.textPrimary, marginTop: spacing.xs },
-  backBtn: { marginTop: spacing.lg, minHeight: accessibility.minTouchTarget, justifyContent: 'center', alignItems: 'center', borderRadius: 12, borderWidth: 1, borderColor: lightTheme.border, backgroundColor: lightTheme.surface },
-  backText: { fontSize: typography.fontSize.body, fontWeight: '600', color: brandColors.obsidian },
+  card: { gap: 6 },
+  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 10 },
+  cardTitle: { fontFamily: fontFamilies.display, fontSize: 17, fontWeight: '700', flex: 1 },
+  meta: { fontFamily: fontFamilies.sans, fontSize: 13 },
+  body: { fontFamily: fontFamilies.sans, fontSize: 14, lineHeight: 20 },
 });
