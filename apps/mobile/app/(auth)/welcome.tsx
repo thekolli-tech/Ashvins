@@ -37,7 +37,12 @@ export default function WelcomeScreen() {
 
       {/* Top Navigation Bar */}
       <View style={styles.topNav}>
-        <Text style={styles.navBrand}>ASHVINS</Text>
+        <Image
+          source={require('../../assets/ashvins-icon-transparent.png')}
+          style={styles.navIcon}
+          resizeMode="contain"
+          accessibilityLabel="Ashvins"
+        />
         <Pressable
           accessibilityRole="button"
           onPress={() => setConsentOpen(true)}
@@ -156,12 +161,9 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     zIndex: 10,
   },
-  navBrand: {
-    fontFamily: fontFamilies.display,
-    fontSize: 16,
-    fontWeight: '700',
-    letterSpacing: -0.4,
-    color: brandColors.obsidian,
+  navIcon: {
+    width: 48,
+    height: 33,
   },
   navAuthBtn: {
     backgroundColor: brandColors.pulseOrange,
