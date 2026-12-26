@@ -1,12 +1,15 @@
 {
   "expo": {
-    "name": "G-Health",
+    "name": "Ashvins",
     "slug": "g-health",
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "ghealth",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/g-health-icon.png",
+    "icon": "./assets/ashvins-icon-transparent.png",
+    "web": {
+      "favicon": "./assets/ashvins-icon-transparent.png"
+    },
     "splash": {
       "image": "./assets/g-health-logo.jpg",
       "resizeMode": "contain",
