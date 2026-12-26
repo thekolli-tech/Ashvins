@@ -1,0 +1,159 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { getTableName } from 'drizzle-orm';
+import {
+  PHASE1_TABLE_NAMES,
+  appDevices,
+  appointments,
+  auditEvents,
+  careAlerts,
+  careNotes,
+  consentEvents,
+  consentGrants,
+  dailyCheckins,
+  guardianLinks,
+  healthDocuments,
+  medicinePlans,
+  notificationDeliveries,
+  partnerMembers,
+  partners,
+  patientProfiles,
+  refillRequests,
+  reminderOccurrences,
+  stockRecords,
+  supportTickets,
+  userRoles,
+  users,
+} from './schema/index';
+import {
+  appointmentRangeSchema,
+  healthDocumentMetaSchema,
+  medicinePlanDateRangeSchema,
+  rlsSessionContextSchema,
+} from './validation';
+
+const SCHEMA_TABLES = [
+  users,
+  userRoles,
+  patientProfiles,
+  guardianLinks,
+  partners,
+  partnerMembers,
+  medicinePlans,
+  refillRequests,
+  stockRecords,
+  appointments,
+  healthDocuments,
+  careAlerts,
+  consentGrants,
+  consentEvents,
+  reminderOccurrences,
+  notificationDeliveries,
+  careNotes,
+  dailyCheckins,
+  supportTickets,
+  auditEvents,
+  appDevices,
+];
+
+describe('@g-health/database schema & SQL migration integrity', () => {
+  const pkgRoot = path.resolve(__dirname, '..');
+  const schemaSql = fs.readFileSync(
+    path.join(pkgRoot, 'migrations', '0000_phase1_schema.sql'),
+    'utf8',
+  );
+  const rlsSql = fs.readFileSync(
+    path.join(pkgRoot, 'migrations', '0001_roles_and_rls.sql'),
+    'utf8',
+  );
+  const rolesSql = fs.readFileSync(path.join(pkgRoot, 'sql', 'roles_setup.sql'), 'utf8');
+
+  it('defines all 21 canonical Phase 1 tables', () => {
+    const names = SCHEMA_TABLES.map((t) => getTableName(t)).sort();
+    expect(names).toEqual([...PHASE1_TABLE_NAMES].sort());
+    expect(names).toHaveLength(21);
+  });
+
+  it('enforces key constraints in generated SQL migration', () => {
+    expect(schemaSql).toContain('guardian_links_active_uq');
+    expect(schemaSql).toContain('reminder_occurrences_idempotency_uq');
+    expect(schemaSql).toContain('appointments_date_range_chk');
+    expect(schemaSql).toContain('medicine_plans_date_range_chk');
+    expect(schemaSql).toContain('health_documents_file_size_chk');
+    expect(schemaSql).not.toMatch(/ON DELETE cascade/i);
+  });
+
+  it('enables and forces RLS on all sensitive tables and locks audit tables', () => {
+    const rlsTables = [
+      'patient_profiles',
+      'guardian_links',
+      'medicine_plans',
+      'refill_requests',
+      'stock_records',
+      'appointments',
+      'health_documents',
+      'care_alerts',
+      'consent_grants',
+      'consent_events',
+      'reminder_occurrences',
+      'notification_deliveries',
+      'care_notes',
+      'daily_checkins',
+      'support_tickets',
+      'audit_events',
+      'app_devices',
+    ];
+    for (const table of rlsTables) {
+      expect(rlsSql).toContain(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`);
+      expect(rlsSql).toContain(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY;`);
+    }
+    expect(rlsSql).toContain('trg_audit_events_immutable');
+    expect(rlsSql).toContain('trg_consent_events_immutable');
+  });
+
+  it('defines least-privilege database roles without BYPASSRLS', () => {
+    expect(rolesSql).toContain('ghealth_migrator');
+    expect(rolesSql).toContain('ghealth_app');
+    expect(rolesSql).toContain('ghealth_audit_reader');
+    expect(rolesSql).toContain('NOBYPASSRLS');
+    expect(rolesSql).toContain('REVOKE UPDATE, DELETE, TRUNCATE ON audit_events FROM ghealth_app;');
+  });
+
+  it('validates appointment and medicine-plan date ranges via Zod', () => {
+    expect(
+      appointmentRangeSchema.safeParse({
+        scheduledStart: '2026-12-28T05:00:00Z',
+        scheduledEnd: '2026-12-28T04:00:00Z',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      appointmentRangeSchema.safeParse({
+        scheduledStart: '2026-12-28T05:00:00Z',
+        scheduledEnd: '2026-12-28T05:30:00Z',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      medicinePlanDateRangeSchema.safeParse({
+        startDate: '2026-12-10',
+        endDate: '2026-12-01',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      healthDocumentMetaSchema.safeParse({
+        fileSize: -1,
+        checksumSha256: 'a'.repeat(64),
+        mimeType: 'application/pdf',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      rlsSessionContextSchema.safeParse({
+        userId: '10000000-0000-4000-8000-000000000001',
+        roles: ['PATIENT'],
+      }).success,
+    ).toBe(true);
+  });
+});

@@ -1,0 +1,34 @@
+{
+  "name": "g-health",
+  "private": true,
+  "version": "0.1.0",
+  "description": "G-Health — Care, connected. Phase 1 MVP monorepo by Genemax IT Solution Private Limited.",
+  "packageManager": "pnpm@12.8.1",
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "clean": "turbo run clean",
+    "dev:api": "pnpm --filter @g-health/api dev",
+    "dev:admin": "pnpm --filter @g-health/admin dev",
+    "dev:pharmacy": "pnpm --filter @g-health/pharmacy dev",
+    "dev:mobile": "pnpm --filter @g-health/mobile start"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/jest": "^30.0.0",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "jest": "^30.5.2",
+    "ts-jest": "^29.4.15",
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.77.0"
+  }
+}

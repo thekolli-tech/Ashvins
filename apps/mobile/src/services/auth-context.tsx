@@ -1,0 +1,214 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import type {
+  AccessibilityPreferences,
+  AuthUserSummary,
+  SupportedLocale,
+} from '@g-health/shared-types';
+import { mobileApiClient, setUnauthorizedHandler } from './api';
+import { createLoggedOutState, type AuthMachineState } from './auth-logic';
+import { getFirebaseAuth, isFirebaseConfigured } from './firebase';
+import { clearSessionMeta, getOrCreateDeviceId, saveSessionMeta } from './secure-storage';
+
+export interface DevProfileData {
+  fullName: string;
+  dateOfBirth: string;
+  preferredLanguage: SupportedLocale;
+  timezone: string;
+  emergencyContactName?: string;
+  emergencyContactPhone?: string;
+  emergencyContactRelationship?: string;
+  accessibilityPreferences: AccessibilityPreferences;
+  selectedRole: 'PATIENT' | 'GUARDIAN';
+}
+
+interface AuthContextValue extends AuthMachineState {
+  firebaseConfigured: boolean;
+  isDevPreview: boolean;
+  devProfile: DevProfileData | null;
+  pendingPhone: string | null;
+  setPendingPhone: (phone: string | null) => void;
+  startDevSession: (phone: string) => Promise<void>;
+  completeDevOnboarding: (data: DevProfileData) => Promise<void>;
+  refreshSession: (requestedRole?: 'PATIENT' | 'GUARDIAN') => Promise<AuthUserSummary | null>;
+  logout: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<AuthMachineState>({
+    initialized: false,
+    isAuthenticated: false,
+    user: null,
+    error: null,
+  });
+  const [pendingPhone, setPendingPhone] = useState<string | null>(null);
+  const [isDevPreview, setIsDevPreview] = useState(false);
+  const [devProfile, setDevProfile] = useState<DevProfileData | null>(null);
+  const firebaseConfigured = isFirebaseConfigured();
+
+  const logout = useCallback(async () => {
+    try {
+      const deviceId = await getOrCreateDeviceId();
+      const auth = getFirebaseAuth();
+      if (auth?.currentUser) {
+        await mobileApiClient.logout(deviceId).catch(() => undefined);
+        await signOut(auth);
+      }
+    } finally {
+      await clearSessionMeta();
+      setPendingPhone(null);
+      setIsDevPreview(false);
+      setDevProfile(null);
+      setState(createLoggedOutState());
+    }
+  }, []);
+
+  const startDevSession = useCallback(
+    async (phone: string) => {
+      if (!__DEV__ || firebaseConfigured) {
+        throw new Error('Development preview sign-in is disabled in this environment.');
+      }
+      const devUser: AuthUserSummary = {
+        id: 'dev-preview-user',
+        fullName: '',
+        phone,
+        email: null,
+        status: 'active',
+        roles: ['PATIENT'],
+        onboardingCompleted: false,
+        patientProfileId: 'dev-preview-profile',
+      };
+      await saveSessionMeta({
+        userId: devUser.id,
+        role: 'PATIENT',
+        onboardingCompleted: false,
+      });
+      setIsDevPreview(true);
+      setDevProfile(null);
+      setState({
+        initialized: true,
+        isAuthenticated: true,
+        user: devUser,
+        error: null,
+      });
+    },
+    [firebaseConfigured],
+  );
+
+  const completeDevOnboarding = useCallback(
+    async (data: DevProfileData) => {
+      if (!__DEV__) {
+        throw new Error('Development preview onboarding is disabled in this environment.');
+      }
+      const nextRole = data.selectedRole;
+      setDevProfile(data);
+      setState((prev) => {
+        if (!prev.user) return prev;
+        const updatedUser: AuthUserSummary = {
+          ...prev.user,
+          fullName: data.fullName,
+          roles: [nextRole],
+          onboardingCompleted: true,
+        };
+        return { ...prev, user: updatedUser };
+      });
+      await saveSessionMeta({
+        userId: 'dev-preview-user',
+        role: nextRole,
+        onboardingCompleted: true,
+      });
+    },
+    [],
+  );
+
+  const refreshSession = useCallback(
+    async (requestedRole?: 'PATIENT' | 'GUARDIAN'): Promise<AuthUserSummary | null> => {
+      try {
+        const res = await mobileApiClient.createSession(requestedRole);
+        await saveSessionMeta({
+          userId: res.user.id,
+          role: res.user.roles[0] ?? 'PATIENT',
+          onboardingCompleted: res.user.onboardingCompleted,
+        });
+        setState({
+          initialized: true,
+          isAuthenticated: true,
+          user: res.user,
+          error: null,
+        });
+        return res.user;
+      } catch (err: unknown) {
+        setState({
+          initialized: true,
+          isAuthenticated: false,
+          user: null,
+          error: err instanceof Error ? err.message : 'Unable to establish session.',
+        });
+        return null;
+      }
+    },
+    [],
+  );
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      void logout();
+    });
+    return () => setUnauthorizedHandler(undefined);
+  }, [logout]);
+
+  useEffect(() => {
+    const auth = getFirebaseAuth();
+    if (!auth) {
+      setState(createLoggedOutState());
+      return;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
+      if (!fbUser) {
+        void clearSessionMeta();
+        setState(createLoggedOutState());
+        return;
+      }
+      void refreshSession();
+    });
+
+    return () => unsubscribe();
+  }, [refreshSession]);
+
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      ...state,
+      firebaseConfigured,
+      isDevPreview,
+      devProfile,
+      pendingPhone,
+      setPendingPhone,
+      startDevSession,
+      completeDevOnboarding,
+      refreshSession,
+      logout,
+    }),
+    [
+      state,
+      firebaseConfigured,
+      isDevPreview,
+      devProfile,
+      pendingPhone,
+      startDevSession,
+      completeDevOnboarding,
+      refreshSession,
+      logout,
+    ],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}
