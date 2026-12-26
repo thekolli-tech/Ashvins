@@ -16,6 +16,11 @@ import { accessibility, brandColors, fontFamilies, lightTheme, spacing } from '@
 import type { SupportedLocale } from '@g-health/shared-types';
 import { WORLD_LANGUAGES, type LanguageOption } from '../../src/constants/languages';
 import { mobileApiClient } from '../../src/services/api';
+import {
+  formatFileSize,
+  pickAllowedDocument,
+  type PickedDocument,
+} from '../../src/services/document-picker';
 import { useAuth } from '../../src/services/auth-context';
 
 type OnboardingRole = 'PATIENT' | 'GUARDIAN' | 'PHARMACY' | 'PROVIDER';
@@ -43,41 +48,17 @@ const PROVIDER_TYPES: Array<{ id: ProviderSubType; label: string }> = [
 
 const RELATIONSHIPS = ['Son', 'Daughter', 'Spouse', 'Sibling', 'Caregiver', 'Other'];
 
-interface SelectedFile {
-  name: string;
-  size: number;
-  type: string;
-}
-
-const MAX_FILE_BYTES = 10 * 1024 * 1024;
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function openFilePicker(
-  onSelect: (file: SelectedFile) => void,
+  onSelect: (file: PickedDocument) => void,
   onError: (msg: string) => void,
 ) {
-  if (Platform.OS !== 'web' || typeof document === 'undefined') {
-    onError('File picker is available in the web preview. Native picker requires expo-document-picker.');
-    return;
-  }
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = 'application/pdf,image/png,image/jpeg,image/webp';
-  input.onchange = () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    if (file.size > MAX_FILE_BYTES) {
-      onError('File is too large. Please choose a PDF or photo under 10 MB.');
-      return;
+  void pickAllowedDocument().then((res) => {
+    if (res.status === 'selected') {
+      onSelect(res.file);
+    } else if (res.status === 'error') {
+      onError(res.message);
     }
-    onSelect({ name: file.name, size: file.size, type: file.type });
-  };
-  input.click();
+  });
 }
 
 export default function OnboardingScreen() {
@@ -124,14 +105,14 @@ export default function OnboardingScreen() {
   const [pharmacistReg, setPharmacistReg] = useState('');
   const [storeAddress, setStoreAddress] = useState('');
   const [pinCode, setPinCode] = useState('');
-  const [licenceFile, setLicenceFile] = useState<SelectedFile | null>(null);
+  const [licenceFile, setLicenceFile] = useState<PickedDocument | null>(null);
 
   // Provider (hospital / clinic / doctor / lab) fields
   const [providerType, setProviderType] = useState<ProviderSubType>('clinic');
   const [orgName, setOrgName] = useState('');
   const [regNumber, setRegNumber] = useState('');
   const [adminName, setAdminName] = useState('');
-  const [certFile, setCertFile] = useState<SelectedFile | null>(null);
+  const [certFile, setCertFile] = useState<PickedDocument | null>(null);
 
   const selectRole = (next: OnboardingRole) => {
     setRole(next);
@@ -600,7 +581,7 @@ export default function OnboardingScreen() {
             >
               <Text style={[styles.uploadText, licenceFile && styles.uploadTextDone]}>
                 {licenceFile
-                  ? `✓ ${licenceFile.name} (${formatBytes(licenceFile.size)})`
+                  ? `✓ ${licenceFile.name} (${formatFileSize(licenceFile.size)})`
                   : 'Click to browse files (PDF or photo, max 10 MB)'}
               </Text>
               {licenceFile ? (
@@ -692,7 +673,7 @@ export default function OnboardingScreen() {
             >
               <Text style={[styles.uploadText, certFile && styles.uploadTextDone]}>
                 {certFile
-                  ? `✓ ${certFile.name} (${formatBytes(certFile.size)})`
+                  ? `✓ ${certFile.name} (${formatFileSize(certFile.size)})`
                   : 'Click to browse files (PDF or photo, max 10 MB)'}
               </Text>
               {certFile ? (

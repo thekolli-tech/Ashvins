@@ -112,12 +112,12 @@ export function App() {
       <aside className={`flex w-64 shrink-0 flex-col border-r text-white ${sidebarBg}`}>
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <img
-            src="/g-health-icon.png"
-            alt="G-Health"
+            src="/favicon.png"
+            alt="Ashvins"
             className="h-10 w-10 rounded-xl bg-white p-1 object-contain"
           />
           <div>
-            <div className="ghealth-wordmark text-lg text-white">GHEALTH</div>
+            <div className="ghealth-wordmark text-lg text-white">ASHVINS</div>
             <div className="mt-0.5 text-[11px] font-medium text-orange-400">Admin Console</div>
           </div>
         </div>
@@ -216,7 +216,7 @@ export function App() {
                 <section className={`rounded-2xl border p-6 shadow-sm lg:col-span-2 ${surface}`}>
                   <h2 className="text-base font-bold">Phase 1 Module Status</h2>
                   <p className={`mt-1 text-xs ${mutedText}`}>
-                    Live overview of completed G-Health modules and security boundaries.
+                    Live overview of completed Ashvins modules and security boundaries.
                   </p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {[

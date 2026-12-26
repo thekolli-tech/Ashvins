@@ -131,12 +131,12 @@ export function App() {
       <aside className="flex w-64 shrink-0 flex-col border-r border-[#1B1F27] bg-[#0F1115] text-white">
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <img
-            src="/g-health-icon.png"
-            alt="G-Health"
+            src="/favicon.png"
+            alt="Ashvins"
             className="h-10 w-10 rounded-xl bg-white p-1 object-contain"
           />
           <div>
-            <div className="ghealth-wordmark text-lg text-white">GHEALTH</div>
+            <div className="ghealth-wordmark text-lg text-white">ASHVINS</div>
             <div className="mt-0.5 text-[11px] font-medium text-orange-400">Pharmacy Portal</div>
           </div>
         </div>
@@ -348,7 +348,7 @@ export function App() {
               <h2 className="text-base font-bold">Store Profile & Registration</h2>
               <p className={`mt-2 text-sm ${mutedText}`}>
                 Connected to <code>POST /api/v1/partners/pharmacies</code>. All self-registrations
-                start as <strong>pending</strong> until approved by a G-Health administrator.
+                start as <strong>pending</strong> until approved by an Ashvins administrator.
               </p>
             </section>
           )}
