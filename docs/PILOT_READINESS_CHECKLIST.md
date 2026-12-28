@@ -73,7 +73,7 @@ Product: **JIYA ONE** (*Care, connected.*) · AI Companion: **Jiva** · Owner: *
 | --- | --- | --- |
 | **Vercel Web App (`https://ashvins-sand.vercel.app`)** | **VERIFIED** | `GET /` → `200`, `title: Jiya One` |
 | **Jiva AI Endpoint (`POST /api/jiva`)** | **VERIFIED** | `200` with live OpenAI reply; `OPENAI_API_KEY` set in Vercel Production |
-| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **VERIFIED (Local) / DEPLOY PENDING** | Live local smoke test returned `200`, `database: "connected"` (`SELECT 1`, `ghealth_app`), `x-request-id` header present, `401` unauthenticated. `apps/api/Dockerfile` & free-tier `render.yaml` ready; Docker Desktop daemon not running locally and `RENDER_API_KEY` not set |
+| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **LIVE (DB ENV PENDING)** | **Deployed on Render Free (Docker, Singapore):** `https://jiya-one-api.onrender.com` (`dep-dcp351sipgvc739dpp9g`, `bc0ed04`). `GET /health` → `200`, `GET /health/ready` → `200` (`degraded` / `database: "missing"`), `x-request-id` present, unauth `/health-documents` → `401`. Paste restricted Neon `ghealth_app` `DATABASE_URL` in Render Dashboard to finish |
 | **Monitoring (`x-request-id` & JSON logs)** | **VERIFIED (Local)** | Verified live on `GET /api/v1/health` & `/api/v1/health/ready` (`x-request-id` returned) |
 | **CI `Typecheck & Build` (Ubuntu)** | **VERIFIED** | Run **`52267295751`** (`fbd80fc`) & **`52266371718`** (`bce2fab`) — **SUCCESS** |
 | **Android Debug APK (`ubuntu-latest`)** | **VERIFIED (Downloaded)** | Artifact `18038017814` downloaded & validated locally via `aapt2` + `apksigner`: `com.genemax.ghealth`, `v0.1.0 (1)`, `Jiya One`, `compileSdk 35`, `targetSdk 34`, ABIs `arm64-v8a / armeabi-v7a / x86 / x86_64`, `128,067,240` bytes uncompressed |
