@@ -62,7 +62,7 @@ interface ThemeContextValue {
   setMode: (mode: ThemeMode) => void;
 }
 
-const STORAGE_KEY = 'ashvins-theme-mode';
+const STORAGE_KEY = 'jiya-one-theme-mode';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
