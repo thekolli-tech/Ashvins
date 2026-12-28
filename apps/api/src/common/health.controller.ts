@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, Logger } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import { sql } from '@g-health/database';
 import type { ApiHealthResponse, AppEnvironment } from '@g-health/shared-types';
@@ -8,6 +8,8 @@ import { DatabaseService } from '../modules/database/database.service';
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
+  private readonly logger = new Logger(HealthController.name);
+
   constructor(private readonly dbService?: DatabaseService) {}
 
   @Public()
@@ -38,7 +40,18 @@ export class HealthController {
       try {
         await this.dbService.getClient().execute(sql`SELECT 1`);
         dbStatus = 'connected';
-      } catch {
+      } catch (err: unknown) {
+        const name = err instanceof Error ? err.name : 'UnknownError';
+        const code =
+          typeof err === 'object' && err !== null && 'code' in err
+            ? String((err as { code?: unknown }).code)
+            : undefined;
+        // Privacy-safe log: never logs DATABASE_URL, host, username, or password.
+        const isRoleError =
+          err instanceof Error && /restricted NOBYPASSRLS/i.test(err.message);
+        this.logger.warn(
+          `Readiness DB check failed (name=${name}${code ? `, code=${code}` : ''}, roleRejected=${isRoleError})`,
+        );
         dbStatus = 'unreachable';
       }
     }
