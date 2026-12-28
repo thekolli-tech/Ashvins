@@ -27,6 +27,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "jest": "^30.5.2",
+    "playwright": "^1.66.1",
     "ts-jest": "^29.4.15",
     "turbo": "^2.4.4",
     "typescript": "^5.7.3",

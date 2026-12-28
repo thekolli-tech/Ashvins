@@ -25,17 +25,17 @@ interface TabItem {
 const PATIENT_TABS: TabItem[] = [
   { key: 'home', label: 'Home', route: '/(patient)/home' },
   { key: 'today', label: 'Today', route: '/(patient)/today' },
-  { key: 'medicines', label: 'Medicines', route: '/(patient)/medicines' },
+  { key: 'medicines', label: 'Meds', route: '/(patient)/medicines' },
   { key: 'appointments', label: 'Visits', route: '/(patient)/appointments' },
   { key: 'vault', label: 'Vault', route: '/(patient)/vault' },
 ];
 
 const GUARDIAN_TABS: TabItem[] = [
-  { key: 'home', label: 'Overview', route: '/(guardian)/home' },
-  { key: 'care-plan', label: 'Care Plan', route: '/(guardian)/care-plan' },
-  { key: 'checkins', label: 'Check-ins', route: '/(guardian)/checkins' },
+  { key: 'home', label: 'Home', route: '/(guardian)/home' },
+  { key: 'care-plan', label: 'Plan', route: '/(guardian)/care-plan' },
+  { key: 'checkins', label: 'Checks', route: '/(guardian)/checkins' },
   { key: 'invitations', label: 'Invites', route: '/(guardian)/invitations' },
-  { key: 'settings', label: 'Settings', route: '/(guardian)/settings' },
+  { key: 'settings', label: 'More', route: '/(guardian)/settings' },
 ];
 
 interface AppShellProps {
@@ -322,7 +322,7 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     paddingHorizontal: 20,
     paddingTop: 24,
-    paddingBottom: 116,
+    paddingBottom: 156,
   },
   container: {
     width: '100%',
@@ -393,14 +393,14 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 8,
+    paddingHorizontal: 4,
   },
   tabItemActive: {
     backgroundColor: brandColors.pulseOrange,
   },
   tabLabel: {
     fontFamily: fontFamilies.display,
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: '600',
   },
 });

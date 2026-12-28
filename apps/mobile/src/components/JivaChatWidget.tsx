@@ -147,7 +147,7 @@ export function JivaChatWidget() {
       <View style={styles.fabWrap}>
         <JivaMascot
           mood={mood}
-          size={82}
+          size={62}
           label="Ask Jiva"
           onPress={() => setOpen(true)}
         />
@@ -304,7 +304,7 @@ export function JivaChatWidget() {
 }
 
 const styles = StyleSheet.create({
-  fabWrap: { position: 'absolute', right: 24, bottom: 86, zIndex: 40 },
+  fabWrap: { position: 'absolute', right: 16, bottom: 78, zIndex: 40 },
   panel: {
     position: 'absolute',
     right: 20,

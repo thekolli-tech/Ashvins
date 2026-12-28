@@ -38,6 +38,7 @@ Thumbs.db
 coverage/
 playwright-report/
 test-results/
+artifacts/visual-qa/
 
 # Android local artifacts
 apps/mobile/android/local.properties

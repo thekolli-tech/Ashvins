@@ -31,8 +31,10 @@ export default function OtpVerificationScreen() {
 
   useEffect(() => {
     if (!pendingPhone) {
-      router.replace('/(auth)/phone');
+      const id = setTimeout(() => router.replace('/(auth)/phone'), 0);
+      return () => clearTimeout(id);
     }
+    return undefined;
   }, [pendingPhone]);
 
   useEffect(() => {
