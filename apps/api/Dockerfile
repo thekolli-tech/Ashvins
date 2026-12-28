@@ -8,7 +8,7 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml turbo.json tsconfig.base.js
 COPY packages/ ./packages/
 COPY apps/api/ ./apps/api/
 
-RUN pnpm install --frozen-lockfile
+RUN pnpm install --frozen-lockfile --filter @g-health/api...
 RUN pnpm --filter @g-health/api... build
 
 FROM node:22-slim AS runner
@@ -18,11 +18,11 @@ ENV PORT=3000
 
 RUN corepack enable && corepack prepare pnpm@12.8.1 --activate
 
-COPY --from=builder /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
-COPY --from=builder /app/packages/ ./packages/
-COPY --from=builder /app/apps/api/ ./apps/api/
+COPY --from=builder --chown=node:node /app/package.json /app/pnpm-lock.yaml /app/pnpm-workspace.yaml ./
+COPY --from=builder --chown=node:node /app/packages/ ./packages/
+COPY --from=builder --chown=node:node /app/apps/api/ ./apps/api/
 
-RUN pnpm install --frozen-lockfile --prod
+RUN pnpm install --frozen-lockfile --prod --filter @g-health/api...
 
 USER node
 EXPOSE 3000

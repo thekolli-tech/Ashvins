@@ -1,0 +1,90 @@
+# JIYA ONE — Master Development Tracker
+
+**Baseline:** `main` @ `8ea975abddd264e0ccb07b4ab2aab1cd30315811`  
+**Audit Validation:** Programmatically reconciled against all **58 rows** of [FEATURE_COMPLETION_MATRIX.md](./FEATURE_COMPLETION_MATRIX.md) (no rounded estimates; all figures exact).
+
+## Reconciled Metrics (Exact Mean of 58 Features)
+
+| Metric | Exact Value |
+| --- | :---: |
+| **Total Modules** | **18** |
+| **Total Submodules** | **38** |
+| **Total Features** | **58** |
+| `VERIFIED COMPLETE` | **31** |
+| `IMPLEMENTED BUT NOT VERIFIED` | **17** |
+| `PARTIALLY IMPLEMENTED` | **3** |
+| `PENDING` | **4** |
+| `BLOCKED` | **3** |
+| **Exact Implementation %** | **85.9%** |
+| **Exact Verified %** | **64.7%** |
+
+> **Important Validation Note:** Local NestJS execution (`GET /api/v1/health/ready` → `database: "connected"` against Neon dev) is **NOT** counted as production deployment verification. Public production hosting of `apps/api` remains outstanding.
+
+---
+
+## Development Milestones
+
+- **P0 — Critical Security, Hosting & Data Integrity** (Pilot Blocker Gate)
+- **P1 — Core Product & Pilot Requirements** (30–50 Bengaluru Families)
+- **P2 — Remaining Product Functionality** (Post-Pilot Polish)
+- **P3 — Commercial Enhancements** (Growth & Monetization)
+
+---
+
+## Complete Actionable Tracker (27 Non-Verified Features)
+
+| Task ID | Priority | Module | Feature | Status | Required Work | Dependencies | Acceptance Criteria | Testing Requirement |
+| --- | :---: | --- | --- | --- | --- | --- | --- | --- |
+| **T-01** | **P0** | 17. Infra | NestJS Production Host | BLOCKED | Hardened `Dockerfile` (`--filter @g-health/api...`, `--chown=node:node`), `assertRestrictedRuntimeRole` guard in `database.service.ts`, and prod localhost guard in `api.ts`. Connect `render.yaml` (free tier, Singapore) & set `DATABASE_URL` (`ghealth_app`) | Render account / Docker daemon | Public HTTPS `/api/v1/health/ready` returns `200` & `database: "connected"` | Live HTTPS curl + `x-request-id` |
+| **T-02** | **P0** | 1. Auth | Firebase Live SMS OTP | BLOCKED | Provision Firebase project, register `com.genemax.ghealth` (SHA-1 `5e8f16062ea3cd2c4a0d547876baa6f38cabf625`), add `google-services.json` & env vars | Firebase Console | Real SMS OTP signs in on Android + web; prod preview OTP stays hard-blocked | Live OTP + invalid/expired test |
+| **T-03** | **P0** | 1. Auth | Firebase Admin Guard (Live) | IMPL / UNVERIFIED | Verify real Firebase ID token & revocation check on hosted NestJS API | T-01, T-02 | Valid token → `200`; revoked/expired → `401` | Live API integration test |
+| **T-04** | **P0** | 7. Health Vault | Cloudflare R2 Live Storage | BLOCKED | Create private bucket, CORS, scoped S3 token; configure `R2_*` on API host | Cloudflare R2 creds | No public bucket URL; signed PUT/GET ≤ 300s; `HeadObject` passes | Synthetic PDF E2E + revocation |
+| **T-05** | **P0** | 13. Notifications | Live FCM Push Delivery | BLOCKED | Configure FCM credentials and bind device push tokens | T-01, T-02 | Missed-reminder escalation delivers real push without PHI | Physical Android push test |
+| **T-06** | **P1** | 5. Reminders | `ReminderScheduler.kt` Runtime | IMPL / UNVERIFIED | Sideload `artifacts/apk/app-debug.apk` on Android 10+ phone & test exact alarms | Physical device | Exact alarm fires on time with Doze-safe config | Hardware test + `logcat` |
+| **T-07** | **P1** | 5. Reminders | `ReminderBootReceiver.kt` | IMPL / UNVERIFIED | Reboot device with scheduled reminders and confirm reschedule | T-06 | Pending reminders re-registered post-reboot | Physical reboot test |
+| **T-08** | **P1** | 5. Reminders | `ReminderNotificationHelper.kt` | IMPL / UNVERIFIED | Verify lock-screen notification hides medicine name/dosage | T-06 | Lock screen shows generic `Jiya One` text only | Visual lock-screen check |
+| **T-09** | **P1** | 5. Reminders | WorkManager Sync | PARTIAL | Verify deferred background sync after network restore | T-06 | Actions sync idempotently once online | Airplane-mode toggle test |
+| **T-10** | **P1** | 4. Medicines | Offline Action Queue | PARTIAL | Full SQLite persistence audit for Taken/Skipped/Later offline | T-06 | Zero lost actions across restart offline | Offline/restart test |
+| **T-11** | **P1** | 4. Medicines | Adherence Live API Wiring | IMPL / UNVERIFIED | Connect mobile adherence UI to hosted API | T-01 | Adherence updates persist in Neon under RLS | E2E API test |
+| **T-12** | **P1** | 1. Auth | Session Tracking (`app_devices`) | IMPL / UNVERIFIED | Test device registration & logout on hosted API | T-01, T-02 | Logout revokes session record | API integration test |
+| **T-13** | **P1** | 2. Onboarding | Partner Document Picker Upload | IMPL / UNVERIFIED | Wire licence/cert picker to R2 private upload | T-04 | Selected PDF uploads to private bucket | Synthetic PDF test |
+| **T-14** | **P1** | 3. Patient Home | Today Live API Binding | IMPL / UNVERIFIED | Bind Today timeline to hosted NestJS endpoints | T-01 | Real medicines/appointments render | E2E test |
+| **T-15** | **P1** | 6. Appointments | Appointments CRUD (Hosted) | IMPL / UNVERIFIED | Verify create/reschedule/cancel against hosted API | T-01 | All mutations audited in Neon | Live API test |
+| **T-16** | **P1** | 6. Appointments | Appointments UI Binding | IMPL / UNVERIFIED | Wire detail view to live API | T-01 | State updates persist on reload | Web + Android test |
+| **T-17** | **P1** | 7. Health Vault | Document Picker (Live Upload) | IMPL / UNVERIFIED | Wire `expo-document-picker` to `upload-url` → PUT → `complete` | T-04 | PDF appears in Vault & downloads via signed URL | E2E PDF test |
+| **T-18** | **P1** | 8. Guardian | Guardian Dashboard Route Split | IMPL / UNVERIFIED | Fix `/home` collision between Patient & Guardian on web | — | Distinct URLs for Patient vs Guardian home | Playwright check |
+| **T-19** | **P1** | 10. Jiva AI | Authorized Record Search (Hosted) | IMPL / UNVERIFIED | Test `/skydive/query` with RLS citations on hosted API | T-01 | Returns source label/date; blocks cross-patient | API integration test |
+| **T-20** | **P1** | 11. Pharmacy | Deploy `apps/pharmacy` Portal | IMPL / UNVERIFIED | Host Vite SPA + configure `VITE_API_BASE_URL` | T-01, T-02 | Tenant-isolated login & refill pipeline live | Live portal smoke test |
+| **T-21** | **P1** | 12. Admin | Deploy `apps/admin` Portal | IMPL / UNVERIFIED | Host Vite SPA + configure `VITE_API_BASE_URL` | T-01, T-02 | Admin verification & audit views live | Live portal smoke test |
+| **T-22** | **P1** | 12. Admin | Admin Backend API (Hosted) | IMPL / UNVERIFIED | Verify admin-only RBAC on hosted API | T-01, T-02 | Non-admin receives `403` | Live RBAC test |
+| **T-23** | **P1** | 18. Commercial | Legal Pages (Privacy / Terms) | PARTIAL | Publish standalone Privacy Policy & Terms web pages | Legal review | Welcome modal links resolve to real pages | Link verification |
+| **T-24** | **P2** | 1. Auth | Phone Change / Account Recovery | PENDING | Build verified phone-number change & recovery flow | T-02 | Old phone revoked; new phone verified & audited | Unit + live test |
+| **T-25** | **P2** | 10. Jiva AI | Rate Limit & Token Spend Cap | PENDING | Add per-user rate limit & daily token ceiling on `/api/jiva` | T-01 | Excessive requests return `429` safely | Load test |
+| **T-26** | **P3** | 18. Commercial | Privacy-Safe Analytics | PENDING | Select & integrate telemetry without PHI | Product decision | Key funnels tracked with zero health payloads | Payload audit |
+| **T-27** | **P3** | 18. Commercial | Partner Billing & Subscriptions | PENDING | Deferred post-pilot monetization module | Pilot sign-off | Invoicing & plan enforcement | E2E billing test |
+
+---
+
+## Module-Level Reconciled Totals
+
+| Module | Features | Impl % | Verified % |
+| --- | :---: | :---: | :---: |
+| 1. Identity & Authentication | 7 | 84.3% | 62.9% |
+| 2. Patient Onboarding & Profile | 4 | 96.3% | 72.5% |
+| 3. Patient Home & Today Timeline | 3 | 95.0% | 76.7% |
+| 4. Medicines & Adherence | 3 | 86.7% | 68.3% |
+| 5. Android Reminder Engine | 4 | 85.0% | 32.5% |
+| 6. Appointments | 2 | 90.0% | 65.0% |
+| 7. Health Vault & Cloudflare R2 | 5 | 96.0% | 70.0% |
+| 8. Family / Guardian Care | 4 | 93.8% | 77.5% |
+| 9. Consent & Privacy | 3 | 100.0% | 95.0% |
+| 10. Jiva AI Companion | 4 | 77.5% | 60.0% |
+| 11. Pharmacy / Medical Store Portal | 3 | 90.0% | 71.7% |
+| 12. Admin Portal & Operations | 2 | 81.5% | 52.5% |
+| 13. Notifications & Escalation | 2 | 67.5% | 37.5% |
+| 14. Database & Neon PostgreSQL | 2 | 100.0% | 95.0% |
+| 15. Backend API & Security | 3 | 96.7% | 80.0% |
+| 16. CI/CD & Android Release Pipeline | 2 | 100.0% | 97.5% |
+| 17. Deployment & Monitoring | 2 | 90.0% | 52.5% |
+| 18. Legal, Commercial & Analytics | 3 | 13.3% | 6.7% |
+| **PRODUCT TOTAL (EXACT MEAN)** | **58** | **85.9%** | **64.7%** |

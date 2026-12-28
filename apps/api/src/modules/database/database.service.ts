@@ -1,4 +1,4 @@
-import { Injectable, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, ServiceUnavailableException } from '@nestjs/common';
 import {
   createDatabasePool,
   createDbClient,
@@ -10,8 +10,28 @@ import type pg from 'pg';
 
 export type DbTransaction = Parameters<Parameters<GHealthDatabase['transaction']>[0]>[0];
 
+export function assertRestrictedRuntimeRole(connectionUrl: string): void {
+  let username: string;
+  try {
+    username = decodeURIComponent(new URL(connectionUrl).username).toLowerCase();
+  } catch {
+    return;
+  }
+  if (
+    username.includes('owner') ||
+    username.includes('migrator') ||
+    username === 'postgres' ||
+    username === 'neondb_owner'
+  ) {
+    throw new ServiceUnavailableException(
+      'Runtime API must use a restricted NOBYPASSRLS database role (e.g. ghealth_app), never an owner or migrator role.',
+    );
+  }
+}
+
 @Injectable()
 export class DatabaseService implements OnModuleDestroy {
+  private readonly logger = new Logger(DatabaseService.name);
   private pool: pg.Pool | null = null;
   private db: GHealthDatabase | null = null;
 
@@ -23,7 +43,10 @@ export class DatabaseService implements OnModuleDestroy {
         'Database runtime connection (DATABASE_URL) is not configured.',
       );
     }
-    // Never allow using migration/owner role name implicitly by runtime warning check
+    if (process.env.APP_ENV === 'production') {
+      assertRestrictedRuntimeRole(url);
+    }
+    this.logger.log('Initializing restricted PostgreSQL runtime pool');
     this.pool = createDatabasePool(url);
     this.db = createDbClient(this.pool);
     return this.db;

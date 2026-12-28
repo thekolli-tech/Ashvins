@@ -2,12 +2,27 @@ import { Platform } from 'react-native';
 import { GHealthApiClient } from '@g-health/api-client';
 import { getFirebaseAuth } from './firebase';
 
-const defaultApiUrl =
-  Platform.OS === 'web'
+export function resolveApiBaseUrl(params?: {
+  envUrl?: string;
+  appEnv?: string;
+  platform?: string;
+}): string {
+  const configured = (params?.envUrl ?? process.env.EXPO_PUBLIC_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+  if (configured) return configured;
+
+  const appEnv = params?.appEnv ?? process.env.EXPO_PUBLIC_APP_ENV ?? 'development';
+  // Never fall back silently to localhost in production builds.
+  if (appEnv === 'production') {
+    return '';
+  }
+
+  const os = params?.platform ?? Platform.OS;
+  return os === 'web'
     ? 'http://localhost:3000/api/v1'
     : 'http://10.0.2.2:3000/api/v1';
+}
 
-const apiBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? defaultApiUrl;
+const apiBaseUrl = resolveApiBaseUrl();
 
 let unauthorizedHandler: (() => void) | undefined;
 
