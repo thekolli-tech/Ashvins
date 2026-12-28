@@ -73,10 +73,10 @@ Product: **JIYA ONE** (*Care, connected.*) · AI Companion: **Jiva** · Owner: *
 | --- | --- | --- |
 | **Vercel Web App (`https://ashvins-sand.vercel.app`)** | **VERIFIED** | `GET /` → `200`, `title: Jiya One` |
 | **Jiva AI Endpoint (`POST /api/jiva`)** | **VERIFIED** | `200` with live OpenAI reply; `OPENAI_API_KEY` set in Vercel Production |
-| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **NOT VERIFIED** | Vercel serves SPA + `/api/jiva` only (`404` on `/api/v1/health/ready`); dedicated API host still required for staging/prod |
+| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **READY TO DEPLOY** | Live `SELECT 1` DB readiness ping + graceful shutdown added; `apps/api/Dockerfile` & free-tier `render.yaml` committed |
 | **Monitoring (`x-request-id` & JSON logs)** | **VERIFIED (Local)** | Implemented in `apps/api/src/main.ts` (no bodies/OTPs/tokens logged) |
-| **CI `Typecheck & Build` (Ubuntu)** | **FIX PUSHED** | Fixed 8 `Pressable` `hovered` TS errors in `apps/mobile` caught in run `52263731690` |
-| **Android Debug APK (`ubuntu-latest`)** | **FIX PUSHED** | Fixed pre-installed SDK step + `ExpoModulesPackage` import patch in `apps/mobile/android/app/build.gradle` caught in run `52263731723` |
+| **CI `Typecheck & Build` (Ubuntu)** | **VERIFIED** | Run **`52266371718`** (`bce2fab`) — **SUCCESS** |
+| **Android Debug APK (`ubuntu-latest`)** | **VERIFIED** | Run **`52266371816`** (`bce2fab`) — `assembleDebug`, `aapt2` badging (`com.genemax.ghealth`, `Jiya One`, no `Ashvins`), and `jiya-one-debug-apk` artifact upload all **SUCCESS** |
 | **Neon PostgreSQL RLS (`ghealth_app` role)** | **VERIFIED** | `6/6` suites, `31/31` tests passed against Neon dev |
 | **Firebase Phone Auth (Live SMS OTP)** | **BLOCKED** | Missing `FIREBASE_*`, `EXPO_PUBLIC_FIREBASE_*`, and `google-services.json` |
 | **Cloudflare R2 Private Vault (Live Upload)** | **BLOCKED** | Missing `R2_*` credentials; code fails closed (`503`) |

@@ -1,11 +1,15 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { sql } from '@g-health/database';
 import type { ApiHealthResponse, AppEnvironment } from '@g-health/shared-types';
 import { Public } from '../modules/auth/decorators';
+import { DatabaseService } from '../modules/database/database.service';
 
 @ApiTags('health')
 @Controller('health')
 export class HealthController {
+  constructor(private readonly dbService?: DatabaseService) {}
+
   @Public()
   @Get()
   @ApiOperation({ summary: 'Service liveness health check (public)' })
@@ -25,9 +29,20 @@ export class HealthController {
 
   @Public()
   @Get('ready')
-  @ApiOperation({ summary: 'Service readiness summary (no secrets exposed)' })
-  getReadiness() {
+  @ApiOperation({ summary: 'Service readiness check with live DB ping (no secrets exposed)' })
+  async getReadiness() {
     const dbConfigured = Boolean(process.env.DATABASE_URL);
+    let dbStatus: 'connected' | 'unreachable' | 'missing' = dbConfigured ? 'unreachable' : 'missing';
+
+    if (dbConfigured && this.dbService) {
+      try {
+        await this.dbService.getClient().execute(sql`SELECT 1`);
+        dbStatus = 'connected';
+      } catch {
+        dbStatus = 'unreachable';
+      }
+    }
+
     const firebaseConfigured = Boolean(
       process.env.FIREBASE_PROJECT_ID &&
         process.env.FIREBASE_CLIENT_EMAIL &&
@@ -42,10 +57,10 @@ export class HealthController {
     const openaiConfigured = Boolean(process.env.OPENAI_API_KEY);
 
     return {
-      status: dbConfigured ? 'ready' : 'degraded',
+      status: dbStatus === 'connected' ? 'ready' : 'degraded',
       timestamp: new Date().toISOString(),
       dependencies: {
-        database: dbConfigured ? 'configured' : 'missing',
+        database: dbStatus,
         firebase: firebaseConfigured ? 'configured' : 'missing',
         r2Storage: r2Configured ? 'configured' : 'missing',
         jivaOpenAi: openaiConfigured ? 'configured' : 'missing',

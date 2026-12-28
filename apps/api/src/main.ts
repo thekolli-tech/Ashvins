@@ -9,6 +9,7 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
   });
+  app.enableShutdownHooks();
 
   // Correlation ID + privacy-safe structured request log (never logs bodies, OTPs, or tokens)
   app.use((req: Request, res: Response, next: NextFunction) => {
