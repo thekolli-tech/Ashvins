@@ -1,4 +1,6 @@
 import 'reflect-metadata';
+import { randomUUID } from 'node:crypto';
+import type { NextFunction, Request, Response } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
@@ -6,6 +8,31 @@ import { AppModule } from './app.module';
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, {
     logger: ['error', 'warn', 'log'],
+  });
+
+  // Correlation ID + privacy-safe structured request log (never logs bodies, OTPs, or tokens)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const incomingId = req.headers['x-request-id'];
+    const requestId =
+      typeof incomingId === 'string' && incomingId.trim().length > 0 && incomingId.length <= 128
+        ? incomingId.trim()
+        : randomUUID();
+    const startedAt = Date.now();
+    res.setHeader('x-request-id', requestId);
+    res.on('finish', () => {
+      if (process.env.NODE_ENV !== 'test') {
+        const entry = {
+          level: res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
+          requestId,
+          method: req.method,
+          path: req.path,
+          statusCode: res.statusCode,
+          durationMs: Date.now() - startedAt,
+        };
+        console.log(JSON.stringify(entry));
+      }
+    });
+    next();
   });
 
   const apiPrefix = process.env.API_PREFIX ?? 'api/v1';
