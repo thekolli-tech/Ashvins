@@ -150,21 +150,24 @@ export function AppShell({
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
                 onPress={() => router.replace(tab.route as never)}
-                style={({ hovered }) => [
-                  styles.tabItem,
-                  active && [
-                    styles.tabItemActive,
-                    Platform.OS === 'web'
-                      ? ({
-                          backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-                          boxShadow: '0 4px 12px rgba(255,107,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28)',
-                        } as unknown as object)
+                style={(state) => {
+                  const hovered = Boolean((state as { hovered?: boolean }).hovered);
+                  return [
+                    styles.tabItem,
+                    active && [
+                      styles.tabItemActive,
+                      Platform.OS === 'web'
+                        ? ({
+                            backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                            boxShadow: '0 4px 12px rgba(255,107,0,0.28), inset 0 1px 0 rgba(255,255,255,0.28)',
+                          } as unknown as object)
+                        : undefined,
+                    ],
+                    !active && hovered && Platform.OS === 'web'
+                      ? ({ backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,17,21,0.04)' } as unknown as object)
                       : undefined,
-                  ],
-                  !active && hovered && Platform.OS === 'web'
-                    ? ({ backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : 'rgba(15,17,21,0.04)' } as unknown as object)
-                    : undefined,
-                ]}
+                  ];
+                }}
               >
                 <Text
                   numberOfLines={1}
@@ -227,11 +230,15 @@ export function DepthCard({ children, style, onPress, accent }: DepthCardProps) 
       <Pressable
         accessibilityRole="button"
         onPress={onPress}
-        style={({ hovered, pressed }) => [
-          ...baseStyle,
-          surfaceWeb(Boolean(hovered)),
-          pressed && { opacity: 0.94 },
-        ]}
+        style={(state) => {
+          const { pressed } = state;
+          const hovered = Boolean((state as { hovered?: boolean }).hovered);
+          return [
+            ...baseStyle,
+            surfaceWeb(hovered),
+            pressed && { opacity: 0.94 },
+          ];
+        }}
       >
         {children}
       </Pressable>

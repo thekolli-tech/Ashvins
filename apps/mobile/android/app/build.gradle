@@ -174,3 +174,20 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Workaround for Expo SDK 52 + pnpm autolinking generating legacy `expo.core.ExpoModulesPackage`
+// instead of `expo.modules.ExpoModulesPackage` in PackageList.java.
+tasks.configureEach { task ->
+    if (task.name == 'generateAutolinkingPackageList') {
+        task.doLast {
+            def pkgList = file("${buildDir}/generated/autolinking/src/main/java/com/facebook/react/PackageList.java")
+            if (pkgList.exists()) {
+                def updated = pkgList.text.replace('import expo.core.ExpoModulesPackage;', 'import expo.modules.ExpoModulesPackage;')
+                if (updated != pkgList.text) {
+                    pkgList.write(updated, 'UTF-8')
+                    logger.lifecycle("Patched ExpoModulesPackage import in PackageList.java")
+                }
+            }
+        }
+    }
+}

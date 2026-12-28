@@ -217,18 +217,22 @@ export default function OnboardingScreen() {
       accessibilityRole="button"
       disabled={saving}
       onPress={onPress}
-      style={({ pressed, hovered }) => [
-        styles.button,
-        saving && styles.buttonDisabled,
-        Platform.OS === 'web'
-          ? ({
-              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
-              transform: pressed ? 'translateY(1px) scale(0.99)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
-              backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-              boxShadow: '0 8px 20px rgba(255, 107, 0, 0.18), 0 1px 3px rgba(255, 107, 0, 0.10)',
-            } as unknown as object)
-          : undefined,
-      ]}
+      style={(state) => {
+        const { pressed } = state;
+        const hovered = Boolean((state as { hovered?: boolean }).hovered);
+        return [
+          styles.button,
+          saving && styles.buttonDisabled,
+          Platform.OS === 'web'
+            ? ({
+                transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
+                transform: pressed ? 'translateY(1px) scale(0.99)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                boxShadow: '0 8px 20px rgba(255, 107, 0, 0.18), 0 1px 3px rgba(255, 107, 0, 0.10)',
+              } as unknown as object)
+            : undefined,
+        ];
+      }}
     >
       {saving ? (
         <ActivityIndicator color="#FFFFFF" />
@@ -260,18 +264,22 @@ export default function OnboardingScreen() {
                 key={item.id}
                 accessibilityRole="button"
                 onPress={() => selectRole(item.id)}
-                style={({ pressed, hovered }) => [
-                  styles.roleRowCard,
-                  pressed && styles.roleRowCardPressed,
-                  Platform.OS === 'web'
-                    ? ({
-                        transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease',
-                        transform: hovered ? 'translateY(-1px)' : 'translateY(0px)',
-                        borderColor: hovered ? '#D4DAE3' : '#ECEFF3',
-                        boxShadow: hovered ? '0 8px 20px rgba(15, 17, 21, 0.05)' : 'none',
-                      } as unknown as object)
-                    : undefined,
-                ]}
+                style={(state) => {
+                  const { pressed } = state;
+                  const hovered = Boolean((state as { hovered?: boolean }).hovered);
+                  return [
+                    styles.roleRowCard,
+                    pressed && styles.roleRowCardPressed,
+                    Platform.OS === 'web'
+                      ? ({
+                          transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease',
+                          transform: hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                          borderColor: hovered ? '#D4DAE3' : '#ECEFF3',
+                          boxShadow: hovered ? '0 8px 20px rgba(15, 17, 21, 0.05)' : 'none',
+                        } as unknown as object)
+                      : undefined,
+                  ];
+                }}
               >
                 <View style={styles.roleTag}>
                   <Text style={styles.roleTagText}>{item.tag}</Text>

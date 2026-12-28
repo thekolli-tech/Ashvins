@@ -183,21 +183,25 @@ export default function OtpVerificationScreen() {
         <Pressable
           accessibilityRole="button"
           disabled={loading}
-          style={({ pressed, hovered }) => [
-            styles.button,
-            (!isComplete || loading) && styles.buttonMuted,
-            pressed && styles.buttonPressed,
-            Platform.OS === 'web'
-              ? ({
-                  transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, opacity 180ms ease',
-                  transform: pressed ? 'translateY(1px) scale(0.99)' : hovered && isComplete ? 'translateY(-1px)' : 'translateY(0px)',
-                  backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-                  boxShadow: isComplete
-                    ? '0 8px 20px rgba(255, 107, 0, 0.18), 0 1px 3px rgba(255, 107, 0, 0.10)'
-                    : 'none',
-                } as unknown as object)
-              : undefined,
-          ]}
+          style={(state) => {
+            const { pressed } = state;
+            const hovered = Boolean((state as { hovered?: boolean }).hovered);
+            return [
+              styles.button,
+              (!isComplete || loading) && styles.buttonMuted,
+              pressed && styles.buttonPressed,
+              Platform.OS === 'web'
+                ? ({
+                    transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, opacity 180ms ease',
+                    transform: pressed ? 'translateY(1px) scale(0.99)' : hovered && isComplete ? 'translateY(-1px)' : 'translateY(0px)',
+                    backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                    boxShadow: isComplete
+                      ? '0 8px 20px rgba(255, 107, 0, 0.18), 0 1px 3px rgba(255, 107, 0, 0.10)'
+                      : 'none',
+                  } as unknown as object)
+                : undefined,
+            ];
+          }}
           onPress={() => void handleVerify()}
         >
           {loading ? (

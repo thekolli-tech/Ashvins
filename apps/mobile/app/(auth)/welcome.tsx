@@ -48,20 +48,24 @@ export default function WelcomeScreen() {
             accessibilityRole="button"
             accessibilityLabel={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             onPress={toggleTheme}
-            style={({ pressed, hovered }) => [
-              styles.themeBtn,
-              {
-                backgroundColor: theme.surface,
-                borderColor: theme.border,
-              },
-              pressed && styles.pressed,
-              Platform.OS === 'web'
-                ? ({
-                    transition: 'transform 160ms ease, border-color 160ms ease',
-                    transform: hovered ? 'translateY(-1px)' : 'translateY(0px)',
-                  } as unknown as object)
-                : undefined,
-            ]}
+            style={(state) => {
+              const { pressed } = state;
+              const hovered = Boolean((state as { hovered?: boolean }).hovered);
+              return [
+                styles.themeBtn,
+                {
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
+                },
+                pressed && styles.pressed,
+                Platform.OS === 'web'
+                  ? ({
+                      transition: 'transform 160ms ease, border-color 160ms ease',
+                      transform: hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                    } as unknown as object)
+                  : undefined,
+              ];
+            }}
           >
             <Text style={[styles.themeIcon, { color: theme.text }]}>
               {isDark ? '☀' : '☾'}
@@ -74,20 +78,24 @@ export default function WelcomeScreen() {
           <Pressable
             accessibilityRole="button"
             onPress={() => setConsentOpen(true)}
-            style={({ pressed, hovered }) => [
-              styles.navAuthBtn,
-              pressed && styles.navAuthBtnPressed,
-              Platform.OS === 'web'
-                ? ({
-                    transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
-                    transform: pressed ? 'scale(0.98)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
-                    backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-                    boxShadow: hovered
-                      ? '0 8px 20px rgba(255, 107, 0, 0.24)'
-                      : '0 4px 12px rgba(255, 107, 0, 0.16)',
-                  } as unknown as object)
-                : undefined,
-            ]}
+            style={(state) => {
+              const { pressed } = state;
+              const hovered = Boolean((state as { hovered?: boolean }).hovered);
+              return [
+                styles.navAuthBtn,
+                pressed && styles.navAuthBtnPressed,
+                Platform.OS === 'web'
+                  ? ({
+                      transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease',
+                      transform: pressed ? 'scale(0.98)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                      backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                      boxShadow: hovered
+                        ? '0 8px 20px rgba(255, 107, 0, 0.24)'
+                        : '0 4px 12px rgba(255, 107, 0, 0.16)',
+                    } as unknown as object)
+                  : undefined,
+              ];
+            }}
           >
             <Text style={styles.navAuthBtnText}>Login / Sign up</Text>
           </Pressable>
@@ -158,18 +166,22 @@ export default function WelcomeScreen() {
                   setConsentOpen(false);
                   router.push('/(auth)/phone');
                 }}
-                style={({ pressed, hovered }) => [
-                  styles.modalContinueBtn,
-                  pressed && styles.modalContinuePressed,
-                  Platform.OS === 'web'
-                    ? ({
-                        transition: 'transform 180ms ease, box-shadow 180ms ease',
-                        transform: pressed ? 'scale(0.99)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
-                        backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
-                        boxShadow: '0 8px 20px rgba(255, 107, 0, 0.20)',
-                      } as unknown as object)
-                    : undefined,
-                ]}
+                style={(state) => {
+                  const { pressed } = state;
+                  const hovered = Boolean((state as { hovered?: boolean }).hovered);
+                  return [
+                    styles.modalContinueBtn,
+                    pressed && styles.modalContinuePressed,
+                    Platform.OS === 'web'
+                      ? ({
+                          transition: 'transform 180ms ease, box-shadow 180ms ease',
+                          transform: pressed ? 'scale(0.99)' : hovered ? 'translateY(-1px)' : 'translateY(0px)',
+                          backgroundImage: 'linear-gradient(180deg, #FF7A1A 0%, #FF6B00 100%)',
+                          boxShadow: '0 8px 20px rgba(255, 107, 0, 0.20)',
+                        } as unknown as object)
+                      : undefined,
+                  ];
+                }}
               >
                 <Text style={styles.modalContinueText}>Continue →</Text>
               </Pressable>

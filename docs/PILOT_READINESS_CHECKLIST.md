@@ -64,3 +64,21 @@ Product: **JIYA ONE** (*Care, connected.*) · AI Companion: **Jiva** · Owner: *
    - Deactivate account via Admin/backend flow, revoke all active guardian consents and Firebase refresh tokens, soft-delete Health Vault records per retention policy, and record an immutable audit event.
 6. **Feedback Collection**:
    - Weekly 5-minute check-in with pilot seniors and guardians covering reminder reliability, Kannada/English clarity, Jiva helpfulness, and font/touch comfort.
+
+---
+
+## 4. Current Verification Matrix (Go / No-Go Gate)
+
+| Area | Status | Evidence / Notes |
+| --- | --- | --- |
+| **Vercel Web App (`https://ashvins-sand.vercel.app`)** | **VERIFIED** | `GET /` → `200`, `title: Jiya One` |
+| **Jiva AI Endpoint (`POST /api/jiva`)** | **VERIFIED** | `200` with live OpenAI reply; `OPENAI_API_KEY` set in Vercel Production |
+| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **NOT VERIFIED** | Vercel serves SPA + `/api/jiva` only (`404` on `/api/v1/health/ready`); dedicated API host still required for staging/prod |
+| **Monitoring (`x-request-id` & JSON logs)** | **VERIFIED (Local)** | Implemented in `apps/api/src/main.ts` (no bodies/OTPs/tokens logged) |
+| **CI `Typecheck & Build` (Ubuntu)** | **FIX PUSHED** | Fixed 8 `Pressable` `hovered` TS errors in `apps/mobile` caught in run `52263731690` |
+| **Android Debug APK (`ubuntu-latest`)** | **FIX PUSHED** | Fixed pre-installed SDK step + `ExpoModulesPackage` import patch in `apps/mobile/android/app/build.gradle` caught in run `52263731723` |
+| **Neon PostgreSQL RLS (`ghealth_app` role)** | **VERIFIED** | `6/6` suites, `31/31` tests passed against Neon dev |
+| **Firebase Phone Auth (Live SMS OTP)** | **BLOCKED** | Missing `FIREBASE_*`, `EXPO_PUBLIC_FIREBASE_*`, and `google-services.json` |
+| **Cloudflare R2 Private Vault (Live Upload)** | **BLOCKED** | Missing `R2_*` credentials; code fails closed (`503`) |
+| **Android Device / Emulator Runtime** | **NOT VERIFIED** | No physical device or emulator attached in this environment |
+| **Pilot Decision** | **NO-GO (for real patients)** | Go-live requires: (1) green Ubuntu APK build + device test, (2) hosted NestJS API, (3) Firebase Phone Auth live credentials, (4) private R2 bucket verified end-to-end |
