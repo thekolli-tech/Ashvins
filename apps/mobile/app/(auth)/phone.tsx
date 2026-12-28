@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import {
+  ActivityIndicator,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,12 +37,13 @@ const COUNTRY_OPTIONS: CountryOption[] = [
 ];
 
 export default function PhoneNumberScreen() {
-  const { setPendingPhone } = useAuth();
+  const { firebaseConfigured, sendPhoneOtp, setPendingPhone } = useAuth();
   const { theme } = useTheme();
   const [selectedCountry, setSelectedCountry] = useState<CountryOption>(COUNTRY_OPTIONS[0]!);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [localNumber, setLocalNumber] = useState('');
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const filtered = COUNTRY_OPTIONS.filter(
@@ -49,13 +52,25 @@ export default function PhoneNumberScreen() {
       c.code.includes(search.trim()),
   );
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     const check = validatePhoneInput(selectedCountry.code, localNumber);
     if (!check.valid) {
       setError(check.error);
       return;
     }
     setError(null);
+    if (firebaseConfigured && Platform.OS === 'web') {
+      setSending(true);
+      try {
+        await sendPhoneOtp(check.e164, 'recaptcha-container');
+        router.push('/(auth)/otp');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to send OTP right now.');
+      } finally {
+        setSending(false);
+      }
+      return;
+    }
     setPendingPhone(check.e164);
     router.push('/(auth)/otp');
   };
@@ -118,11 +133,17 @@ export default function PhoneNumberScreen() {
 
         <Pressable
           accessibilityRole="button"
+          disabled={sending}
           style={({ pressed }) => [styles.button, pressed && styles.buttonPressed]}
-          onPress={handleContinue}
+          onPress={() => void handleContinue()}
         >
-          <Text style={styles.buttonText}>Continue</Text>
+          {sending ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.buttonText}>Continue</Text>
+          )}
         </Pressable>
+        {Platform.OS === 'web' ? createElement('div', { id: 'recaptcha-container' }) : null}
       </View>
 
       {/* Country Code Dropdown Modal */}

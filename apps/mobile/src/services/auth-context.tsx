@@ -1,5 +1,12 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { onAuthStateChanged, signOut } from 'firebase/auth';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { Platform } from 'react-native';
+import {
+  onAuthStateChanged,
+  RecaptchaVerifier,
+  signInWithPhoneNumber,
+  signOut,
+  type ConfirmationResult,
+} from 'firebase/auth';
 import type {
   AccessibilityPreferences,
   AuthUserSummary,
@@ -30,6 +37,8 @@ interface AuthContextValue extends AuthMachineState {
   setPendingPhone: (phone: string | null) => void;
   startDevSession: (phone: string) => Promise<void>;
   completeDevOnboarding: (data: DevProfileData) => Promise<void>;
+  sendPhoneOtp: (e164Phone: string, recaptchaContainerId?: string) => Promise<void>;
+  confirmPhoneOtp: (code: string) => Promise<AuthUserSummary | null>;
   refreshSession: (requestedRole?: 'PATIENT' | 'GUARDIAN') => Promise<AuthUserSummary | null>;
   logout: () => Promise<void>;
 }
@@ -54,7 +63,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [pendingPhone, setPendingPhone] = useState<string | null>(null);
   const [isDevPreview, setIsDevPreview] = useState(false);
   const [devProfile, setDevProfile] = useState<DevProfileData | null>(null);
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+  const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
   const firebaseConfigured = isFirebaseConfigured();
+
+  const clearRecaptcha = useCallback(() => {
+    try {
+      recaptchaRef.current?.clear();
+    } catch {
+      // Ignore already-cleared widget errors
+    }
+    recaptchaRef.current = null;
+  }, []);
 
   const logout = useCallback(async () => {
     try {
@@ -65,13 +85,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await signOut(auth);
       }
     } finally {
+      confirmationRef.current = null;
+      clearRecaptcha();
       await clearSessionMeta();
       setPendingPhone(null);
       setIsDevPreview(false);
       setDevProfile(null);
       setState(createLoggedOutState());
     }
-  }, []);
+  }, [clearRecaptcha]);
 
   const startDevSession = useCallback(
     async (phone: string) => {
@@ -160,6 +182,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const sendPhoneOtp = useCallback(
+    async (e164Phone: string, recaptchaContainerId = 'recaptcha-container') => {
+      const auth = getFirebaseAuth();
+      if (!auth) {
+        throw new Error('Firebase Authentication is not configured.');
+      }
+      if (Platform.OS !== 'web') {
+        throw new Error(
+          'Native Android SMS verification requires google-services.json and the native Firebase Auth module.',
+        );
+      }
+      clearRecaptcha();
+      const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
+        size: 'invisible',
+      });
+      recaptchaRef.current = verifier;
+      const result = await signInWithPhoneNumber(auth, e164Phone, verifier);
+      confirmationRef.current = result;
+      setPendingPhone(e164Phone);
+    },
+    [clearRecaptcha],
+  );
+
+  const confirmPhoneOtp = useCallback(
+    async (code: string): Promise<AuthUserSummary | null> => {
+      const confirmation = confirmationRef.current;
+      if (!confirmation) {
+        throw new Error('Verification session expired. Please request a new OTP.');
+      }
+      await confirmation.confirm(code);
+      confirmationRef.current = null;
+      clearRecaptcha();
+      return refreshSession();
+    },
+    [clearRecaptcha, refreshSession],
+  );
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
       void logout();
@@ -196,6 +255,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setPendingPhone,
       startDevSession,
       completeDevOnboarding,
+      sendPhoneOtp,
+      confirmPhoneOtp,
       refreshSession,
       logout,
     }),
@@ -207,6 +268,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       pendingPhone,
       startDevSession,
       completeDevOnboarding,
+      sendPhoneOtp,
+      confirmPhoneOtp,
       refreshSession,
       logout,
     ],

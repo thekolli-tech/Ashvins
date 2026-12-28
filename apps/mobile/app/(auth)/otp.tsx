@@ -20,7 +20,7 @@ const RESEND_COOLDOWN_SECONDS = 30;
 const DEV_PREVIEW_OTP = '123456';
 
 export default function OtpVerificationScreen() {
-  const { pendingPhone, firebaseConfigured, startDevSession } = useAuth();
+  const { pendingPhone, firebaseConfigured, startDevSession, confirmPhoneOtp } = useAuth();
   const { theme } = useTheme();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
@@ -110,7 +110,20 @@ export default function OtpVerificationScreen() {
         return;
       }
 
-      setError('Unable to verify OTP right now. Please try again.');
+      const verifiedUser = await confirmPhoneOtp(code);
+      if (!verifiedUser) {
+        setError('Unable to establish authenticated session. Please try again.');
+        return;
+      }
+      if (verifiedUser.onboardingCompleted) {
+        router.replace(
+          verifiedUser.roles.includes('GUARDIAN') && !verifiedUser.roles.includes('PATIENT')
+            ? '/(guardian)/home'
+            : '/(patient)/home',
+        );
+      } else {
+        router.replace('/(patient)/onboarding');
+      }
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Unable to verify OTP.');
     } finally {
