@@ -35,17 +35,22 @@ export interface ApiClientConfig {
   baseUrl: string;
   getAccessToken?: () => Promise<string | null> | string | null;
   onUnauthorized?: () => void;
+  timeoutMs?: number;
 }
+
+const DEFAULT_TIMEOUT_MS = 15_000;
 
 export class GHealthApiClient {
   private readonly baseUrl: string;
   private readonly getAccessToken?: () => Promise<string | null> | string | null;
   private readonly onUnauthorized?: () => void;
+  private readonly timeoutMs: number;
 
   constructor(config: ApiClientConfig) {
     this.baseUrl = config.baseUrl.replace(/\/$/, '');
     this.getAccessToken = config.getAccessToken;
     this.onUnauthorized = config.onUnauthorized;
+    this.timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   }
 
   async request<T>(path: string, init?: RequestInit): Promise<T> {
@@ -58,10 +63,27 @@ export class GHealthApiClient {
       headers.set('Authorization', `Bearer ${token}`);
     }
 
-    const response = await fetch(`${this.baseUrl}${path}`, {
-      ...init,
-      headers,
-    });
+    const controller = new AbortController();
+    const timer =
+      this.timeoutMs > 0
+        ? setTimeout(() => controller.abort(), this.timeoutMs)
+        : undefined;
+
+    let response: Response;
+    try {
+      response = await fetch(`${this.baseUrl}${path}`, {
+        ...init,
+        headers,
+        signal: init?.signal ?? controller.signal,
+      });
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        throw new Error(`API timeout after ${this.timeoutMs}ms`, { cause: err });
+      }
+      throw err;
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
 
     if (response.status === 401 && this.onUnauthorized) {
       this.onUnauthorized();
@@ -286,8 +308,26 @@ export class GHealthApiClient {
     });
   }
 
+  getHealthDocumentUploadUrl(id: string): Promise<SignedUrlResponse> {
+    return this.request<SignedUrlResponse>(`/health-documents/${id}/upload-url`, {
+      method: 'POST',
+    });
+  }
+
+  completeHealthDocumentUpload(id: string): Promise<HealthDocumentView> {
+    return this.request<HealthDocumentView>(`/health-documents/${id}/complete`, {
+      method: 'POST',
+    });
+  }
+
   getHealthDocumentDownloadUrl(id: string): Promise<SignedUrlResponse> {
     return this.request<SignedUrlResponse>(`/health-documents/${id}/download-url`);
+  }
+
+  deleteHealthDocument(id: string): Promise<{ deleted: true; id: string }> {
+    return this.request<{ deleted: true; id: string }>(`/health-documents/${id}`, {
+      method: 'DELETE',
+    });
   }
 
   listConsentGrants(): Promise<ConsentGrantView[]> {
