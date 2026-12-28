@@ -200,21 +200,96 @@ export function App() {
           )}
 
           {tab === 'overview' && (
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { label: 'Incoming Refills', value: String(refills.length), sub: `${pendingRefills} pending review` },
-                { label: 'Stock Records', value: String(stock.length), sub: 'Timestamped per store' },
-                { label: 'Low Stock Alerts', value: String(lowStockCount), sub: 'Marked low_stock' },
-                { label: 'Verification', value: 'Pending', sub: 'Admin approval required' },
-              ].map((kpi) => (
-                <div key={kpi.label} className={`rounded-2xl border p-5 shadow-sm ${surface}`}>
-                  <div className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}>
-                    {kpi.label}
+            <div className="space-y-6">
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                {[
+                  { label: 'Incoming Refills', value: String(refills.length), sub: `${pendingRefills} pending review` },
+                  { label: 'Stock Records', value: String(stock.length), sub: 'Timestamped per store' },
+                  { label: 'Low Stock Alerts', value: String(lowStockCount), sub: 'Marked low_stock' },
+                  { label: 'Verification', value: 'Pending', sub: 'Admin approval required' },
+                ].map((kpi) => (
+                  <div
+                    key={kpi.label}
+                    className={`rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${surface}`}
+                  >
+                    <div className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}>
+                      {kpi.label}
+                    </div>
+                    <div className="mt-2 text-3xl font-extrabold text-pulse">{kpi.value}</div>
+                    <div className={`mt-1 text-xs ${mutedText}`}>{kpi.sub}</div>
                   </div>
-                  <div className="mt-2 text-3xl font-extrabold text-pulse">{kpi.value}</div>
-                  <div className={`mt-1 text-xs ${mutedText}`}>{kpi.sub}</div>
-                </div>
-              ))}
+                ))}
+              </div>
+
+              <div className="grid gap-6 lg:grid-cols-2">
+                <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
+                  <h2 className="text-base font-bold">Stock Health Breakdown</h2>
+                  <p className={`mt-1 text-xs ${mutedText}`}>
+                    Live store-scoped inventory availability (cross-pharmacy data isolated by RLS).
+                  </p>
+                  <div className={`mt-4 flex h-3 w-full overflow-hidden rounded-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                    <div
+                      className="h-full bg-emerald-500 transition-all duration-500"
+                      style={{
+                        width: `${stock.length ? Math.round(((stock.filter((s) => s.availabilityStatus === 'in_stock').length) / stock.length) * 100) : 0}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-amber-400 transition-all duration-500"
+                      style={{
+                        width: `${stock.length ? Math.round((lowStockCount / stock.length) * 100) : 0}%`,
+                      }}
+                    />
+                    <div
+                      className="h-full bg-red-500 transition-all duration-500"
+                      style={{
+                        width: `${stock.length ? Math.round(((stock.filter((s) => s.availabilityStatus === 'out_of_stock').length) / stock.length) * 100) : 0}%`,
+                      }}
+                    />
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-4 text-xs font-medium">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                      In Stock ({stock.filter((s) => s.availabilityStatus === 'in_stock').length})
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+                      Low Stock ({lowStockCount})
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-full bg-red-500" />
+                      Out of Stock ({stock.filter((s) => s.availabilityStatus === 'out_of_stock').length})
+                    </span>
+                  </div>
+                </section>
+
+                <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
+                  <h2 className="text-base font-bold">Refill Pipeline</h2>
+                  <p className={`mt-1 text-xs ${mutedText}`}>
+                    Patient-authorized refill requests only. Substitution is never automated.
+                  </p>
+                  <div className="mt-4 space-y-3">
+                    {[
+                      { label: 'Pending Review', count: pendingRefills, color: 'bg-amber-400' },
+                      { label: 'Available / Confirmed', count: refills.filter((r) => r.status === 'available' || r.status === 'confirmed').length, color: 'bg-emerald-500' },
+                      { label: 'Completed', count: refills.filter((r) => r.status === 'completed').length, color: 'bg-sky-500' },
+                    ].map((row) => (
+                      <div key={row.label} className="space-y-1">
+                        <div className="flex justify-between text-xs font-semibold">
+                          <span>{row.label}</span>
+                          <span>{row.count}</span>
+                        </div>
+                        <div className={`h-2 w-full overflow-hidden rounded-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${row.color}`}
+                            style={{ width: `${refills.length ? Math.round((row.count / refills.length) * 100) : 0}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              </div>
             </div>
           )}
 

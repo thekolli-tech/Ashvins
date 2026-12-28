@@ -12,6 +12,7 @@ import {
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { useTheme } from '../services/theme-context';
 import { JivaMascot, type JivaMood } from './JivaMascot';
+import { PulseBeacon } from './Motion';
 
 interface ChatMessage {
   id: string;
@@ -21,10 +22,22 @@ interface ChatMessage {
 }
 
 const STARTER_PROMPTS = [
-  'What can Ashvins help me with?',
-  'How do medicine reminders work?',
-  'How is my privacy protected?',
+  'Find my upcoming reminders',
+  'Explain how Health Vault consent works',
+  'Prepare questions for my doctor',
 ];
+
+const AURA_COLORS: Record<JivaMood, string> = {
+  excited: '#FF6B00',
+  happy: '#FF8A00',
+  thinking: '#F59E0B',
+  reassuring: '#10B981',
+  worried: '#EF4444',
+  calm: '#0EA5E9',
+  cheerful: '#FF6B00',
+  surprised: '#6366F1',
+  winking: '#FF7A1A',
+};
 
 export function JivaChatWidget() {
   const { theme } = useTheme();
@@ -32,15 +45,21 @@ export function JivaChatWidget() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [mood, setMood] = useState<JivaMood>('excited');
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: 'welcome',
       role: 'assistant',
       content:
-        "Hi! I'm Jiva, your Ashvins care companion. Ask me about reminders, health records, family sharing, or how to use the app. (I don't diagnose or prescribe.)",
+        "Hi! I'm Jiva, your Ashvins care companion. I can explain app features, organize visits, or search authorized records. (I never diagnose or prescribe.)",
     },
   ]);
   const scrollRef = useRef<ScrollView | null>(null);
+
+  const handleVoiceHint = () => {
+    setVoiceNote('Voice dictation uses device microphone services when enabled in the native Android build.');
+    setTimeout(() => setVoiceNote(null), 4000);
+  };
 
   const sendMessage = async (raw?: string) => {
     const text = (raw ?? input).trim();
@@ -58,7 +77,10 @@ export function JivaChatWidget() {
     setMood('thinking');
 
     try {
-      const endpoint = Platform.OS === 'web' ? '/api/jiva' : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000/api/v1'}/skydive/query`;
+      const endpoint =
+        Platform.OS === 'web'
+          ? '/api/jiva'
+          : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000/api/v1'}/skydive/query`;
       const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -109,7 +131,7 @@ export function JivaChatWidget() {
           id: `a-${Date.now()}`,
           role: 'assistant',
           content:
-            "I'm offline or couldn't connect to /api/jiva right now. Once deployed on Vercel with OPENAI_API_KEY configured, I'll respond live!",
+            "I'm offline or couldn't reach /api/jiva right now. Once deployed on Vercel with OPENAI_API_KEY configured, I'll respond live!",
         },
       ]);
     } finally {
@@ -117,6 +139,8 @@ export function JivaChatWidget() {
       setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 80);
     }
   };
+
+  const aura = AURA_COLORS[mood];
 
   if (!open) {
     return (
@@ -142,20 +166,25 @@ export function JivaChatWidget() {
         Platform.OS === 'web'
           ? ({
               boxShadow: theme.isDark
-                ? '0 24px 60px rgba(0, 0, 0, 0.55)'
-                : '0 24px 60px rgba(15, 17, 21, 0.16)',
+                ? `0 24px 60px rgba(0, 0, 0, 0.58), 0 0 0 1px ${aura}30`
+                : `0 24px 60px rgba(15, 17, 21, 0.16), 0 0 0 1px ${aura}28`,
             } as unknown as object)
           : undefined,
       ]}
     >
-      {/* Header */}
+      {/* State-Aware Presence Header */}
       <View style={[styles.header, { borderBottomColor: theme.border }]}>
         <View style={styles.headerLeft}>
-          <JivaMascot mood={mood} size={42} float={false} />
+          <View style={[styles.auraRing, { borderColor: `${aura}55`, backgroundColor: `${aura}14` }]}>
+            <JivaMascot mood={mood} size={38} float={false} />
+          </View>
           <View>
-            <Text style={[styles.headerTitle, { color: theme.text }]}>Jiva</Text>
+            <View style={styles.titleRow}>
+              <Text style={[styles.headerTitle, { color: theme.text }]}>Jiva</Text>
+              <PulseBeacon color={aura} size={6} />
+            </View>
             <Text style={[styles.headerSub, { color: theme.textMuted }]}>
-              Ashvins AI Care Companion
+              {loading ? 'Processing safely…' : mood === 'worried' ? 'Safety notice' : 'Ashvins AI Companion'}
             </Text>
           </View>
         </View>
@@ -181,10 +210,7 @@ export function JivaChatWidget() {
           return (
             <View
               key={m.id}
-              style={[
-                styles.msgRow,
-                isUser ? styles.msgRowUser : styles.msgRowAssistant,
-              ]}
+              style={[styles.msgRow, isUser ? styles.msgRowUser : styles.msgRowAssistant]}
             >
               <View
                 style={[
@@ -200,12 +226,7 @@ export function JivaChatWidget() {
                       ],
                 ]}
               >
-                <Text
-                  style={[
-                    styles.bubbleText,
-                    { color: isUser ? '#FFFFFF' : theme.text },
-                  ]}
-                >
+                <Text style={[styles.bubbleText, { color: isUser ? '#FFFFFF' : theme.text }]}>
                   {m.content}
                 </Text>
               </View>
@@ -215,7 +236,7 @@ export function JivaChatWidget() {
 
         {loading ? (
           <View style={styles.typingRow}>
-            <ActivityIndicator size="small" color={brandColors.pulseOrange} />
+            <ActivityIndicator size="small" color={aura} />
             <Text style={[styles.typingText, { color: theme.textMuted }]}>Jiva is thinking…</Text>
           </View>
         ) : null}
@@ -226,10 +247,7 @@ export function JivaChatWidget() {
               <Pressable
                 key={prompt}
                 onPress={() => void sendMessage(prompt)}
-                style={[
-                  styles.chip,
-                  { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
-                ]}
+                style={[styles.chip, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
               >
                 <Text style={[styles.chipText, { color: theme.textSecondary }]}>{prompt}</Text>
               </Pressable>
@@ -238,8 +256,22 @@ export function JivaChatWidget() {
         ) : null}
       </ScrollView>
 
-      {/* Input Bar */}
+      {voiceNote ? (
+        <Text style={[styles.voiceNote, { color: theme.textMuted, backgroundColor: theme.surfaceAlt }]}>
+          {voiceNote}
+        </Text>
+      ) : null}
+
+      {/* Input Bar with Voice Button */}
       <View style={[styles.inputBar, { borderTopColor: theme.border }]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Voice input"
+          onPress={handleVoiceHint}
+          style={[styles.micBtn, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}
+        >
+          <Text style={[styles.micText, { color: theme.textSecondary }]}>◎</Text>
+        </Pressable>
         <TextInput
           value={input}
           onChangeText={setInput}
@@ -249,11 +281,7 @@ export function JivaChatWidget() {
           returnKeyType="send"
           style={[
             styles.input,
-            {
-              backgroundColor: theme.inputBg,
-              borderColor: theme.border,
-              color: theme.text,
-            },
+            { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.text },
             Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as object) : undefined,
           ]}
         />
@@ -262,10 +290,7 @@ export function JivaChatWidget() {
           accessibilityLabel="Send message"
           disabled={loading || !input.trim()}
           onPress={() => void sendMessage()}
-          style={[
-            styles.sendBtn,
-            (!input.trim() || loading) && styles.sendBtnDisabled,
-          ]}
+          style={[styles.sendBtn, (!input.trim() || loading) && styles.sendBtnDisabled]}
         >
           <Text style={styles.sendText}>→</Text>
         </Pressable>
@@ -279,20 +304,15 @@ export function JivaChatWidget() {
 }
 
 const styles = StyleSheet.create({
-  fabWrap: {
-    position: 'absolute',
-    right: 24,
-    bottom: 24,
-    zIndex: 40,
-  },
+  fabWrap: { position: 'absolute', right: 24, bottom: 86, zIndex: 40 },
   panel: {
     position: 'absolute',
     right: 20,
-    bottom: 20,
-    width: 356,
+    bottom: 84,
+    width: 364,
     maxWidth: '92%',
-    height: 490,
-    maxHeight: '80%',
+    height: 492,
+    maxHeight: '78%',
     borderRadius: 24,
     borderWidth: 1,
     overflow: 'hidden',
@@ -307,20 +327,18 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderBottomWidth: 1,
   },
-  headerLeft: {
-    flexDirection: 'row',
+  headerLeft: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  auraRing: {
+    width: 44,
+    height: 44,
+    borderRadius: 999,
+    borderWidth: 1.5,
     alignItems: 'center',
-    gap: 10,
+    justifyContent: 'center',
   },
-  headerTitle: {
-    fontFamily: fontFamilies.display,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  headerSub: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 11.5,
-  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  headerTitle: { fontFamily: fontFamilies.display, fontSize: 16, fontWeight: '700' },
+  headerSub: { fontFamily: fontFamilies.sans, fontSize: 11.5 },
   closeBtn: {
     width: 32,
     height: 32,
@@ -329,110 +347,28 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeText: {
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  messagesScroll: {
-    flex: 1,
-  },
-  messagesContent: {
-    padding: 14,
-    gap: 10,
-  },
-  msgRow: {
-    flexDirection: 'row',
-  },
-  msgRowUser: {
-    justifyContent: 'flex-end',
-  },
-  msgRowAssistant: {
-    justifyContent: 'flex-start',
-  },
-  bubble: {
-    maxWidth: '84%',
-    paddingHorizontal: 13,
-    paddingVertical: 9,
-    borderRadius: 16,
-  },
-  bubbleUser: {
-    backgroundColor: brandColors.pulseOrange,
-    borderBottomRightRadius: 4,
-  },
-  bubbleAssistant: {
-    borderWidth: 1,
-    borderBottomLeftRadius: 4,
-  },
-  bubbleText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 13.5,
-    lineHeight: 19,
-  },
-  typingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingLeft: 4,
-  },
-  typingText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12.5,
-  },
-  chipsWrap: {
-    gap: 7,
-    marginTop: 4,
-  },
-  chip: {
-    alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  chipText: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12.5,
-    fontWeight: '500',
-  },
-  inputBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingHorizontal: 12,
-    paddingTop: 10,
-    paddingBottom: 6,
-    borderTopWidth: 1,
-  },
-  input: {
-    flex: 1,
-    minHeight: 40,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    fontFamily: fontFamilies.sans,
-    fontSize: 13.5,
-  },
-  sendBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 999,
-    backgroundColor: brandColors.pulseOrange,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendBtnDisabled: {
-    opacity: 0.45,
-  },
-  sendText: {
-    color: '#FFFFFF',
-    fontSize: 17,
-    fontWeight: '700',
-  },
-  disclaimer: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 10.5,
-    textAlign: 'center',
-    paddingBottom: 8,
-    paddingHorizontal: 12,
-  },
+  closeText: { fontSize: 13, fontWeight: '700' },
+  messagesScroll: { flex: 1 },
+  messagesContent: { padding: 14, gap: 10 },
+  msgRow: { flexDirection: 'row' },
+  msgRowUser: { justifyContent: 'flex-end' },
+  msgRowAssistant: { justifyContent: 'flex-start' },
+  bubble: { maxWidth: '84%', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 16 },
+  bubbleUser: { backgroundColor: brandColors.pulseOrange, borderBottomRightRadius: 4 },
+  bubbleAssistant: { borderWidth: 1, borderBottomLeftRadius: 4 },
+  bubbleText: { fontFamily: fontFamilies.sans, fontSize: 13.5, lineHeight: 19 },
+  typingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingLeft: 4 },
+  typingText: { fontFamily: fontFamilies.sans, fontSize: 12.5 },
+  chipsWrap: { gap: 7, marginTop: 4 },
+  chip: { alignSelf: 'flex-start', borderWidth: 1, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },
+  chipText: { fontFamily: fontFamilies.sans, fontSize: 12.5, fontWeight: '500' },
+  voiceNote: { fontFamily: fontFamilies.sans, fontSize: 11.5, paddingHorizontal: 14, paddingVertical: 6 },
+  inputBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingTop: 10, paddingBottom: 6, borderTopWidth: 1 },
+  micBtn: { width: 38, height: 38, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  micText: { fontSize: 15, fontWeight: '700' },
+  input: { flex: 1, minHeight: 38, borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, fontFamily: fontFamilies.sans, fontSize: 13.5 },
+  sendBtn: { width: 38, height: 38, borderRadius: 999, backgroundColor: brandColors.pulseOrange, alignItems: 'center', justifyContent: 'center' },
+  sendBtnDisabled: { opacity: 0.45 },
+  sendText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  disclaimer: { fontFamily: fontFamilies.sans, fontSize: 10.5, textAlign: 'center', paddingBottom: 8, paddingHorizontal: 12 },
 });

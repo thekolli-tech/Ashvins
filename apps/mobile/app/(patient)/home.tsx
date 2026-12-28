@@ -8,6 +8,12 @@ import { useAuth } from '../../src/services/auth-context';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 import { JivaMascot } from '../../src/components/JivaMascot';
+import {
+  AnimatedProgressBar,
+  FadeReveal,
+  PulseBeacon,
+  RingGauge,
+} from '../../src/components/Motion';
 
 export default function PatientHomeScreen() {
   const { user, devProfile, logout } = useAuth();
@@ -15,13 +21,39 @@ export default function PatientHomeScreen() {
   const [locale, setLocale] = useState<SupportedLocale>(devProfile?.preferredLanguage ?? 'en');
   const t = getMessages(locale);
 
-  const tiles = [
-    { key: 'today', label: t.home.today, sub: 'Schedule & reminders', route: '/(patient)/today' as const, badge: '01', accent: true },
-    { key: 'medicines', label: t.home.medicines, sub: 'Plans, doses & refills', route: '/(patient)/medicines' as const, badge: '02', accent: false },
-    { key: 'appointments', label: t.home.appointments, sub: 'Doctor & lab visits', route: '/(patient)/appointments' as const, badge: '03', accent: false },
-    { key: 'vault', label: t.home.reports, sub: 'Private documents', route: '/(patient)/vault' as const, badge: '04', accent: false },
-    { key: 'skydive', label: t.home.askSkydive, sub: 'AI care companion', route: '/(patient)/skydive' as const, badge: 'AI', accent: true },
-    { key: 'help', label: t.home.needHelp, sub: 'Emergency & support', route: '/(patient)/help' as const, badge: '06', accent: false },
+  const secondaryTiles = [
+    {
+      key: 'medicines',
+      label: t.home.medicines,
+      sub: 'Plans, doses & refills',
+      meta: 'Rx & personal',
+      route: '/(patient)/medicines' as const,
+      accent: '#0EA5E9',
+    },
+    {
+      key: 'appointments',
+      label: t.home.appointments,
+      sub: 'Doctor & lab visits',
+      meta: 'Calendar',
+      route: '/(patient)/appointments' as const,
+      accent: '#6366F1',
+    },
+    {
+      key: 'vault',
+      label: t.home.reports,
+      sub: 'Private health documents',
+      meta: 'Consent-locked',
+      route: '/(patient)/vault' as const,
+      accent: '#10B981',
+    },
+    {
+      key: 'help',
+      label: t.home.needHelp,
+      sub: 'Emergency & support',
+      meta: '108 / 112',
+      route: '/(patient)/help' as const,
+      accent: '#EF4444',
+    },
   ];
 
   return (
@@ -42,94 +74,130 @@ export default function PatientHomeScreen() {
         </Pressable>
       }
     >
-      {/* Hero Summary Row */}
-      <DepthCard style={styles.heroCard}>
-        <View style={styles.heroRow}>
-          <View style={styles.heroCopy}>
-            <StatusPill label="Active Care Profile" tone="success" />
-            <Text style={[styles.heroTitle, { color: theme.text }]}>
-              Your everyday care, connected.
-            </Text>
-            <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
-              {devProfile
-                ? `${devProfile.timezone} · ${devProfile.preferredLanguage === 'kn' ? 'ಕನ್ನಡ' : 'English'}`
-                : 'Reminders stay private on your lock screen and records require explicit consent.'}
-            </Text>
-          </View>
-          <JivaMascot mood="happy" size={68} float={false} />
-        </View>
-      </DepthCard>
-
-      {/* Primary 6-Card Grid */}
-      <View style={styles.grid}>
-        {tiles.map((tile) => (
-          <DepthCard
-            key={tile.key}
-            accent={tile.accent}
-            onPress={() => router.push(tile.route)}
-            style={styles.tile}
-          >
-            <View
-              style={[
-                styles.badge,
-                {
-                  backgroundColor: tile.accent
-                    ? 'rgba(255,255,255,0.2)'
-                    : theme.surfaceAlt,
-                  borderColor: tile.accent
-                    ? 'rgba(255,255,255,0.28)'
-                    : theme.border,
-                },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.badgeText,
-                  { color: tile.accent ? '#FFFFFF' : theme.textMuted },
-                ]}
-              >
-                {tile.badge}
-              </Text>
+      {/* Top Bento Row: Live Care Readiness + Jiva Presence */}
+      <FadeReveal delay={0}>
+        <View style={styles.bentoRow}>
+          <DepthCard style={styles.overviewCard}>
+            <View style={styles.overviewTop}>
+              <View style={styles.statusLine}>
+                <PulseBeacon color="#10B981" size={7} />
+                <Text style={[styles.statusCaption, { color: theme.textMuted }]}>
+                  Care shield active
+                </Text>
+              </View>
+              <StatusPill label={devProfile?.timezone ?? 'Asia/Kolkata'} tone="neutral" />
             </View>
-            <View>
-              <Text
-                style={[
-                  styles.tileLabel,
-                  { color: tile.accent ? '#FFFFFF' : theme.text },
-                ]}
-              >
-                {tile.label}
-              </Text>
-              <Text
-                style={[
-                  styles.tileSub,
-                  { color: tile.accent ? 'rgba(255,255,255,0.88)' : theme.textSecondary },
-                ]}
-              >
-                {tile.sub}
-              </Text>
+
+            <View style={styles.gaugeRow}>
+              <RingGauge
+                value={100}
+                max={100}
+                size={88}
+                label="Ready"
+                sublabel="reminders"
+                color={brandColors.pulseOrange}
+              />
+              <View style={styles.gaugeCopy}>
+                <Text style={[styles.heroTitle, { color: theme.text }]}>
+                  Your everyday care, connected.
+                </Text>
+                <Text style={[styles.heroSub, { color: theme.textSecondary }]}>
+                  Lock-screen notifications stay private. Health records are shared only with
+                  explicit consent.
+                </Text>
+                <View style={styles.progressWrap}>
+                  <AnimatedProgressBar progress={1} height={6} color="#10B981" />
+                </View>
+              </View>
             </View>
           </DepthCard>
-        ))}
-      </View>
 
-      {/* Secondary Links */}
-      <View style={styles.row}>
+          <DepthCard
+            accent
+            onPress={() => router.push('/(patient)/skydive')}
+            style={styles.jivaCard}
+          >
+            <View style={styles.jivaTop}>
+              <Text style={styles.jivaBadge}>AI COMPANION</Text>
+              <Text style={styles.jivaArrow}>↗</Text>
+            </View>
+            <View style={styles.jivaCenter}>
+              <JivaMascot mood="excited" size={64} float={false} />
+            </View>
+            <View>
+              <Text style={styles.jivaTitle}>Ask Jiva</Text>
+              <Text style={styles.jivaSub}>Find records &amp; prep visits</Text>
+            </View>
+          </DepthCard>
+        </View>
+      </FadeReveal>
+
+      {/* Spotlight Action: Today's Schedule */}
+      <FadeReveal delay={70}>
         <DepthCard
-          style={styles.smallAction}
-          onPress={() => router.push('/(patient)/permissions')}
+          onPress={() => router.push('/(patient)/today')}
+          style={styles.todaySpotlight}
         >
-          <Text style={[styles.smallTitle, { color: theme.text }]}>Family Sharing &amp; Consent</Text>
-          <Text style={[styles.smallSub, { color: theme.textMuted }]}>Control what guardians can see →</Text>
+          <View style={styles.spotlightLeft}>
+            <View style={styles.spotlightTag}>
+              <Text style={styles.spotlightTagText}>TODAY</Text>
+            </View>
+            <Text style={[styles.spotlightTitle, { color: theme.text }]}>
+              Open today&apos;s care schedule
+            </Text>
+            <Text style={[styles.spotlightSub, { color: theme.textSecondary }]}>
+              Track Taken, Later, and Skipped reminders with offline support.
+            </Text>
+          </View>
+          <View style={[styles.spotlightCta, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
+            <Text style={[styles.spotlightCtaText, { color: theme.text }]}>View →</Text>
+          </View>
         </DepthCard>
-        <DepthCard
-          style={styles.smallAction}
-          onPress={() => router.push('/(guardian)/home')}
-        >
-          <Text style={[styles.smallTitle, { color: theme.text }]}>Guardian Portal</Text>
-          <Text style={[styles.smallSub, { color: theme.textMuted }]}>Switch to family caregiver view →</Text>
-        </DepthCard>
-      </View>
+      </FadeReveal>
+
+      {/* Core Care Modules Grid */}
+      <FadeReveal delay={130}>
+        <View style={styles.grid}>
+          {secondaryTiles.map((tile) => (
+            <DepthCard
+              key={tile.key}
+              onPress={() => router.push(tile.route)}
+              style={styles.moduleCard}
+            >
+              <View style={styles.moduleTop}>
+                <View style={[styles.accentDot, { backgroundColor: tile.accent }]} />
+                <Text style={[styles.moduleMeta, { color: theme.textMuted }]}>{tile.meta}</Text>
+              </View>
+              <Text style={[styles.moduleTitle, { color: theme.text }]}>{tile.label}</Text>
+              <Text style={[styles.moduleSub, { color: theme.textSecondary }]}>{tile.sub}</Text>
+            </DepthCard>
+          ))}
+        </View>
+      </FadeReveal>
+
+      {/* Coordination Strip */}
+      <FadeReveal delay={180}>
+        <View style={styles.row}>
+          <DepthCard
+            style={styles.coordCard}
+            onPress={() => router.push('/(patient)/permissions')}
+          >
+            <Text style={[styles.coordTitle, { color: theme.text }]}>Family Sharing &amp; Consent</Text>
+            <Text style={[styles.coordSub, { color: theme.textMuted }]}>
+              Granular permissions &amp; instant revocation →
+            </Text>
+          </DepthCard>
+          <DepthCard
+            style={styles.coordCard}
+            onPress={() => router.push('/(guardian)/home')}
+          >
+            <Text style={[styles.coordTitle, { color: theme.text }]}>Guardian Portal</Text>
+            <Text style={[styles.coordSub, { color: theme.textMuted }]}>
+              Switch to family caregiver timeline →
+            </Text>
+          </DepthCard>
+        </View>
+      </FadeReveal>
 
       <View style={styles.footerRow}>
         <Pressable
@@ -164,90 +232,191 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     justifyContent: 'center',
   },
-  langText: {
-    fontFamily: fontFamilies.display,
-    fontSize: 12.5,
-    fontWeight: '600',
+  langText: { fontFamily: fontFamilies.display, fontSize: 12.5, fontWeight: '600' },
+  bentoRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
   },
-  heroCard: {
-    padding: 20,
+  overviewCard: {
+    flex: 2,
+    minWidth: 280,
+    gap: 14,
   },
-  heroRow: {
+  overviewTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
+  },
+  statusLine: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 6,
+  },
+  statusCaption: {
+    fontFamily: fontFamilies.display,
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  gaugeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
     gap: 16,
   },
-  heroCopy: {
+  gaugeCopy: {
     flex: 1,
-    gap: 6,
+    gap: 5,
   },
   heroTitle: {
     fontFamily: fontFamilies.display,
     fontSize: 19,
     fontWeight: '700',
-    letterSpacing: -0.3,
+    letterSpacing: -0.35,
   },
   heroSub: {
     fontFamily: fontFamilies.sans,
+    fontSize: 13,
+    lineHeight: 19,
+  },
+  progressWrap: {
+    marginTop: 4,
+  },
+  jivaCard: {
+    flex: 1,
+    minWidth: 180,
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  jivaTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  jivaBadge: {
+    fontFamily: fontFamilies.display,
+    fontSize: 10.5,
+    fontWeight: '700',
+    letterSpacing: 0.6,
+    color: 'rgba(255,255,255,0.9)',
+  },
+  jivaArrow: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  jivaCenter: {
+    alignItems: 'center',
+    paddingVertical: 2,
+  },
+  jivaTitle: {
+    fontFamily: fontFamilies.display,
+    fontSize: 19,
+    fontWeight: '700',
+    color: '#FFFFFF',
+  },
+  jivaSub: {
+    fontFamily: fontFamilies.sans,
+    fontSize: 12.5,
+    color: 'rgba(255,255,255,0.88)',
+    marginTop: 1,
+  },
+  todaySpotlight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 14,
+  },
+  spotlightLeft: {
+    flex: 1,
+    gap: 4,
+  },
+  spotlightTag: {
+    alignSelf: 'flex-start',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    backgroundColor: 'rgba(255,107,0,0.12)',
+  },
+  spotlightTagText: {
+    fontFamily: fontFamilies.display,
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: brandColors.pulseOrangeDeep,
+    letterSpacing: 0.5,
+  },
+  spotlightTitle: {
+    fontFamily: fontFamilies.display,
+    fontSize: 17,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  spotlightSub: {
+    fontFamily: fontFamilies.sans,
     fontSize: 13.5,
     lineHeight: 19,
+  },
+  spotlightCta: {
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  spotlightCtaText: {
+    fontFamily: fontFamilies.display,
+    fontSize: 13.5,
+    fontWeight: '600',
   },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
   },
-  tile: {
-    width: '48.2%',
-    minWidth: 150,
+  moduleCard: {
+    width: '48%',
+    minWidth: 155,
     flexGrow: 1,
-    minHeight: 132,
+    gap: 5,
+  },
+  moduleTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 14,
+    marginBottom: 4,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 9,
-    borderWidth: 1,
+  accentDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 999,
   },
-  badgeText: {
+  moduleMeta: {
     fontFamily: fontFamilies.display,
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
   },
-  tileLabel: {
+  moduleTitle: {
     fontFamily: fontFamilies.display,
-    fontSize: 17,
+    fontSize: 16.5,
     fontWeight: '700',
-    letterSpacing: -0.25,
+    letterSpacing: -0.2,
   },
-  tileSub: {
+  moduleSub: {
     fontFamily: fontFamilies.sans,
     fontSize: 12.5,
-    marginTop: 2,
+    lineHeight: 18,
   },
   row: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 12,
   },
-  smallAction: {
+  coordCard: {
     flex: 1,
     minWidth: 220,
-    gap: 4,
+    gap: 3,
   },
-  smallTitle: {
-    fontFamily: fontFamilies.display,
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  smallSub: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12.5,
-  },
+  coordTitle: { fontFamily: fontFamilies.display, fontSize: 15, fontWeight: '700' },
+  coordSub: { fontFamily: fontFamilies.sans, fontSize: 12.5 },
   footerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -263,16 +432,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  footerBtnText: {
-    fontFamily: fontFamilies.display,
-    fontSize: 13.5,
-    fontWeight: '600',
-  },
-  safety: {
-    fontFamily: fontFamilies.sans,
-    fontSize: 12,
-    textAlign: 'center',
-    lineHeight: 18,
-    marginTop: 4,
-  },
+  footerBtnText: { fontFamily: fontFamilies.display, fontSize: 13.5, fontWeight: '600' },
+  safety: { fontFamily: fontFamilies.sans, fontSize: 12, textAlign: 'center', lineHeight: 18 },
 });

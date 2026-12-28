@@ -199,9 +199,12 @@ export function App() {
                   { label: 'Database Tables', value: '21', sub: 'Neon PostgreSQL 18' },
                   { label: 'RLS Protected Tables', value: '17', sub: 'ENABLE + FORCE RLS' },
                   { label: 'Active RLS Policies', value: '36', sub: 'Default-deny enforced' },
-                  { label: 'OpenAPI Endpoints', value: '34+', sub: 'Swagger at /api/v1/docs' },
+                  { label: 'OpenAPI Endpoints', value: '38', sub: 'Swagger at /api/v1/docs' },
                 ].map((kpi) => (
-                  <div key={kpi.label} className={`rounded-2xl border p-5 shadow-sm ${surface}`}>
+                  <div
+                    key={kpi.label}
+                    className={`rounded-2xl border p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md ${surface}`}
+                  >
                     <div className={`text-xs font-semibold uppercase tracking-wider ${mutedText}`}>
                       {kpi.label}
                     </div>
@@ -211,30 +214,45 @@ export function App() {
                 ))}
               </div>
 
-              {/* Architecture & Quick Links */}
+              {/* Architecture & Readiness Bars */}
               <div className="grid gap-6 lg:grid-cols-3">
                 <section className={`rounded-2xl border p-6 shadow-sm lg:col-span-2 ${surface}`}>
-                  <h2 className="text-base font-bold">Phase 1 Module Status</h2>
-                  <p className={`mt-1 text-xs ${mutedText}`}>
-                    Live overview of completed Ashvins modules and security boundaries.
-                  </p>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-base font-bold">Phase 1 Platform Readiness</h2>
+                      <p className={`mt-1 text-xs ${mutedText}`}>
+                        Live overview of Ashvins modules, security boundaries, and readiness.
+                      </p>
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">
+                      <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                      Operational
+                    </span>
+                  </div>
+                  <div className="mt-5 space-y-3.5">
                     {[
-                      { name: 'Platform Core & API', state: 'Active' },
-                      { name: 'Database & Row-Level Security', state: 'Active' },
-                      { name: 'Identity & Access Control', state: 'Active' },
-                      { name: 'Patient & Senior Care', state: 'Active' },
-                      { name: 'Family & Guardian Care', state: 'Active' },
-                      { name: 'Pharmacy Portal', state: 'Active' },
+                      { name: 'Platform Core & NestJS API', pct: 100, state: 'Active' },
+                      { name: 'Neon PostgreSQL & Force RLS (17/21)', pct: 100, state: 'Verified' },
+                      { name: 'Patient & Senior Care UI + Jiva AI', pct: 95, state: 'Active' },
+                      { name: 'Family & Guardian Care Timeline', pct: 90, state: 'Active' },
+                      { name: 'Pharmacy Portal & Tenant Isolation', pct: 85, state: 'Active' },
+                      { name: 'External Auth (Firebase) & Storage (R2)', pct: 35, state: 'Pending Keys' },
                     ].map((mod) => (
-                      <div
-                        key={mod.name}
-                        className={`flex items-center justify-between rounded-xl border px-4 py-3 text-sm ${surface}`}
-                      >
-                        <span className="font-medium">{mod.name}</span>
-                        <span className="rounded-full bg-pulse-tint px-2.5 py-0.5 text-[11px] font-bold text-pulse-deep">
-                          {mod.state}
-                        </span>
+                      <div key={mod.name} className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="font-semibold">{mod.name}</span>
+                          <span className={`font-semibold ${mod.pct >= 85 ? 'text-emerald-600' : 'text-amber-600'}`}>
+                            {mod.pct}% · {mod.state}
+                          </span>
+                        </div>
+                        <div className={`h-2 w-full overflow-hidden rounded-full ${dark ? 'bg-white/10' : 'bg-slate-100'}`}>
+                          <div
+                            className={`h-full rounded-full transition-all duration-500 ${
+                              mod.pct >= 85 ? 'bg-pulse' : 'bg-amber-400'
+                            }`}
+                            style={{ width: `${mod.pct}%` }}
+                          />
+                        </div>
                       </div>
                     ))}
                   </div>
