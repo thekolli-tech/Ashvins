@@ -1,7 +1,7 @@
-const { withAndroidManifest } = require('@expo/config-plugins');
+const { withAndroidManifest } = require('expo/config-plugins');
 
 /**
- * Expo Config Plugin: registers G-Health native Android BroadcastReceivers
+ * Expo Config Plugin: registers Jiya One native Android BroadcastReceivers
  * for AlarmManager reminders and boot/time/timezone/update recovery.
  */
 module.exports = function withReminderEngine(config) {
