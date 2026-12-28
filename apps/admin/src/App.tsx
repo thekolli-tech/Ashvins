@@ -113,11 +113,11 @@ export function App() {
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <img
             src="/favicon.png"
-            alt="Ashvins"
+            alt="Jiya One"
             className="h-10 w-10 rounded-xl bg-white p-1 object-contain"
           />
           <div>
-            <div className="ghealth-wordmark text-lg text-white">ASHVINS</div>
+            <div className="ghealth-wordmark text-lg text-white">JIYA ONE</div>
             <div className="mt-0.5 text-[11px] font-medium text-orange-400">Admin Console</div>
           </div>
         </div>
@@ -221,7 +221,7 @@ export function App() {
                     <div>
                       <h2 className="text-base font-bold">Phase 1 Platform Readiness</h2>
                       <p className={`mt-1 text-xs ${mutedText}`}>
-                        Live overview of Ashvins modules, security boundaries, and readiness.
+                        Live overview of Jiya One modules, security boundaries, and readiness.
                       </p>
                     </div>
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-700">

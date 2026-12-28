@@ -24,9 +24,9 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('Ashvins API')
+    .setTitle('Jiya One API')
     .setDescription(
-      'Authoritative Phase 1 backend API for Ashvins — Care, connected. (Genemax IT Solution Private Limited)',
+      'Authoritative Phase 1 backend API for Jiya One — Care, connected. (Genemax IT Solution Private Limited)',
     )
     .setVersion('0.1.0')
     .addBearerAuth()
@@ -36,7 +36,7 @@ async function bootstrap() {
   SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
 
   await app.listen(port);
-  console.log(`Ashvins API listening on http://localhost:${port}/${apiPrefix}`);
+  console.log(`Jiya One API listening on http://localhost:${port}/${apiPrefix}`);
   console.log(`OpenAPI docs available at http://localhost:${port}/${apiPrefix}/docs`);
 }
 

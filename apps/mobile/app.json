@@ -1,14 +1,14 @@
 {
   "expo": {
-    "name": "Ashvins",
+    "name": "Jiya One",
     "slug": "g-health",
     "version": "0.1.0",
     "orientation": "portrait",
     "scheme": "ghealth",
     "userInterfaceStyle": "automatic",
-    "icon": "./assets/ashvins-icon-transparent.png",
+    "icon": "./assets/jiya-one-icon-transparent.png",
     "web": {
-      "favicon": "./assets/ashvins-icon-transparent.png"
+      "favicon": "./assets/jiya-one-icon-transparent.png"
     },
     "splash": {
       "image": "./assets/g-health-logo.jpg",

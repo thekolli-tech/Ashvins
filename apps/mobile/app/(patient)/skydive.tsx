@@ -15,7 +15,7 @@ interface Entry {
 }
 
 const CONTEXT_PILLS = [
-  'What can Ashvins help me with?',
+  'What can Jiya One help me with?',
   'How do medicine reminders stay private?',
   'Prepare questions for my doctor visit',
   'How do I share records with family?',
@@ -43,7 +43,7 @@ export default function AskJivaScreen() {
     {
       id: 'intro',
       role: 'assistant',
-      text: "Hello! I'm Jiva, your Ashvins AI care companion. I can explain app workflows, help organize doctor visits, and explain medical terms plainly — never diagnosis or prescriptions.",
+      text: "Hello! I'm Jiva, your Jiya One AI care companion. I can explain app workflows, help organize doctor visits, and explain medical terms plainly — never diagnosis or prescriptions.",
     },
   ]);
   const scrollRef = useRef<ScrollView | null>(null);

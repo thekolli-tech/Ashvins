@@ -84,7 +84,7 @@ export default function MedicinesScreen() {
           <DepthCard style={styles.formCard}>
             <Text style={[styles.formTitle, { color: theme.text }]}>Add personal reminder</Text>
             <Text style={[styles.formNote, { color: theme.textMuted }]}>
-              Stored as patient-entered. Ashvins never modifies prescriptions or doses.
+              Stored as patient-entered. Jiya One never modifies prescriptions or doses.
             </Text>
             <View style={styles.formRow}>
               <TextInput

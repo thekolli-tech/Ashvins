@@ -85,12 +85,12 @@ export function AppShell({
         <View style={styles.headerInner}>
           <Pressable
             accessibilityRole="button"
-            accessibilityLabel="Ashvins home"
+            accessibilityLabel="Jiya One home"
             onPress={() => router.replace(mode === 'patient' ? '/(patient)/home' : '/(guardian)/home')}
             style={styles.brandRow}
           >
             <Image
-              source={require('../../assets/ashvins-icon-transparent.png')}
+              source={require('../../assets/jiya-one-icon-transparent.png')}
               style={styles.brandIcon}
               resizeMode="contain"
             />
@@ -289,8 +289,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   brandIcon: {
-    width: 38,
-    height: 26,
+    width: 32,
+    height: 32,
   },
   modePill: {
     fontFamily: fontFamilies.display,

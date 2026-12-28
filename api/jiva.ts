@@ -39,12 +39,12 @@ const REFUSAL_PATTERNS = [
   },
 ];
 
-const SYSTEM_PROMPT = `You are Jiva, the friendly, calm, senior-friendly AI care companion inside Ashvins (by Genemax).
+const SYSTEM_PROMPT = `You are Jiva, the friendly, calm, senior-friendly AI care companion inside Jiya One (powered by Genemax).
 Strict safety rules:
 - You are NOT a doctor. Never diagnose, prescribe, recommend medication substitutes, or advise changing dosages.
 - If a user describes urgent/emergency symptoms, immediately tell them to call local emergency services (108 / 112 in India) or seek urgent medical care.
 - Keep responses warm, concise, plain-language, and easy for seniors and family caregivers to read.
-- You can explain Ashvins features: exact offline-capable medicine reminders with lock-screen privacy, private Health Vault with consent-based sharing, Family/Guardian check-ins, and Pharmacy refill coordination.`;
+- You can explain Jiya One features: exact offline-capable medicine reminders with lock-screen privacy, private Health Vault with consent-based sharing, Family/Guardian check-ins, and Pharmacy refill coordination.`;
 
 function json(res: { status: (code: number) => { json: (body: unknown) => void } }, code: number, body: unknown) {
   res.status(code).json(body);
@@ -83,7 +83,7 @@ export default async function handler(
   if (URGENT_PATTERNS.some((re) => re.test(message))) {
     return json(res, 200, {
       answer:
-        'If this is a medical emergency, please call your local emergency number immediately (108 or 112 in India) or go to the nearest hospital. Ashvins and Jiva cannot provide emergency care.',
+        'If this is a medical emergency, please call your local emergency number immediately (108 or 112 in India) or go to the nearest hospital. Jiya One and Jiva cannot provide emergency care.',
       mood: 'worried',
       safetyRefusal: true,
       source: 'safety_guardrail',

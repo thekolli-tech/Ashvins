@@ -37,10 +37,10 @@ export default function WelcomeScreen() {
       {/* Top Navigation Bar */}
       <View style={styles.topNav}>
         <Image
-          source={require('../../assets/ashvins-icon-transparent.png')}
+          source={require('../../assets/jiya-one-icon-transparent.png')}
           style={styles.navIcon}
           resizeMode="contain"
-          accessibilityLabel="Ashvins"
+          accessibilityLabel="Jiya One"
         />
 
         <View style={styles.navActions}>
@@ -94,10 +94,10 @@ export default function WelcomeScreen() {
         </View>
       </View>
 
-      {/* Pure centered transparent Ashvins logo */}
+      {/* Pure centered transparent Jiya One logo */}
       <View style={styles.centerStage}>
         <Image
-          source={require('../../assets/ashvins-logo-transparent.png')}
+          source={require('../../assets/jiya-one-logo-transparent.png')}
           style={[
             styles.logo,
             isDark && Platform.OS === 'web'
@@ -107,7 +107,7 @@ export default function WelcomeScreen() {
               : undefined,
           ]}
           resizeMode="contain"
-          accessibilityLabel="Ashvins by Genemax"
+          accessibilityLabel="Jiya One powered by Genemax"
         />
       </View>
 
@@ -147,7 +147,7 @@ export default function WelcomeScreen() {
           >
             <Text style={[styles.modalTitle, { color: theme.text }]}>Before you continue</Text>
             <Text style={[styles.modalBody, { color: theme.textSecondary }]}>
-              By continuing, you agree to the Ashvins Terms of Use and Privacy Policy. Ashvins is
+              By continuing, you agree to the Jiya One Terms of Use and Privacy Policy. Jiya One is
               not an emergency response or diagnostic service.
             </Text>
 
@@ -204,8 +204,8 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   navIcon: {
-    width: 48,
-    height: 33,
+    width: 38,
+    height: 38,
   },
   navActions: {
     flexDirection: 'row',
@@ -259,9 +259,9 @@ const styles = StyleSheet.create({
     zIndex: 5,
   },
   logo: {
-    width: 340,
-    height: 238,
-    maxWidth: '90%',
+    width: 300,
+    height: 300,
+    maxWidth: '88%',
   },
   bottomFooter: {
     width: '100%',

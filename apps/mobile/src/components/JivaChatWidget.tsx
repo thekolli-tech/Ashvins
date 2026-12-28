@@ -51,7 +51,7 @@ export function JivaChatWidget() {
       id: 'welcome',
       role: 'assistant',
       content:
-        "Hi! I'm Jiva, your Ashvins care companion. I can explain app features, organize visits, or search authorized records. (I never diagnose or prescribe.)",
+        "Hi! I'm Jiva, your Jiya One care companion. I can explain app features, organize visits, or search authorized records. (I never diagnose or prescribe.)",
     },
   ]);
   const scrollRef = useRef<ScrollView | null>(null);
@@ -184,7 +184,7 @@ export function JivaChatWidget() {
               <PulseBeacon color={aura} size={6} />
             </View>
             <Text style={[styles.headerSub, { color: theme.textMuted }]}>
-              {loading ? 'Processing safely…' : mood === 'worried' ? 'Safety notice' : 'Ashvins AI Companion'}
+              {loading ? 'Processing safely…' : mood === 'worried' ? 'Safety notice' : 'Jiya One AI Companion'}
             </Text>
           </View>
         </View>

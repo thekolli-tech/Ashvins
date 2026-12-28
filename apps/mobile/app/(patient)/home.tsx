@@ -60,7 +60,7 @@ export default function PatientHomeScreen() {
     <AppShell
       mode="patient"
       activeTab="home"
-      title={user?.fullName ? `Welcome, ${user.fullName}` : 'Welcome to Ashvins'}
+      title={user?.fullName ? `Welcome, ${user.fullName}` : 'Welcome to Jiya One'}
       subtitle={t.home.greeting}
       rightAction={
         <Pressable

@@ -252,7 +252,7 @@ export default function OnboardingScreen() {
           </Pressable>
 
           <Text style={styles.heading}>Choose your role</Text>
-          <Text style={styles.subheading}>How will you use Ashvins?</Text>
+          <Text style={styles.subheading}>How will you use Jiya One?</Text>
 
           <View style={styles.roleList}>
             {ROLE_OPTIONS.map((item) => (
@@ -293,7 +293,7 @@ export default function OnboardingScreen() {
   if (view === 'pending') {
     const timeline = [
       { title: 'Documents received', meta: 'Today', status: 'Done', tone: 'done' as const },
-      { title: 'Licence check', meta: 'Ashvins team', status: 'In review', tone: 'active' as const },
+      { title: 'Licence check', meta: 'Jiya One team', status: 'In review', tone: 'active' as const },
       { title: 'Account activation', meta: 'After approval', status: 'Waiting', tone: 'waiting' as const },
     ];
 

@@ -132,11 +132,11 @@ export function App() {
         <div className="flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <img
             src="/favicon.png"
-            alt="Ashvins"
+            alt="Jiya One"
             className="h-10 w-10 rounded-xl bg-white p-1 object-contain"
           />
           <div>
-            <div className="ghealth-wordmark text-lg text-white">ASHVINS</div>
+            <div className="ghealth-wordmark text-lg text-white">JIYA ONE</div>
             <div className="mt-0.5 text-[11px] font-medium text-orange-400">Pharmacy Portal</div>
           </div>
         </div>
@@ -423,7 +423,7 @@ export function App() {
               <h2 className="text-base font-bold">Store Profile & Registration</h2>
               <p className={`mt-2 text-sm ${mutedText}`}>
                 Connected to <code>POST /api/v1/partners/pharmacies</code>. All self-registrations
-                start as <strong>pending</strong> until approved by an Ashvins administrator.
+                start as <strong>pending</strong> until approved by a Jiya One administrator.
               </p>
             </section>
           )}
