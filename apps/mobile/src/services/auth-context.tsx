@@ -34,6 +34,9 @@ interface AuthContextValue extends AuthMachineState {
   logout: () => Promise<void>;
 }
 
+export const isPreviewOtpEnabled =
+  __DEV__ || process.env.EXPO_PUBLIC_ENABLE_PREVIEW_OTP === 'true';
+
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -67,7 +70,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const startDevSession = useCallback(
     async (phone: string) => {
-      if (!__DEV__ || firebaseConfigured) {
+      if (!isPreviewOtpEnabled || firebaseConfigured) {
         throw new Error('Development preview sign-in is disabled in this environment.');
       }
       const devUser: AuthUserSummary = {
@@ -99,7 +102,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const completeDevOnboarding = useCallback(
     async (data: DevProfileData) => {
-      if (!__DEV__) {
+      if (!isPreviewOtpEnabled) {
         throw new Error('Development preview onboarding is disabled in this environment.');
       }
       const nextRole = data.selectedRole;

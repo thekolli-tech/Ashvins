@@ -81,7 +81,11 @@ export default function AskJivaScreen() {
         setMood('worried');
         setEntries((prev) => [
           ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', text: data.error ?? 'Unable to reach Jiva right now.' },
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            text: data.error ?? `Unable to reach Jiva right now (HTTP ${res.status}).`,
+          },
         ]);
         return;
       }

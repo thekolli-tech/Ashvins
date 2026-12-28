@@ -5,6 +5,7 @@ interface IncomingMessage {
 
 interface JivaRequestBody {
   message?: string;
+  prompt?: string;
   history?: IncomingMessage[];
 }
 
@@ -74,7 +75,7 @@ export default async function handler(
     body = req.body;
   }
 
-  const message = (body.message ?? '').trim();
+  const message = (body.message ?? body.prompt ?? '').trim();
   if (message.length < 1 || message.length > 1000) {
     return json(res, 400, { error: 'Message must be between 1 and 1000 characters.' });
   }
@@ -146,7 +147,7 @@ export default async function handler(
 
     if (!upstream.ok) {
       return json(res, 502, {
-        error: 'Unable to reach OpenAI right now. Please check your API key and try again.',
+        error: `Unable to reach OpenAI right now (HTTP ${upstream.status}). Please check your API key and try again.`,
       });
     }
 

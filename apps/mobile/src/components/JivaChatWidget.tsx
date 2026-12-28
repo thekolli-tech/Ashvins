@@ -107,7 +107,7 @@ export function JivaChatWidget() {
             role: 'assistant',
             content:
               data.error ??
-              "I couldn't reach the AI service right now. Please add OPENAI_API_KEY in Vercel Environment Variables and try again.",
+              `I couldn't reach the AI service right now (HTTP ${res.status}). Please verify OPENAI_API_KEY in Vercel Environment Variables and redeploy.`,
           },
         ]);
         return;

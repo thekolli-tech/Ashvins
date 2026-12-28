@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { createElement, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -21,7 +21,7 @@ import {
   pickAllowedDocument,
   type PickedDocument,
 } from '../../src/services/document-picker';
-import { useAuth } from '../../src/services/auth-context';
+import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
 
 type OnboardingRole = 'PATIENT' | 'GUARDIAN' | 'PHARMACY' | 'PROVIDER';
 type ProviderSubType = 'hospital' | 'clinic' | 'doctor' | 'lab';
@@ -132,7 +132,7 @@ export default function OnboardingScreen() {
 
       setSaving(true);
       try {
-        if (isDevPreview && __DEV__) {
+        if (isDevPreview && isPreviewOtpEnabled) {
           await completeDevOnboarding({
             fullName: fullName.trim(),
             dateOfBirth: dateOfBirth.trim(),
@@ -168,7 +168,7 @@ export default function OnboardingScreen() {
       }
       setSaving(true);
       try {
-        if (isDevPreview && __DEV__) {
+        if (isDevPreview && isPreviewOtpEnabled) {
           await completeDevOnboarding({
             fullName: guardianName.trim(),
             dateOfBirth: '1990-01-01',
@@ -394,14 +394,39 @@ export default function OnboardingScreen() {
             />
 
             <Text style={styles.label}>Date of birth</Text>
-            <TextInput
-              style={styles.input}
-              value={dateOfBirth}
-              onChangeText={setDateOfBirth}
-              placeholder="YYYY-MM-DD (e.g. 1958-04-12)"
-              placeholderTextColor="#9CA3AF"
-              maxLength={10}
-            />
+            {Platform.OS === 'web'
+              ? createElement('input', {
+                  type: 'date',
+                  value: dateOfBirth,
+                  max: new Date().toISOString().slice(0, 10),
+                  'aria-label': 'Date of birth',
+                  onChange: (e: { target: { value: string } }) => setDateOfBirth(e.target.value),
+                  style: {
+                    fontFamily: `${fontFamilies.sans}, Inter, system-ui, sans-serif`,
+                    border: '1.5px solid #E3E7EE',
+                    borderRadius: 13,
+                    backgroundColor: '#FAFBFD',
+                    padding: '0 14px',
+                    minHeight: accessibility.minTouchTarget,
+                    height: accessibility.minTouchTarget,
+                    fontSize: 15,
+                    color: dateOfBirth ? brandColors.obsidian : '#9CA3AF',
+                    width: '100%',
+                    boxSizing: 'border-box',
+                    outline: 'none',
+                    cursor: 'pointer',
+                  },
+                })
+              : (
+                  <TextInput
+                    style={styles.input}
+                    value={dateOfBirth}
+                    onChangeText={setDateOfBirth}
+                    placeholder="YYYY-MM-DD (e.g. 1958-04-12)"
+                    placeholderTextColor="#9CA3AF"
+                    maxLength={10}
+                  />
+                )}
 
             <Text style={styles.label}>Mobile number</Text>
             <TextInput style={[styles.input, styles.inputReadonly]} value={phone} editable={false} />

@@ -12,7 +12,7 @@ import {
 import { router } from 'expo-router';
 import { accessibility, brandColors, fontFamilies, lightTheme, spacing } from '@g-health/design-tokens';
 import { validateOtpInput } from '../../src/services/auth-logic';
-import { useAuth } from '../../src/services/auth-context';
+import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
 import { useTheme } from '../../src/services/theme-context';
 
 const OTP_LENGTH = 6;
@@ -88,9 +88,10 @@ export default function OtpVerificationScreen() {
     setLoading(true);
     setError(null);
     try {
-      // Development-only preview sign-in when Firebase credentials are not configured.
-      // Disabled automatically in production builds (!__DEV__) and once Firebase is configured.
-      if (__DEV__ && !firebaseConfigured) {
+      // Preview sign-in when Firebase credentials are not configured.
+      // Active in dev builds (__DEV__) or when EXPO_PUBLIC_ENABLE_PREVIEW_OTP=true.
+      // Disabled automatically once Firebase is configured.
+      if (isPreviewOtpEnabled && !firebaseConfigured) {
         if (code !== DEV_PREVIEW_OTP) {
           setError('Incorrect OTP code. Please check and try again.');
           return;
