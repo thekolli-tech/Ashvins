@@ -10,7 +10,9 @@ async function bootstrap() {
 
   const apiPrefix = process.env.API_PREFIX ?? 'api/v1';
   const port = Number(process.env.PORT ?? 3000);
-  const corsOrigins = (process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:8081')
+  const corsOrigins = (
+    process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://localhost:8081'
+  )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -22,9 +24,9 @@ async function bootstrap() {
   });
 
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('G-Health API')
+    .setTitle('Ashvins API')
     .setDescription(
-      'Authoritative Phase 1 backend API for G-Health — Care, connected. (Genemax IT Solution Private Limited)',
+      'Authoritative Phase 1 backend API for Ashvins — Care, connected. (Genemax IT Solution Private Limited)',
     )
     .setVersion('0.1.0')
     .addBearerAuth()
@@ -34,7 +36,7 @@ async function bootstrap() {
   SwaggerModule.setup(`${apiPrefix}/docs`, app, document);
 
   await app.listen(port);
-  console.log(`G-Health API listening on http://localhost:${port}/${apiPrefix}`);
+  console.log(`Ashvins API listening on http://localhost:${port}/${apiPrefix}`);
   console.log(`OpenAPI docs available at http://localhost:${port}/${apiPrefix}/docs`);
 }
 
