@@ -34,8 +34,13 @@ interface AuthContextValue extends AuthMachineState {
   logout: () => Promise<void>;
 }
 
+const isProductionEnv =
+  process.env.EXPO_PUBLIC_APP_ENV === 'production' ||
+  process.env.NODE_ENV === 'production';
+
+// Preview OTP is strictly disallowed in production builds — even if the flag is accidentally set.
 export const isPreviewOtpEnabled =
-  __DEV__ || process.env.EXPO_PUBLIC_ENABLE_PREVIEW_OTP === 'true';
+  __DEV__ || (!isProductionEnv && process.env.EXPO_PUBLIC_ENABLE_PREVIEW_OTP === 'true');
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 

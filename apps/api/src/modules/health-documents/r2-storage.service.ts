@@ -1,8 +1,20 @@
-import { Injectable, ServiceUnavailableException } from '@nestjs/common';
-import { GetObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const MAX_SIGNED_URL_TTL_SECONDS = 300; // 5 minutes max
+export const MAX_VAULT_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const ALLOWED_VAULT_MIME_TYPES = new Set([
+  'application/pdf',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+]);
 
 @Injectable()
 export class R2StorageService {
@@ -47,6 +59,19 @@ export class R2StorageService {
     return Math.min(Math.floor(requested), MAX_SIGNED_URL_TTL_SECONDS);
   }
 
+  validateUploadConstraints(mimeType: string, fileSize?: number): void {
+    if (!ALLOWED_VAULT_MIME_TYPES.has(mimeType.toLowerCase())) {
+      throw new BadRequestException(
+        `Unsupported document type "${mimeType}". Allowed: PDF, PNG, JPEG, WebP.`,
+      );
+    }
+    if (typeof fileSize === 'number' && (fileSize <= 0 || fileSize > MAX_VAULT_FILE_SIZE_BYTES)) {
+      throw new BadRequestException(
+        `File size must be between 1 byte and ${MAX_VAULT_FILE_SIZE_BYTES} bytes (10 MB).`,
+      );
+    }
+  }
+
   async createPresignedDownloadUrl(storageKey: string): Promise<{ url: string; expiresInSeconds: number }> {
     const client = this.getClient();
     const ttl = this.resolveTtl();
@@ -62,7 +87,9 @@ export class R2StorageService {
     storageKey: string;
     mimeType: string;
     checksumSha256: string;
+    fileSize?: number;
   }): Promise<{ url: string; expiresInSeconds: number }> {
+    this.validateUploadConstraints(params.mimeType, params.fileSize);
     const client = this.getClient();
     const ttl = this.resolveTtl();
     const cmd = new PutObjectCommand({
@@ -73,5 +100,31 @@ export class R2StorageService {
     });
     const url = await getSignedUrl(client, cmd, { expiresIn: ttl });
     return { url, expiresInSeconds: ttl };
+  }
+
+  async headObject(storageKey: string): Promise<{ exists: boolean; contentLength?: number; contentType?: string }> {
+    const client = this.getClient();
+    try {
+      const res = await client.send(
+        new HeadObjectCommand({
+          Bucket: process.env.R2_BUCKET_NAME!,
+          Key: storageKey,
+        }),
+      );
+      return {
+        exists: true,
+        contentLength: res.ContentLength,
+        contentType: res.ContentType,
+      };
+    } catch (err: unknown) {
+      const status =
+        typeof err === 'object' && err !== null && '$metadata' in err
+          ? (err as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode
+          : undefined;
+      if (status === 404) {
+        return { exists: false };
+      }
+      throw err;
+    }
   }
 }

@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, healthDocuments, isNull } from '@g-health/database';
 import type {
   DataSourceType,
@@ -143,6 +143,89 @@ export class HealthDocumentsService {
           expiresInSeconds: signed.expiresInSeconds,
           documentId: doc.id,
         };
+      },
+    );
+  }
+
+  async getUploadUrl(user: AuthenticatedUser, id: string): Promise<SignedUrlResponse> {
+    return this.dbService.withRls(
+      { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [] },
+      async (tx) => {
+        const [doc] = await tx
+          .select()
+          .from(healthDocuments)
+          .where(and(eq(healthDocuments.id, id), isNull(healthDocuments.deletedAt)))
+          .limit(1);
+
+        if (!doc) {
+          throw new NotFoundException('Document not found or access denied.');
+        }
+
+        // Write audit event BEFORE returning signed upload URL (fail-closed)
+        await this.auditService.recordEvent(tx, {
+          actorId: user.id,
+          patientId: doc.patientId,
+          action: 'DOCUMENT_UPLOAD_URL_REQUESTED',
+          resourceType: 'health_document',
+          resourceId: doc.id,
+          metadata: { documentType: doc.documentType, mimeType: doc.mimeType },
+        });
+
+        const signed = await this.r2Storage.createPresignedUploadUrl({
+          storageKey: doc.storageKey,
+          mimeType: doc.mimeType,
+          checksumSha256: doc.checksumSha256,
+          fileSize: doc.fileSize,
+        });
+        return {
+          url: signed.url,
+          expiresInSeconds: signed.expiresInSeconds,
+          documentId: doc.id,
+        };
+      },
+    );
+  }
+
+  async completeUpload(user: AuthenticatedUser, id: string): Promise<HealthDocumentView> {
+    return this.dbService.withRls(
+      { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [] },
+      async (tx) => {
+        const [doc] = await tx
+          .select()
+          .from(healthDocuments)
+          .where(and(eq(healthDocuments.id, id), isNull(healthDocuments.deletedAt)))
+          .limit(1);
+
+        if (!doc) {
+          throw new NotFoundException('Document not found or access denied.');
+        }
+
+        const head = await this.r2Storage.headObject(doc.storageKey);
+        if (!head.exists) {
+          throw new BadRequestException('Document object has not been uploaded to private storage yet.');
+        }
+        if (typeof head.contentLength === 'number' && head.contentLength !== doc.fileSize) {
+          throw new BadRequestException('Uploaded file size does not match declared metadata.');
+        }
+
+        const [updated] = await tx
+          .update(healthDocuments)
+          .set({ uploadStatus: 'uploaded' })
+          .where(eq(healthDocuments.id, id))
+          .returning();
+
+        if (!updated) throw new NotFoundException('Document not found.');
+
+        await this.auditService.recordEvent(tx, {
+          actorId: user.id,
+          patientId: doc.patientId,
+          action: 'DOCUMENT_UPLOAD_COMPLETED',
+          resourceType: 'health_document',
+          resourceId: doc.id,
+          metadata: { fileSize: doc.fileSize, mimeType: doc.mimeType },
+        });
+
+        return toView(updated);
       },
     );
   }

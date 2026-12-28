@@ -31,6 +31,20 @@ export class HealthDocumentsController {
     return this.docsService.createMetadata(user, parsed.data);
   }
 
+  @Post(':id/upload-url')
+  @Roles('PATIENT')
+  @ApiOperation({ summary: 'Issue a short-lived presigned PUT upload URL for private R2 storage' })
+  getUploadUrl(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.docsService.getUploadUrl(user, id);
+  }
+
+  @Post(':id/complete')
+  @Roles('PATIENT')
+  @ApiOperation({ summary: 'Verify private R2 object upload and mark document uploaded (audited)' })
+  completeUpload(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
+    return this.docsService.completeUpload(user, id);
+  }
+
   @Get(':id/download-url')
   @ApiOperation({ summary: 'Issue a short-lived authorized download URL (audited before return)' })
   getDownloadUrl(@CurrentUser() user: AuthenticatedUser, @Param('id', ParseUUIDPipe) id: string) {
