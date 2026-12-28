@@ -1,0 +1,114 @@
+name: Android Debug APK (Linux)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/mobile/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/android-build.yml'
+
+jobs:
+  build-android-debug:
+    name: Build & Validate Debug APK (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.8.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android SDK & NDK components
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+
+      - name: Install monorepo dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages required by mobile
+        run: pnpm --filter @g-health/mobile^... build
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Make gradlew executable
+        run: chmod +x apps/mobile/android/gradlew
+
+      - name: Build Android Debug APK
+        id: gradle_debug
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: development
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-debug.log"
+
+      - name: Validate generated APK with aapt2
+        if: success()
+        run: |
+          APK="apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK not found at $APK"
+            exit 1
+          fi
+          SIZE=$(stat -c%s "$APK")
+          echo "APK Path: $APK"
+          echo "APK Size: $SIZE bytes"
+          if [ "$SIZE" -le 0 ]; then
+            echo "ERROR: APK size is 0 bytes"
+            exit 1
+          fi
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          echo "Using aapt2: $AAPT2"
+          "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-badging.txt"
+          grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-badging.txt"
+          grep -q "application-label:'Jiya One'" "$GITHUB_WORKSPACE/apk-badging.txt"
+          if grep -iq "ashvins" "$GITHUB_WORKSPACE/apk-badging.txt"; then
+            echo "ERROR: Obsolete Ashvins branding detected in APK badging!"
+            exit 1
+          fi
+          echo "APK validation PASSED."
+
+      - name: Upload Jiya One Debug APK
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiya-one-debug-apk
+          path: apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+
+      - name: Upload Gradle & validation logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-build-logs
+          path: |
+            android-gradle-debug.log
+            apk-badging.txt
+          if-no-files-found: ignore
+          retention-days: 14
