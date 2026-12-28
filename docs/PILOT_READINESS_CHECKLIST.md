@@ -73,12 +73,26 @@ Product: **JIYA ONE** (*Care, connected.*) · AI Companion: **Jiva** · Owner: *
 | --- | --- | --- |
 | **Vercel Web App (`https://ashvins-sand.vercel.app`)** | **VERIFIED** | `GET /` → `200`, `title: Jiya One` |
 | **Jiva AI Endpoint (`POST /api/jiva`)** | **VERIFIED** | `200` with live OpenAI reply; `OPENAI_API_KEY` set in Vercel Production |
-| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **READY TO DEPLOY** | Live `SELECT 1` DB readiness ping + graceful shutdown added; `apps/api/Dockerfile` & free-tier `render.yaml` committed |
-| **Monitoring (`x-request-id` & JSON logs)** | **VERIFIED (Local)** | Implemented in `apps/api/src/main.ts` (no bodies/OTPs/tokens logged) |
-| **CI `Typecheck & Build` (Ubuntu)** | **VERIFIED** | Run **`52266371718`** (`bce2fab`) — **SUCCESS** |
-| **Android Debug APK (`ubuntu-latest`)** | **VERIFIED** | Run **`52266371816`** (`bce2fab`) — `assembleDebug`, `aapt2` badging (`com.genemax.ghealth`, `Jiya One`, no `Ashvins`), and `jiya-one-debug-apk` artifact upload all **SUCCESS** |
+| **NestJS API Hosting (`GET /api/v1/health/ready`)** | **VERIFIED (Local) / DEPLOY PENDING** | Live local smoke test returned `200`, `database: "connected"` (`SELECT 1`, `ghealth_app`), `x-request-id` header present, `401` unauthenticated. `apps/api/Dockerfile` & free-tier `render.yaml` ready; Docker Desktop daemon not running locally and `RENDER_API_KEY` not set |
+| **Monitoring (`x-request-id` & JSON logs)** | **VERIFIED (Local)** | Verified live on `GET /api/v1/health` & `/api/v1/health/ready` (`x-request-id` returned) |
+| **CI `Typecheck & Build` (Ubuntu)** | **VERIFIED** | Run **`52267295751`** (`fbd80fc`) & **`52266371718`** (`bce2fab`) — **SUCCESS** |
+| **Android Debug APK (`ubuntu-latest`)** | **VERIFIED (Downloaded)** | Artifact `18038017814` downloaded & validated locally via `aapt2` + `apksigner`: `com.genemax.ghealth`, `v0.1.0 (1)`, `Jiya One`, `compileSdk 35`, `targetSdk 34`, ABIs `arm64-v8a / armeabi-v7a / x86 / x86_64`, `128,067,240` bytes uncompressed |
 | **Neon PostgreSQL RLS (`ghealth_app` role)** | **VERIFIED** | `6/6` suites, `31/31` tests passed against Neon dev |
-| **Firebase Phone Auth (Live SMS OTP)** | **BLOCKED** | Missing `FIREBASE_*`, `EXPO_PUBLIC_FIREBASE_*`, and `google-services.json` |
+| **Firebase Phone Auth (Live SMS OTP)** | **BLOCKED** | Missing `FIREBASE_*`, `EXPO_PUBLIC_FIREBASE_*`, and `google-services.json`. Debug SHA-1: `5e8f16062ea3cd2c4a0d547876baa6f38cabf625` |
 | **Cloudflare R2 Private Vault (Live Upload)** | **BLOCKED** | Missing `R2_*` credentials; code fails closed (`503`) |
-| **Android Device / Emulator Runtime** | **NOT VERIFIED** | No physical device or emulator attached in this environment |
-| **Pilot Decision** | **NO-GO (for real patients)** | Go-live requires: (1) green Ubuntu APK build + device test, (2) hosted NestJS API, (3) Firebase Phone Auth live credentials, (4) private R2 bucket verified end-to-end |
+| **Android Device / Emulator Runtime** | **NOT VERIFIED** | No emulator or physical device attached (`adb devices` empty). Install command when connected: `adb install -r artifacts/apk/app-debug.apk` |
+| **Pilot Decision** | **NO-GO (for real patients)** | Go-live requires: (1) physical device APK test, (2) hosted NestJS API (connect `render.yaml`), (3) Firebase Phone Auth live credentials, (4) private R2 bucket verified end-to-end |
+
+---
+
+## 5. Physical Android Device Testing Procedure
+
+1. Enable **Developer Options → USB Debugging** on the Android test phone (Android 10+ recommended).
+2. Connect via USB and confirm: `adb devices` lists the device as `device`.
+3. Install the downloaded artifact:
+   ```powershell
+   adb install -r artifacts/apk/app-debug.apk
+   ```
+4. Launch **Jiya One** (`adb shell am start -n com.genemax.ghealth/.MainActivity`).
+5. Capture startup logs: `adb logcat *:E ReactNativeJS:V`
+6. Verify: Welcome screen, theme switch, phone/OTP entry, role selection, onboarding calendar/language picker, notification permission prompt, AlarmManager reminder scheduling, and app restart persistence.
