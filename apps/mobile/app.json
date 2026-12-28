@@ -11,14 +11,14 @@
       "favicon": "./assets/jiya-one-icon-transparent.png"
     },
     "splash": {
-      "image": "./assets/g-health-logo.jpg",
+      "image": "./assets/jiya-one-logo-transparent.png",
       "resizeMode": "contain",
       "backgroundColor": "#FFFFFF"
     },
     "android": {
       "package": "com.genemax.ghealth",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/g-health-icon.png",
+        "foregroundImage": "./assets/jiya-one-icon-transparent.png",
         "backgroundColor": "#FFFFFF"
       },
       "permissions": [

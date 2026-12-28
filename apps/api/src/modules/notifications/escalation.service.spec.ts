@@ -34,7 +34,7 @@ describe('EscalationService helpers', () => {
 
   it('always builds lock-screen-safe escalation messages without sensitive health details', () => {
     const msg = buildSafeEscalationMessage();
-    expect(msg.title).toBe('G-Health');
+    expect(msg.title).toBe('Jiya One');
     expect(msg.body).not.toMatch(/medicine|tablet|dose|report|diagnosis/i);
   });
 });

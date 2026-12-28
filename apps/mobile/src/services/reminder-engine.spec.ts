@@ -14,9 +14,9 @@ describe('Android reminder engine helpers', () => {
       idempotencyKey: 'occ-1-taken',
     });
 
-    expect(record.notificationTitle).toBe('G-Health');
+    expect(record.notificationTitle).toBe('Jiya One');
     expect(record.notificationBody).toBe(
-      'You have a scheduled reminder. Open G-Health to view the details.',
+      'You have a scheduled reminder. Open Jiya One to view the details.',
     );
     expect(record.synced).toBe(false);
   });

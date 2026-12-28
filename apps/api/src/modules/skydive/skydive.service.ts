@@ -44,7 +44,7 @@ export class SkydiveService {
     if (safetyBlock) {
       const responses: Record<string, string> = {
         urgent_symptom_escalation:
-          'These symptoms may require urgent medical attention. Please call local emergency services immediately (108 / 112 in India) or go to the nearest hospital. G-Health cannot evaluate urgent symptoms as safe.',
+          'These symptoms may require urgent medical attention. Please call local emergency services immediately (108 / 112 in India) or go to the nearest hospital. Jiya One cannot evaluate urgent symptoms as safe.',
         refused_diagnosis:
           'I cannot diagnose medical conditions. Please consult a qualified doctor who can evaluate your symptoms and full medical history.',
         refused_dosage_change:
@@ -169,7 +169,7 @@ export class SkydiveService {
 
         return {
           answer:
-            'I can help you check your medicine schedules, find upcoming appointments, locate Health Vault documents, or explain how G-Health works. Ask me something like "Show my next appointment" or "Find my lab report".',
+            'I can help you check your medicine schedules, find upcoming appointments, locate Health Vault documents, or explain how Jiya One works. Ask me something like "Show my next appointment" or "Find my lab report".',
           sourceType: 'AI_EXPLANATION',
           safetyCategory: 'safe_faq',
           safetyRefusal: false,

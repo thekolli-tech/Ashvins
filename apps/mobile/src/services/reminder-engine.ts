@@ -6,8 +6,8 @@ export interface LocalReminderRecord {
   scheduledAtIso: string;
   timezone: string;
   /** Lock-screen-safe generic text ONLY — never medicine names or diagnoses. */
-  notificationTitle: 'G-Health';
-  notificationBody: 'You have a scheduled reminder. Open G-Health to view the details.';
+  notificationTitle: 'Jiya One';
+  notificationBody: 'You have a scheduled reminder. Open Jiya One to view the details.';
   status: 'pending' | ReminderOccurrenceAction | 'missed';
   idempotencyKey: string;
   synced: boolean;
@@ -26,7 +26,7 @@ export interface ExactAlarmStatus {
  * - Recovery: BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, MY_PACKAGE_REPLACED
  *
  * NOTE: Force-stopping the app in Android Settings prevents alarms and background
- * work from running until the user reopens G-Health.
+ * work from running until the user reopens Jiya One.
  */
 export interface NativeReminderEngine {
   checkPermissions(): Promise<ExactAlarmStatus>;
@@ -44,8 +44,8 @@ export function buildLockScreenSafeReminder(params: {
 }): LocalReminderRecord {
   return {
     ...params,
-    notificationTitle: 'G-Health',
-    notificationBody: 'You have a scheduled reminder. Open G-Health to view the details.',
+    notificationTitle: 'Jiya One',
+    notificationBody: 'You have a scheduled reminder. Open Jiya One to view the details.',
     status: 'pending',
     synced: false,
   };

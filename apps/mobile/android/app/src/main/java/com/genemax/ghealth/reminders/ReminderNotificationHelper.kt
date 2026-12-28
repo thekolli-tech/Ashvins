@@ -12,9 +12,9 @@ import androidx.core.app.NotificationCompat
  */
 object ReminderNotificationHelper {
     const val CHANNEL_ID = "ghealth_reminders"
-    private const val CHANNEL_NAME = "G-Health Reminders"
-    const val SAFE_TITLE = "G-Health"
-    const val SAFE_BODY = "You have a scheduled reminder. Open G-Health to view the details."
+    private const val CHANNEL_NAME = "Jiya One Reminders"
+    const val SAFE_TITLE = "Jiya One"
+    const val SAFE_BODY = "You have a scheduled reminder. Open Jiya One to view the details."
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

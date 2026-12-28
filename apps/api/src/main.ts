@@ -41,6 +41,6 @@ async function bootstrap() {
 }
 
 bootstrap().catch((err: unknown) => {
-  console.error('Failed to start G-Health API:', err);
+  console.error('Failed to start Jiya One API:', err);
   process.exit(1);
 });

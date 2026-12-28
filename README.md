@@ -1,4 +1,4 @@
-# G-Health — Care, connected.
+# JIYA ONE — Care, connected.
 
 Modular Phase 1 MVP monorepo by **Genemax IT Solution Private Limited**.  
 AI Layer: **Skydive** · Languages at launch: **English (`en`) & Kannada (`kn`)** · Platform: **Android-first**.

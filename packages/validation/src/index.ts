@@ -63,8 +63,8 @@ export const reminderOccurrenceActionSchema = z.object({
 });
 
 export const lockScreenSafeNotificationSchema = z.object({
-  title: z.literal('G-Health'),
-  body: z.literal('You have a scheduled reminder. Open G-Health to view the details.'),
+  title: z.literal('Jiya One'),
+  body: z.literal('You have a scheduled reminder. Open Jiya One to view the details.'),
 });
 
 // ---- Auth & Profile Validation ----

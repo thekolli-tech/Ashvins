@@ -60,14 +60,14 @@ describe('validation schemas', () => {
   it('enforces lock-screen-safe notification text', () => {
     expect(
       lockScreenSafeNotificationSchema.safeParse({
-        title: 'G-Health',
-        body: 'You have a scheduled reminder. Open G-Health to view the details.',
+        title: 'Jiya One',
+        body: 'You have a scheduled reminder. Open Jiya One to view the details.',
       }).success,
     ).toBe(true);
 
     expect(
       lockScreenSafeNotificationSchema.safeParse({
-        title: 'G-Health',
+        title: 'Jiya One',
         body: 'Time to take Metformin 500mg',
       }).success,
     ).toBe(false);

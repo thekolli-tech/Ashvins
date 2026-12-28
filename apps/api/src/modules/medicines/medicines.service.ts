@@ -21,7 +21,7 @@ import type { AuthenticatedUser } from '../auth/auth.types';
 import { DatabaseService } from '../database/database.service';
 
 export const LOCK_SCREEN_SAFE_MESSAGE =
-  'You have a scheduled reminder. Open G-Health to view the details.';
+  'You have a scheduled reminder. Open Jiya One to view the details.';
 
 function toPlanView(row: typeof medicinePlans.$inferSelect): MedicinePlanView {
   return {

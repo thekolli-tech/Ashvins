@@ -27,10 +27,10 @@ export function shouldEscalate(params: {
   return elapsedMs >= params.thresholdMinutes * 60_000;
 }
 
-export function buildSafeEscalationMessage(): { title: 'G-Health'; body: string } {
+export function buildSafeEscalationMessage(): { title: 'Jiya One'; body: string } {
   return {
-    title: 'G-Health',
-    body: 'You have a scheduled care check-in alert. Open G-Health to view the details.',
+    title: 'Jiya One',
+    body: 'You have a scheduled care check-in alert. Open Jiya One to view the details.',
   };
 }
 

@@ -20,7 +20,7 @@ export default function AuthLoadingScreen() {
   return (
     <View style={styles.container}>
       <Image
-        source={require('../assets/g-health-icon.png')}
+        source={require('../assets/jiya-one-icon-transparent.png')}
         style={styles.logo}
         resizeMode="contain"
       />
