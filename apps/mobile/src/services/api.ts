@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 import { GHealthApiClient } from '@g-health/api-client';
 import { getFirebaseAuth } from './firebase';
+import { getNativeIdToken } from './native-phone-auth';
 
 export function resolveApiBaseUrl(params?: {
   envUrl?: string;
@@ -35,9 +36,14 @@ export const mobileApiClient = new GHealthApiClient({
   getAccessToken: async () => {
     const auth = getFirebaseAuth();
     const user = auth?.currentUser;
-    if (!user) return null;
-    // Automatically refreshes if near expiration
-    return user.getIdToken();
+    if (user) {
+      // Automatically refreshes if near expiration
+      return user.getIdToken();
+    }
+    if (Platform.OS !== 'web') {
+      return getNativeIdToken(false);
+    }
+    return null;
   },
   onUnauthorized: () => {
     unauthorizedHandler?.();

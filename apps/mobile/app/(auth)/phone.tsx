@@ -59,7 +59,7 @@ export default function PhoneNumberScreen() {
       return;
     }
     setError(null);
-    if (firebaseConfigured && Platform.OS === 'web') {
+    if (firebaseConfigured) {
       setSending(true);
       try {
         await sendPhoneOtp(check.e164, 'recaptcha-container');

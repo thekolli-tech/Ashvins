@@ -15,6 +15,12 @@ import type {
 import { mobileApiClient, setUnauthorizedHandler } from './api';
 import { createLoggedOutState, type AuthMachineState } from './auth-logic';
 import { getFirebaseAuth, isFirebaseConfigured } from './firebase';
+import {
+  confirmNativePhoneOtp,
+  isNativePhoneAuthAvailable,
+  sendNativePhoneOtp,
+  signOutNativePhoneAuth,
+} from './native-phone-auth';
 import { clearSessionMeta, getOrCreateDeviceId, saveSessionMeta } from './secure-storage';
 
 export interface DevProfileData {
@@ -83,6 +89,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (auth?.currentUser) {
         await mobileApiClient.logout(deviceId).catch(() => undefined);
         await signOut(auth);
+      } else if (isNativePhoneAuthAvailable()) {
+        await mobileApiClient.logout(deviceId).catch(() => undefined);
+        await signOutNativePhoneAuth().catch(() => undefined);
       }
     } finally {
       confirmationRef.current = null;
@@ -184,14 +193,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const sendPhoneOtp = useCallback(
     async (e164Phone: string, recaptchaContainerId = 'recaptcha-container') => {
+      if (Platform.OS !== 'web') {
+        await sendNativePhoneOtp(e164Phone);
+        setPendingPhone(e164Phone);
+        return;
+      }
       const auth = getFirebaseAuth();
       if (!auth) {
         throw new Error('Firebase Authentication is not configured.');
-      }
-      if (Platform.OS !== 'web') {
-        throw new Error(
-          'Native Android SMS verification requires google-services.json and the native Firebase Auth module.',
-        );
       }
       clearRecaptcha();
       const verifier = new RecaptchaVerifier(auth, recaptchaContainerId, {
@@ -207,6 +216,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const confirmPhoneOtp = useCallback(
     async (code: string): Promise<AuthUserSummary | null> => {
+      if (Platform.OS !== 'web') {
+        await confirmNativePhoneOtp(code);
+        return refreshSession();
+      }
       const confirmation = confirmationRef.current;
       if (!confirmation) {
         throw new Error('Verification session expired. Please request a new OTP.');

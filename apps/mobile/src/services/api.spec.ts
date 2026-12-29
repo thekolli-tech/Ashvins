@@ -1,6 +1,7 @@
 jest.mock('react-native', () => ({ Platform: { OS: 'web' } }));
 jest.mock('@g-health/api-client', () => ({ GHealthApiClient: jest.fn() }), { virtual: true });
 jest.mock('./firebase', () => ({ getFirebaseAuth: () => null }));
+jest.mock('./native-phone-auth', () => ({ getNativeIdToken: jest.fn().mockResolvedValue(null) }));
 
 import { resolveApiBaseUrl } from './api';
 
