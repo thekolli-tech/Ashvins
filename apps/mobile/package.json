@@ -23,6 +23,8 @@
     "@g-health/permissions": "workspace:*",
     "@g-health/shared-types": "workspace:*",
     "@g-health/validation": "workspace:*",
+    "@react-native-firebase/app": "^21.14.0",
+    "@react-native-firebase/auth": "^21.14.0",
     "expo": "~52.0.0",
     "expo-asset": "~11.0.5",
     "expo-document-picker": "~13.0.3",

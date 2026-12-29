@@ -71,7 +71,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [devProfile, setDevProfile] = useState<DevProfileData | null>(null);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
-  const firebaseConfigured = isFirebaseConfigured();
+  const firebaseConfigured =
+    isFirebaseConfigured() || (Platform.OS !== 'web' && isNativePhoneAuthAvailable());
 
   const clearRecaptcha = useCallback(() => {
     try {
