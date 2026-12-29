@@ -24,6 +24,7 @@
     "@g-health/shared-types": "workspace:*",
     "@g-health/validation": "workspace:*",
     "expo": "~52.0.0",
+    "expo-asset": "~11.0.5",
     "expo-document-picker": "~13.0.3",
     "expo-router": "~4.0.0",
     "expo-secure-store": "~14.0.1",
