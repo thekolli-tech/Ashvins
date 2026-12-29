@@ -85,6 +85,7 @@ jobs:
           NODE_ENV: production
           EXPO_PUBLIC_APP_ENV: production
           EXPO_PUBLIC_API_BASE_URL: https://jiya-one-api.onrender.com/api/v1
+          REQUIRE_PROD_SIGNING: 'true'
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
