@@ -3,6 +3,9 @@ name: Android Release APK (Linux)
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android-release:
     name: Build & Validate Release APK (Ubuntu)
@@ -85,6 +88,7 @@ jobs:
           NODE_ENV: production
           EXPO_PUBLIC_APP_ENV: production
           EXPO_PUBLIC_API_BASE_URL: https://jiya-one-api.onrender.com/api/v1
+          EXPO_PUBLIC_UPDATE_MANIFEST_URL: https://github.com/${{ github.repository }}/releases/latest/download/version-manifest.json
           REQUIRE_PROD_SIGNING: 'true'
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -95,6 +99,7 @@ jobs:
 
       - name: Validate Release APK & generate SHA-256 checksum
         if: success()
+        id: validate_apk
         run: |
           APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
           if [ ! -f "$APK" ]; then
@@ -104,21 +109,6 @@ jobs:
             echo "ERROR: Release APK not found"
             exit 1
           fi
-          echo "APK Path: $APK"
-          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
-          echo "$SHA256  $APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
-          cat > "$GITHUB_WORKSPACE/version-manifest.json" <<EOF
-          {
-            "packageId": "com.genemax.ghealth",
-            "versionCode": 2,
-            "versionName": "0.1.1",
-            "minSupportedVersionCode": 1,
-            "apkUrl": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}",
-            "sha256": "$SHA256",
-            "releaseNotes": "JIYA ONE v0.1.1 (build 2) — automatic updater integration & Firebase-enabled production release (${{ github.sha }})",
-            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
-          }
-          EOF
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
@@ -127,7 +117,33 @@ jobs:
             echo "ERROR: Obsolete Ashvins branding detected!"
             exit 1
           fi
-          echo "Release APK validation PASSED."
+          VERSION_CODE="$(grep -oE "versionCode='[0-9]+'" "$GITHUB_WORKSPACE/apk-release-badging.txt" | head -n 1 | grep -oE '[0-9]+')"
+          VERSION_NAME="$(grep -oE "versionName='[^']+'" "$GITHUB_WORKSPACE/apk-release-badging.txt" | head -n 1 | cut -d"'" -f2)"
+          TAG="v${VERSION_NAME}"
+          RELEASE_APK="jiya-one-${TAG}-build${VERSION_CODE}.apk"
+          cp "$APK" "$GITHUB_WORKSPACE/$RELEASE_APK"
+          SHA256="$(sha256sum "$GITHUB_WORKSPACE/$RELEASE_APK" | awk '{print $1}')"
+          echo "$SHA256  $RELEASE_APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${RELEASE_APK}"
+          cat > "$GITHUB_WORKSPACE/version-manifest.json" <<EOF
+          {
+            "packageId": "com.genemax.ghealth",
+            "versionCode": ${VERSION_CODE},
+            "versionName": "${VERSION_NAME}",
+            "minSupportedVersionCode": 1,
+            "apkUrl": "${APK_URL}",
+            "sha256": "${SHA256}",
+            "releaseNotes": "JIYA ONE ${TAG} (build ${VERSION_CODE}) — production-signed Firebase-enabled release (${{ github.sha }})",
+            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "release_apk=${RELEASE_APK}" >> "$GITHUB_OUTPUT"
+          echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "apk_url=${APK_URL}" >> "$GITHUB_OUTPUT"
+          echo "Release APK validation PASSED: ${RELEASE_APK} (${SHA256})"
 
       - name: Upload Jiya One Release APK & Checksum
         if: success()
@@ -136,10 +152,48 @@ jobs:
           name: jiya-one-release-apk
           path: |
             apps/mobile/android/app/build/outputs/apk/release/*.apk
+            ${{ steps.validate_apk.outputs.release_apk }}
             SHA256SUMS.txt
             version-manifest.json
             apk-release-badging.txt
           retention-days: 30
+
+      - name: Publish GitHub Release & Manifest (HTTPS Distribution)
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.validate_apk.outputs.tag }}
+          VERSION_NAME: ${{ steps.validate_apk.outputs.version_name }}
+          VERSION_CODE: ${{ steps.validate_apk.outputs.version_code }}
+          RELEASE_APK: ${{ steps.validate_apk.outputs.release_apk }}
+          SHA256: ${{ steps.validate_apk.outputs.sha256 }}
+          APK_URL: ${{ steps.validate_apk.outputs.apk_url }}
+        run: |
+          NOTES="## JIYA ONE ${TAG} (build ${VERSION_CODE})
+
+          - **Package:** \`com.genemax.ghealth\`
+          - **Commit:** \`${{ github.sha }}\`
+          - **APK SHA-256:** \`${SHA256}\`
+          - **Direct APK URL:** ${APK_URL}
+          - **Latest Manifest URL:** https://github.com/${{ github.repository }}/releases/latest/download/version-manifest.json
+          "
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              "$GITHUB_WORKSPACE/$RELEASE_APK" \
+              "$GITHUB_WORKSPACE/version-manifest.json" \
+              "$GITHUB_WORKSPACE/SHA256SUMS.txt" \
+              --clobber
+            gh release edit "$TAG" --title "JIYA ONE ${TAG} (build ${VERSION_CODE})" --notes "$NOTES" --latest
+          else
+            gh release create "$TAG" \
+              "$GITHUB_WORKSPACE/$RELEASE_APK" \
+              "$GITHUB_WORKSPACE/version-manifest.json" \
+              "$GITHUB_WORKSPACE/SHA256SUMS.txt" \
+              --target "${{ github.sha }}" \
+              --title "JIYA ONE ${TAG} (build ${VERSION_CODE})" \
+              --notes "$NOTES" \
+              --latest
+          fi
 
       - name: Upload Release Gradle log
         if: always()

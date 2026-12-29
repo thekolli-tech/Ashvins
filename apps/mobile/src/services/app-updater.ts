@@ -28,6 +28,20 @@ export interface UpdateCheckResult {
 const SHA256_HEX_RE = /^[a-f0-9]{64}$/i;
 const EXPECTED_PACKAGE_ID = 'com.genemax.ghealth';
 
+export const DEFAULT_UPDATE_MANIFEST_URL =
+  'https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json';
+
+function isDirectApkHttpsUrl(url: string): boolean {
+  if (!url.startsWith('https://')) return false;
+  if (url.includes('/actions/runs/')) return false;
+  try {
+    const parsed = new URL(url);
+    return parsed.pathname.toLowerCase().endsWith('.apk');
+  } catch {
+    return false;
+  }
+}
+
 export function validateVersionManifest(raw: unknown): AppVersionManifest | null {
   if (!raw || typeof raw !== 'object') return null;
   const m = raw as Record<string, unknown>;
@@ -44,7 +58,7 @@ export function validateVersionManifest(raw: unknown): AppVersionManifest | null
   ) {
     return null;
   }
-  if (typeof m.apkUrl !== 'string' || !m.apkUrl.startsWith('https://')) return null;
+  if (typeof m.apkUrl !== 'string' || !isDirectApkHttpsUrl(m.apkUrl)) return null;
   if (typeof m.sha256 !== 'string' || !SHA256_HEX_RE.test(m.sha256)) return null;
 
   return {
@@ -77,7 +91,11 @@ export async function checkForApkUpdate(params: {
   currentVersionCode: number;
   fetchFn?: typeof fetch;
 }): Promise<UpdateCheckResult> {
-  const url = (params.manifestUrl ?? process.env.EXPO_PUBLIC_UPDATE_MANIFEST_URL ?? '').trim();
+  const rawUrl =
+    params.manifestUrl !== undefined
+      ? params.manifestUrl
+      : (process.env.EXPO_PUBLIC_UPDATE_MANIFEST_URL ?? DEFAULT_UPDATE_MANIFEST_URL);
+  const url = rawUrl.trim();
   if (!url) {
     return { status: 'unavailable', reason: 'Update manifest URL is not configured.' };
   }

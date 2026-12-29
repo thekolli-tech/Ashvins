@@ -16,10 +16,51 @@ describe('app-updater', () => {
     expect(validateVersionManifest(validManifest)?.versionCode).toBe(2);
   });
 
-  it('rejects non-HTTPS APK URLs, wrong packageId, or invalid SHA-256', () => {
+  it('rejects non-HTTPS APK URLs, workflow pages, wrong packageId, or invalid SHA-256', () => {
     expect(validateVersionManifest({ ...validManifest, apkUrl: 'http://insecure/app.apk' })).toBeNull();
+    expect(
+      validateVersionManifest({
+        ...validManifest,
+        apkUrl: 'https://github.com/thekolli-tech/Ashvins/actions/runs/52469785257',
+      }),
+    ).toBeNull();
+    expect(
+      validateVersionManifest({ ...validManifest, apkUrl: 'https://example.com/not-an-apk' }),
+    ).toBeNull();
     expect(validateVersionManifest({ ...validManifest, packageId: 'com.evil.app' })).toBeNull();
     expect(validateVersionManifest({ ...validManifest, sha256: 'not-a-sha256' })).toBeNull();
+  });
+
+  it('handles HTTP errors, invalid manifests, and network failures safely', async () => {
+    const httpErrFetch = jest.fn().mockResolvedValue({ ok: false, status: 503 }) as unknown as typeof fetch;
+    await expect(
+      checkForApkUpdate({
+        manifestUrl: 'https://releases.jiyaone.example/manifest.json',
+        currentVersionCode: 1,
+        fetchFn: httpErrFetch,
+      }),
+    ).resolves.toMatchObject({ status: 'unavailable', reason: 'Update server returned HTTP 503.' });
+
+    const badJsonFetch = jest.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ broken: true }),
+    }) as unknown as typeof fetch;
+    await expect(
+      checkForApkUpdate({
+        manifestUrl: 'https://releases.jiyaone.example/manifest.json',
+        currentVersionCode: 1,
+        fetchFn: badJsonFetch,
+      }),
+    ).resolves.toMatchObject({ status: 'unavailable' });
+
+    const netErrFetch = jest.fn().mockRejectedValue(new Error('offline')) as unknown as typeof fetch;
+    await expect(
+      checkForApkUpdate({
+        manifestUrl: 'https://releases.jiyaone.example/manifest.json',
+        currentVersionCode: 1,
+        fetchFn: netErrFetch,
+      }),
+    ).resolves.toMatchObject({ status: 'unavailable', reason: 'Unable to reach update server.' });
   });
 
   it('classifies up-to-date, optional update, and mandatory update', () => {
