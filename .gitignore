@@ -47,3 +47,6 @@ apps/mobile/android/app/build/
 apps/mobile/android/build/
 *.apk
 *.aab
+*.jks
+*.keystore
+!apps/mobile/android/app/debug.keystore

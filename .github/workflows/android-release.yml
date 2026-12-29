@@ -67,12 +67,27 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x apps/mobile/android/gradlew
 
+      - name: Decode release keystore if provided via GitHub Secret
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            echo "$ANDROID_KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/jiya-one-release.jks"
+            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/jiya-one-release.jks" >> "$GITHUB_ENV"
+            echo "Production release keystore decoded securely into runner temp."
+          else
+            echo "WARNING: ANDROID_KEYSTORE_B64 secret not set; falling back to debug signing."
+          fi
+
       - name: Build Android Release APK
         working-directory: apps/mobile/android
         env:
           NODE_ENV: production
           EXPO_PUBLIC_APP_ENV: production
           EXPO_PUBLIC_API_BASE_URL: https://jiya-one-api.onrender.com/api/v1
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -o pipefail
           ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-release.log"
