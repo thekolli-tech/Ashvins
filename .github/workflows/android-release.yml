@@ -1,0 +1,121 @@
+name: Android Release APK (Linux)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build-android-release:
+    name: Build & Validate Release APK (Ubuntu)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.8.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Verify pre-installed Android SDK & install required components
+        run: |
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n 1)"
+          fi
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;26.1.10909125" "cmake;3.22.1"
+
+      - name: Decode google-services.json if provided via GitHub Secret
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > apps/mobile/android/app/google-services.json
+            echo "google-services.json written securely from secret (not committed)."
+          else
+            echo "WARNING: GOOGLE_SERVICES_JSON_B64 secret not set; building without google-services.json."
+          fi
+
+      - name: Install monorepo dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build shared packages required by mobile
+        run: pnpm --filter @g-health/mobile^... build
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-home-cache-cleanup: true
+
+      - name: Make gradlew executable
+        run: chmod +x apps/mobile/android/gradlew
+
+      - name: Build Android Release APK
+        working-directory: apps/mobile/android
+        env:
+          NODE_ENV: production
+          EXPO_PUBLIC_APP_ENV: production
+          EXPO_PUBLIC_API_BASE_URL: https://jiya-one-api.onrender.com/api/v1
+        run: |
+          set -o pipefail
+          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-release.log"
+
+      - name: Validate Release APK & generate SHA-256 checksum
+        if: success()
+        run: |
+          APK="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK" ]; then
+            APK="$(find apps/mobile/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
+          fi
+          if [ -z "$APK" ] || [ ! -f "$APK" ]; then
+            echo "ERROR: Release APK not found"
+            exit 1
+          fi
+          echo "APK Path: $APK"
+          sha256sum "$APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-release-badging.txt"
+          grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
+          grep -q "application-label:'Jiya One'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
+          if grep -iq "ashvins" "$GITHUB_WORKSPACE/apk-release-badging.txt"; then
+            echo "ERROR: Obsolete Ashvins branding detected!"
+            exit 1
+          fi
+          echo "Release APK validation PASSED."
+
+      - name: Upload Jiya One Release APK & Checksum
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiya-one-release-apk
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/*.apk
+            SHA256SUMS.txt
+            apk-release-badging.txt
+          retention-days: 30
+
+      - name: Upload Release Gradle log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-logs
+          path: android-gradle-release.log
+          if-no-files-found: ignore
+          retention-days: 14
