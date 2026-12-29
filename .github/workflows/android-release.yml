@@ -110,12 +110,12 @@ jobs:
           cat > "$GITHUB_WORKSPACE/version-manifest.json" <<EOF
           {
             "packageId": "com.genemax.ghealth",
-            "versionCode": 1,
-            "versionName": "0.1.0",
+            "versionCode": 2,
+            "versionName": "0.1.1",
             "minSupportedVersionCode": 1,
             "apkUrl": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}",
             "sha256": "$SHA256",
-            "releaseNotes": "JIYA ONE production-signed Firebase-enabled Android release (${{ github.sha }})",
+            "releaseNotes": "JIYA ONE v0.1.1 (build 2) — automatic updater integration & Firebase-enabled production release (${{ github.sha }})",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF

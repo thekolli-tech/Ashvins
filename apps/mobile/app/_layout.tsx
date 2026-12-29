@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { UpdatePrompt } from '../src/components/UpdatePrompt';
 import { AuthProvider } from '../src/services/auth-context';
 import { ThemeProvider, useTheme } from '../src/services/theme-context';
 
@@ -38,6 +39,7 @@ function RootNavigator() {
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false }} />
+      <UpdatePrompt />
     </>
   );
 }
