@@ -105,7 +105,20 @@ jobs:
             exit 1
           fi
           echo "APK Path: $APK"
-          sha256sum "$APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          SHA256="$(sha256sum "$APK" | awk '{print $1}')"
+          echo "$SHA256  $APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          cat > "$GITHUB_WORKSPACE/version-manifest.json" <<EOF
+          {
+            "packageId": "com.genemax.ghealth",
+            "versionCode": 1,
+            "versionName": "0.1.0",
+            "minSupportedVersionCode": 1,
+            "apkUrl": "https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}",
+            "sha256": "$SHA256",
+            "releaseNotes": "JIYA ONE production-signed Firebase-enabled Android release (${{ github.sha }})",
+            "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          }
+          EOF
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
@@ -124,6 +137,7 @@ jobs:
           path: |
             apps/mobile/android/app/build/outputs/apk/release/*.apk
             SHA256SUMS.txt
+            version-manifest.json
             apk-release-badging.txt
           retention-days: 30
 
