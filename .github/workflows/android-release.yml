@@ -110,6 +110,9 @@ jobs:
             exit 1
           fi
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "$APK" | tee "$GITHUB_WORKSPACE/apk-signature.txt"
+          grep -q "CN=Jiya One" "$GITHUB_WORKSPACE/apk-signature.txt"
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "application-label:'Jiya One'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
