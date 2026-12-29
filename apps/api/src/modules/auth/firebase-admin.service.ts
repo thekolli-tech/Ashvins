@@ -12,7 +12,13 @@ export class FirebaseAdminService {
   private readonly logger = new Logger(FirebaseAdminService.name);
   private app: admin.app.App | null = null;
 
-  isConfigured(): boolean {
+  private usesApplicationDefault(): boolean {
+    return Boolean(
+      process.env.FIREBASE_PROJECT_ID && process.env.GOOGLE_APPLICATION_CREDENTIALS,
+    );
+  }
+
+  private usesServiceAccountCert(): boolean {
     return Boolean(
       process.env.FIREBASE_PROJECT_ID &&
         process.env.FIREBASE_CLIENT_EMAIL &&
@@ -20,12 +26,16 @@ export class FirebaseAdminService {
     );
   }
 
+  isConfigured(): boolean {
+    return this.usesServiceAccountCert() || this.usesApplicationDefault();
+  }
+
   private getApp(): admin.app.App {
     if (this.app) return this.app;
 
     if (!this.isConfigured()) {
       throw new ServiceUnavailableException(
-        'Firebase Admin SDK is not configured. Set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, and FIREBASE_PRIVATE_KEY.',
+        'Firebase Admin SDK is not configured. Configure Render OIDC / Workload Identity (FIREBASE_PROJECT_ID + GOOGLE_APPLICATION_CREDENTIALS) or service-account credentials.',
       );
     }
 
@@ -35,14 +45,26 @@ export class FirebaseAdminService {
       return existing;
     }
 
-    const privateKey = process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, '\n');
+    if (this.usesServiceAccountCert()) {
+      const privateKey = process.env.FIREBASE_PRIVATE_KEY!.replace(/\\n/g, '\n');
+      this.app = admin.initializeApp(
+        {
+          credential: admin.credential.cert({
+            projectId: process.env.FIREBASE_PROJECT_ID!,
+            clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
+            privateKey,
+          }),
+        },
+        'g-health',
+      );
+      return this.app;
+    }
+
+    // Keyless Workload Identity Federation (e.g. Render Managed OIDC → GCP STS)
     this.app = admin.initializeApp(
       {
-        credential: admin.credential.cert({
-          projectId: process.env.FIREBASE_PROJECT_ID!,
-          clientEmail: process.env.FIREBASE_CLIENT_EMAIL!,
-          privateKey,
-        }),
+        projectId: process.env.FIREBASE_PROJECT_ID!,
+        credential: admin.credential.applicationDefault(),
       },
       'g-health',
     );
