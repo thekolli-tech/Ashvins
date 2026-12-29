@@ -6,11 +6,11 @@
 
 ---
 
-## Current Downloadable Build (Production-Signed)
-- **Workflow Run:** `52460123332` (`178ab3b`) — Artifact: **`jiya-one-release-apk`** (`18118499018`, `66,850,361` bytes)
-- **SHA-256:** `a3bd5b24798a9b71e64a9f080eb63fb806c8602f82794aa8678c239db6636602`
+## Current Downloadable Build (Firebase-Enabled, Production-Signed)
+- **Workflow Run:** `52465500400` (`e107aec`) — Artifact: **`jiya-one-release-apk`** (`18121232655`, `68,296,365` bytes)
+- **SHA-256:** `448219f0e9d14b25b9d8d9e2cc305f49eb4b80ecc8acaef78bb12aa44ca09f5c`
 - **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c`).
-- **Firebase Auth Status:** All 4 fingerprints registered in Firebase `jiya-one`; pending `google-services.json` + `@react-native-firebase/{app,auth}` + Render `FIREBASE_*` Admin keys (do **not** use for live SMS OTP testing yet).
+- **Firebase Auth Status:** **Bundled** (`@react-native-firebase/app` + `@react-native-firebase/auth` `^21.14.0` + `google-services.json` for `jiya-one` / `com.genemax.ghealth`; all 4 fingerprints saved). Live backend session creation requires adding `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` on Render `jiya-one-api`.
 
 ## Installation Instructions (Android 10+)
 1. Download `app-release.apk` from the GitHub Actions artifact **`jiya-one-release-apk`**.
