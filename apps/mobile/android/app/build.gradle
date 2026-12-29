@@ -121,7 +121,12 @@ android {
             signingConfig signingConfigs.debug
         }
         release {
-            signingConfig System.getenv('ANDROID_KEYSTORE_PATH') ? signingConfigs.release : signingConfigs.debug
+            def ksPath = System.getenv('ANDROID_KEYSTORE_PATH')
+            def requireProd = System.getenv('REQUIRE_PROD_SIGNING') == 'true'
+            if (requireProd && !ksPath) {
+                throw new GradleException("REQUIRE_PROD_SIGNING=true but ANDROID_KEYSTORE_PATH is not set. Refusing to fall back to debug signing.")
+            }
+            signingConfig ksPath ? signingConfigs.release : signingConfigs.debug
             shrinkResources (findProperty('android.enableShrinkResourcesInReleaseBuilds')?.toBoolean() ?: false)
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
