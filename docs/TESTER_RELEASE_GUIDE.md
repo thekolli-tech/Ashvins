@@ -1,15 +1,17 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.0` (`versionCode: 1`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.1` (`versionCode: 2`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (Firebase-Enabled, Production-Signed)
-- **Workflow Run:** `52465500400` (`e107aec`) — Artifact: **`jiya-one-release-apk`** (`18121232655`, `68,296,365` bytes)
-- **SHA-256:** `448219f0e9d14b25b9d8d9e2cc305f49eb4b80ecc8acaef78bb12aa44ca09f5c`
+## Current Downloadable Build (v0.1.1 — Updater Integrated, Firebase-Enabled, Production-Signed)
+- **Workflow Run:** `52469785257` (`49bd5f2`) — Artifact: **`jiya-one-release-apk`** (`18123182051`, `68,298,913` bytes)
+- **Version Manifest:** `version-manifest.json` included in artifact (`versionCode: 2`, `versionName: "0.1.1"`, `minSupportedVersionCode: 1`).
+- **SHA-256:** `ff8eb9b7eb06164f1cba2ba696be88abc259f5f4bebe539942a02bafbab63b3a`
 - **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c`).
+- **Updater Status:** `<UpdatePrompt />` mounted in `app/_layout.tsx` and checks HTTPS `version-manifest.json` automatically on Android launch when `EXPO_PUBLIC_UPDATE_MANIFEST_URL` is configured (no HTTPS distribution bucket configured yet).
 - **Firebase Auth Status:** **Bundled** (`@react-native-firebase/app` + `@react-native-firebase/auth` `^21.14.0` + `google-services.json` for `jiya-one` / `com.genemax.ghealth`; all 4 fingerprints saved). Live backend session creation requires adding `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, and `FIREBASE_PRIVATE_KEY` on Render `jiya-one-api`.
 
 ## Installation Instructions (Android 10+)
