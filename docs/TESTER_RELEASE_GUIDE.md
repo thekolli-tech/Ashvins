@@ -6,11 +6,11 @@
 
 ---
 
-## Current Downloadable Build
-- **Workflow Run:** `52455289019` (`6220305`) — Artifact: **`jiya-one-release-apk`** (`66,850,361` bytes)
-- **SHA-256:** `1be0d6493a46f26a616958f09334bd2aa1c0d9e9c5f04647125233fa8a1a562d`
-- **Signing Status:** Debug-signed for sideloading only (*dedicated production keystore generated locally outside Git; add to GitHub Secrets before public/Play distribution*).
-- **Firebase Auth Status:** Pending `google-services.json` + Render `FIREBASE_*` Admin keys (do **not** use for live SMS OTP testing yet).
+## Current Downloadable Build (Production-Signed)
+- **Workflow Run:** `52460123332` (`178ab3b`) — Artifact: **`jiya-one-release-apk`** (`18118499018`, `66,850,361` bytes)
+- **SHA-256:** `a3bd5b24798a9b71e64a9f080eb63fb806c8602f82794aa8678c239db6636602`
+- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c`).
+- **Firebase Auth Status:** All 4 fingerprints registered in Firebase `jiya-one`; pending `google-services.json` + `@react-native-firebase/{app,auth}` + Render `FIREBASE_*` Admin keys (do **not** use for live SMS OTP testing yet).
 
 ## Installation Instructions (Android 10+)
 1. Download `app-release.apk` from the GitHub Actions artifact **`jiya-one-release-apk`**.
