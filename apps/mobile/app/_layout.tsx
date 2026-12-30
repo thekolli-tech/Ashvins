@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { UpdatePrompt } from '../src/components/UpdatePrompt';
 import { AuthProvider } from '../src/services/auth-context';
 import { ThemeProvider, useTheme } from '../src/services/theme-context';
@@ -46,10 +47,12 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <ThemeProvider>
-      <AuthProvider>
-        <RootNavigator />
-      </AuthProvider>
-    </ThemeProvider>
+    <AppErrorBoundary>
+      <ThemeProvider>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </ThemeProvider>
+    </AppErrorBoundary>
   );
 }

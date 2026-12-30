@@ -72,8 +72,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [devProfile, setDevProfile] = useState<DevProfileData | null>(null);
   const confirmationRef = useRef<ConfirmationResult | null>(null);
   const recaptchaRef = useRef<RecaptchaVerifier | null>(null);
-  const firebaseConfigured =
-    isFirebaseConfigured() || (Platform.OS !== 'web' && isNativePhoneAuthAvailable());
+  const firebaseConfigured = useMemo(() => {
+    try {
+      return isFirebaseConfigured() || (Platform.OS !== 'web' && isNativePhoneAuthAvailable());
+    } catch {
+      return false;
+    }
+  }, []);
 
   const clearRecaptcha = useCallback(() => {
     try {
@@ -242,17 +247,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [logout]);
 
   useEffect(() => {
-    const auth = getFirebaseAuth();
+    let auth: ReturnType<typeof getFirebaseAuth>;
+    try {
+      auth = getFirebaseAuth();
+    } catch {
+      auth = null;
+    }
     if (!auth) {
-      if (Platform.OS !== 'web' && isNativePhoneAuthAvailable()) {
-        return subscribeNativeAuthState((signedIn) => {
-          if (!signedIn) {
-            void clearSessionMeta();
-            setState(createLoggedOutState());
-            return;
-          }
-          void refreshSession();
-        });
+      try {
+        if (Platform.OS !== 'web' && isNativePhoneAuthAvailable()) {
+          return subscribeNativeAuthState((signedIn) => {
+            if (!signedIn) {
+              void clearSessionMeta().catch(() => undefined);
+              setState(createLoggedOutState());
+              return;
+            }
+            void refreshSession();
+          });
+        }
+      } catch {
+        // Fall through safely to logged-out state instead of crashing on launch.
       }
       setState(createLoggedOutState());
       return;
@@ -260,7 +274,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, (fbUser) => {
       if (!fbUser) {
-        void clearSessionMeta();
+        void clearSessionMeta().catch(() => undefined);
         setState(createLoggedOutState());
         return;
       }

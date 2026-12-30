@@ -10,7 +10,7 @@ import {
 } from '../services/native-apk-updater';
 import { useTheme } from '../services/theme-context';
 
-export const CURRENT_ANDROID_VERSION_CODE = 5;
+export const CURRENT_ANDROID_VERSION_CODE = 6;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 type DownloadPhase = 'idle' | 'downloading' | 'ready' | 'permission_required' | 'error';
@@ -30,8 +30,10 @@ export function UpdatePrompt() {
     if (!force && now - lastCheckAtRef.current < UPDATE_CHECK_INTERVAL_MS) return;
     lastCheckAtRef.current = now;
 
-    const res = await checkForApkUpdate({ currentVersionCode: CURRENT_ANDROID_VERSION_CODE });
-    if (res.status === 'update_available' || res.status === 'mandatory_update') {
+    const res = await checkForApkUpdate({ currentVersionCode: CURRENT_ANDROID_VERSION_CODE }).catch(
+      () => null,
+    );
+    if (res && (res.status === 'update_available' || res.status === 'mandatory_update')) {
       setResult(res);
     }
   }, []);

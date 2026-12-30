@@ -35,9 +35,19 @@ export function subscribeToApkDownloadProgress(
   listener: (progress: ApkDownloadProgress) => void,
 ): () => void {
   if (!nativeUpdater) return () => undefined;
-  const emitter = new NativeEventEmitter(NativeModules.JiyaApkUpdater);
-  const sub = emitter.addListener('JiyaApkUpdateProgress', listener);
-  return () => sub.remove();
+  try {
+    const emitter = new NativeEventEmitter(NativeModules.JiyaApkUpdater);
+    const sub = emitter.addListener('JiyaApkUpdateProgress', listener);
+    return () => {
+      try {
+        sub.remove();
+      } catch {
+        // ignore removal errors
+      }
+    };
+  } catch {
+    return () => undefined;
+  }
 }
 
 export async function downloadAndVerifyApkUpdate(
