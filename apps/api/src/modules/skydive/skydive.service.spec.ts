@@ -2,6 +2,7 @@ import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { DatabaseService } from '../database/database.service';
 import { classifySkydiveSafety, SkydiveService } from './skydive.service';
+import { PerUserSlidingWindowLimiter } from './skydive.controller';
 
 describe('Skydive safety guardrails', () => {
   const user: AuthenticatedUser = {
@@ -57,5 +58,21 @@ describe('Skydive safety guardrails', () => {
   it('does not block benign record search prompts', () => {
     expect(classifySkydiveSafety('Find the blood test report uploaded last month')).toBeNull();
     expect(classifySkydiveSafety('Show my next appointment')).toBeNull();
+  });
+
+  it('enforces per-user sliding-window rate limits with isolation and reset', () => {
+    const limiter = new PerUserSlidingWindowLimiter(2, 60_000);
+    const t0 = 1_000_000;
+    expect(limiter.consume('user-a', t0).allowed).toBe(true);
+    expect(limiter.consume('user-a', t0 + 1_000).allowed).toBe(true);
+    const blocked = limiter.consume('user-a', t0 + 2_000);
+    expect(blocked.allowed).toBe(false);
+    expect(blocked.retryAfterSeconds).toBeGreaterThan(0);
+
+    // Different user is completely unaffected
+    expect(limiter.consume('user-b', t0 + 2_000).allowed).toBe(true);
+
+    // Window expiry restores quota
+    expect(limiter.consume('user-a', t0 + 61_000).allowed).toBe(true);
   });
 });

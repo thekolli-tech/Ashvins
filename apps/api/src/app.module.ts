@@ -4,6 +4,7 @@ import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { validateEnv } from './config/env.config';
 import { HealthController } from './common/health.controller';
+import { LegalController } from './common/legal.controller';
 import { DatabaseModule } from './modules/database/database.module';
 import { AuditModule } from './modules/audit/audit.module';
 import { AuthModule } from './modules/auth/auth.module';
@@ -45,7 +46,7 @@ import { PartnersModule } from './modules/partners/partners.module';
     AdminModule,
     PartnersModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, LegalController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}
