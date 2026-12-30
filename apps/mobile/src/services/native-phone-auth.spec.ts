@@ -8,6 +8,7 @@ import {
   sendNativePhoneOtp,
   setNativeAuthLoaderForTests,
   signOutNativePhoneAuth,
+  subscribeNativeAuthState,
 } from './native-phone-auth';
 
 describe('native-phone-auth adapter', () => {
@@ -70,5 +71,29 @@ describe('native-phone-auth adapter', () => {
     await expect(getNativeIdToken()).resolves.toBe('native-fb-id-token');
     await signOutNativePhoneAuth();
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('subscribes to native auth state changes for session persistence', () => {
+    const unsubscribe = jest.fn();
+    type Listener = (user: { getIdToken: (forceRefresh?: boolean) => Promise<string> } | null) => void;
+    const listeners: Listener[] = [];
+    setNativeAuthLoaderForTests(() => ({
+      signInWithPhoneNumber: jest.fn(),
+      signOut: jest.fn(),
+      currentUser: null,
+      onAuthStateChanged: (listener) => {
+        listeners.push(listener);
+        return unsubscribe;
+      },
+    }));
+
+    const seen: boolean[] = [];
+    const stop = subscribeNativeAuthState((signedIn) => seen.push(signedIn));
+    listeners[0]?.({ getIdToken: async () => 'tok' });
+    listeners[0]?.(null);
+    stop();
+
+    expect(seen).toEqual([true, false]);
+    expect(unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

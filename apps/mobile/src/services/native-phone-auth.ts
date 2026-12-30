@@ -10,6 +10,9 @@ export interface NativeFirebaseAuthInstance {
   signInWithPhoneNumber: (phoneNumber: string) => Promise<NativeConfirmationResult>;
   signOut: () => Promise<void>;
   currentUser: { getIdToken: (forceRefresh?: boolean) => Promise<string> } | null;
+  onAuthStateChanged?: (
+    listener: (user: { getIdToken: (forceRefresh?: boolean) => Promise<string> } | null) => void,
+  ) => () => void;
 }
 
 export type NativeAuthLoader = () => NativeFirebaseAuthInstance | null;
@@ -101,4 +104,21 @@ export async function signOutNativePhoneAuth(): Promise<void> {
   if (auth?.currentUser) {
     await auth.signOut();
   }
+}
+
+export function subscribeNativeAuthState(
+  listener: (signedIn: boolean) => void,
+): () => void {
+  const auth = resolveNativeAuth();
+  if (!auth) {
+    listener(false);
+    return () => undefined;
+  }
+  if (typeof auth.onAuthStateChanged === 'function') {
+    return auth.onAuthStateChanged((user) => {
+      listener(Boolean(user));
+    });
+  }
+  listener(Boolean(auth.currentUser));
+  return () => undefined;
 }

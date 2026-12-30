@@ -180,6 +180,7 @@ export default function OnboardingScreen() {
           router.replace('/(guardian)/home');
           return;
         }
+        await mobileApiClient.updateProfile({ fullName: guardianName.trim() }).catch(() => undefined);
         await refreshSession('GUARDIAN');
         router.replace('/(guardian)/home');
       } catch (err: unknown) {

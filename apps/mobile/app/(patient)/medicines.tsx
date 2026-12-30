@@ -4,6 +4,7 @@ import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { MedicinePlanView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
+import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 import { FadeReveal, SkeletonBlock } from '../../src/components/Motion';
@@ -13,10 +14,13 @@ const TIME_PRESETS = ['08:00', '13:30', '20:00', '21:30'];
 
 export default function MedicinesScreen() {
   const t = getMessages('en');
+  const { isDevPreview } = useAuth();
   const { theme } = useTheme();
   const [plans, setPlans] = useState<MedicinePlanView[]>([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
   const [filter, setFilter] = useState<SourceFilter>('all');
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
@@ -38,32 +42,65 @@ export default function MedicinesScreen() {
     return plans.filter((p) => p.sourceType === filter);
   }, [plans, filter]);
 
-  const addLocalPreview = () => {
-    if (name.trim().length < 2) return;
-    const item: MedicinePlanView = {
-      id: `local-${Date.now()}`,
-      patientId: 'dev-preview-profile',
-      medicineName: name.trim(),
-      strength: strength.trim() || null,
-      dosageForm: null,
-      prescribedDose: null,
-      instructions: instructions.trim() || null,
-      schedule: { frequency: 'daily', times: [selectedTime], days: [1, 2, 3, 4, 5, 6, 7] },
-      prescriberName: null,
-      prescriptionId: null,
-      sourceType: 'PATIENT_ENTERED',
-      startDate: new Date().toISOString().slice(0, 10),
-      endDate: null,
-      timezone: 'Asia/Kolkata',
-      isActive: true,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
-    setPlans((prev) => [item, ...prev]);
-    setName('');
-    setStrength('');
-    setInstructions('');
-    setShowAdd(false);
+  const handleSaveMedicine = async () => {
+    if (saving) return;
+    if (name.trim().length < 2) {
+      setFormError('Please enter a medicine name (at least 2 characters).');
+      return;
+    }
+    setFormError(null);
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (isDevPreview && isPreviewOtpEnabled) {
+      const item: MedicinePlanView = {
+        id: `local-${Date.now()}`,
+        patientId: 'dev-preview-profile',
+        medicineName: name.trim(),
+        strength: strength.trim() || null,
+        dosageForm: null,
+        prescribedDose: null,
+        instructions: instructions.trim() || null,
+        schedule: { frequency: 'daily', times: [selectedTime], days: [1, 2, 3, 4, 5, 6, 7] },
+        prescriberName: null,
+        prescriptionId: null,
+        sourceType: 'PATIENT_ENTERED',
+        startDate: today,
+        endDate: null,
+        timezone: 'Asia/Kolkata',
+        isActive: true,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+      };
+      setPlans((prev) => [item, ...prev]);
+      setName('');
+      setStrength('');
+      setInstructions('');
+      setShowAdd(false);
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const created = await mobileApiClient.createMedicinePlan({
+        medicineName: name.trim(),
+        strength: strength.trim() || undefined,
+        instructions: instructions.trim() || undefined,
+        schedule: { frequency: 'daily', times: [selectedTime], days: [1, 2, 3, 4, 5, 6, 7] },
+        sourceType: 'PATIENT_ENTERED',
+        startDate: today,
+        timezone: 'Asia/Kolkata',
+      });
+      setPlans((prev) => [created, ...prev]);
+      setName('');
+      setStrength('');
+      setInstructions('');
+      setShowAdd(false);
+      setError(null);
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : 'Unable to save medicine plan.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -131,8 +168,17 @@ export default function MedicinesScreen() {
               placeholderTextColor={theme.textMuted}
               style={[styles.input, { backgroundColor: theme.inputBg, borderColor: theme.border, color: theme.text }]}
             />
-            <Pressable style={styles.saveBtn} onPress={addLocalPreview}>
-              <Text style={styles.saveBtnText}>Save reminder</Text>
+            {formError ? (
+              <Text style={{ color: '#DC2626', fontFamily: fontFamilies.sans, fontSize: 13 }}>
+                {formError}
+              </Text>
+            ) : null}
+            <Pressable
+              disabled={saving}
+              style={[styles.saveBtn, saving && { opacity: 0.7 }]}
+              onPress={() => void handleSaveMedicine()}
+            >
+              <Text style={styles.saveBtnText}>{saving ? 'Saving…' : 'Save reminder'}</Text>
             </Pressable>
           </DepthCard>
         </FadeReveal>

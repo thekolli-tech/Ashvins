@@ -20,6 +20,7 @@ import {
   isNativePhoneAuthAvailable,
   sendNativePhoneOtp,
   signOutNativePhoneAuth,
+  subscribeNativeAuthState,
 } from './native-phone-auth';
 import { clearSessionMeta, getOrCreateDeviceId, saveSessionMeta } from './secure-storage';
 
@@ -243,6 +244,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const auth = getFirebaseAuth();
     if (!auth) {
+      if (Platform.OS !== 'web' && isNativePhoneAuthAvailable()) {
+        return subscribeNativeAuthState((signedIn) => {
+          if (!signedIn) {
+            void clearSessionMeta();
+            setState(createLoggedOutState());
+            return;
+          }
+          void refreshSession();
+        });
+      }
       setState(createLoggedOutState());
       return;
     }

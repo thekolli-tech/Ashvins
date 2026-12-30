@@ -22,6 +22,7 @@ export default function AppointmentsScreen() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [cancellingId, setCancellingId] = useState<string | null>(null);
 
   useEffect(() => {
     mobileApiClient
@@ -30,6 +31,20 @@ export default function AppointmentsScreen() {
       .catch(() => setError(t.home.offlineNotice))
       .finally(() => setLoading(false));
   }, [t.home.offlineNotice]);
+
+  const handleCancel = async (id: string) => {
+    if (cancellingId) return;
+    setCancellingId(id);
+    setError(null);
+    try {
+      const updated = await mobileApiClient.cancelAppointment(id);
+      setItems((prev) => prev.map((item) => (item.id === id ? updated : item)));
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Unable to cancel appointment right now.');
+    } finally {
+      setCancellingId(null);
+    }
+  };
 
   return (
     <AppShell
@@ -100,6 +115,33 @@ export default function AppointmentsScreen() {
                     <Text style={[styles.meta, { color: theme.textMuted }]}>
                       Scheduled: {a.scheduledStart}
                     </Text>
+                    {a.status !== 'cancelled' && a.status !== 'completed' ? (
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={cancellingId === a.id}
+                        onPress={() => void handleCancel(a.id)}
+                        style={{
+                          marginTop: 8,
+                          alignSelf: 'flex-start',
+                          paddingHorizontal: 12,
+                          paddingVertical: 6,
+                          borderRadius: 10,
+                          borderWidth: 1,
+                          borderColor: '#DC2626',
+                        }}
+                      >
+                        <Text
+                          style={{
+                            fontFamily: fontFamilies.display,
+                            fontSize: 12.5,
+                            fontWeight: '600',
+                            color: '#DC2626',
+                          }}
+                        >
+                          {cancellingId === a.id ? 'Cancelling…' : 'Cancel appointment'}
+                        </Text>
+                      </Pressable>
+                    ) : null}
                   </View>
                 ) : null}
               </DepthCard>

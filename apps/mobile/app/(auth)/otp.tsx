@@ -20,12 +20,13 @@ const RESEND_COOLDOWN_SECONDS = 30;
 const DEV_PREVIEW_OTP = '123456';
 
 export default function OtpVerificationScreen() {
-  const { pendingPhone, firebaseConfigured, startDevSession, confirmPhoneOtp } = useAuth();
+  const { pendingPhone, firebaseConfigured, startDevSession, sendPhoneOtp, confirmPhoneOtp } = useAuth();
   const { theme } = useTheme();
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [focusedIndex, setFocusedIndex] = useState<number>(0);
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const refs = useRef<Array<TextInput | null>>([]);
 
@@ -131,10 +132,24 @@ export default function OtpVerificationScreen() {
     }
   };
 
-  const handleResend = () => {
-    if (cooldown > 0) return;
-    setCooldown(RESEND_COOLDOWN_SECONDS);
+  const handleResend = async () => {
+    if (cooldown > 0 || resending || !pendingPhone) return;
     setError(null);
+    if (firebaseConfigured) {
+      setResending(true);
+      try {
+        await sendPhoneOtp(pendingPhone, 'recaptcha-container');
+        setDigits(Array(OTP_LENGTH).fill(''));
+        setCooldown(RESEND_COOLDOWN_SECONDS);
+        refs.current[0]?.focus();
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to resend OTP right now.');
+      } finally {
+        setResending(false);
+      }
+      return;
+    }
+    setCooldown(RESEND_COOLDOWN_SECONDS);
   };
 
   const isComplete = digits.every((d) => d.length === 1);
@@ -225,9 +240,17 @@ export default function OtpVerificationScreen() {
         </Pressable>
 
         <View style={styles.resendWrap}>
-          <Pressable disabled={cooldown > 0} onPress={handleResend} style={styles.resendBtn}>
-            <Text style={[styles.resendText, cooldown > 0 && styles.resendDisabled]}>
-              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+          <Pressable
+            disabled={cooldown > 0 || resending}
+            onPress={() => void handleResend()}
+            style={styles.resendBtn}
+          >
+            <Text style={[styles.resendText, (cooldown > 0 || resending) && styles.resendDisabled]}>
+              {resending
+                ? 'Sending code…'
+                : cooldown > 0
+                  ? `Resend code in ${cooldown}s`
+                  : 'Resend code'}
             </Text>
           </Pressable>
         </View>
