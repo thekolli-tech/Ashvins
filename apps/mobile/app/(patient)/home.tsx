@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
@@ -18,6 +18,8 @@ import {
 export default function PatientHomeScreen() {
   const { user, devProfile, logout } = useAuth();
   const { theme } = useTheme();
+  const { width } = useWindowDimensions();
+  const isWide = width >= 720;
   const [locale, setLocale] = useState<SupportedLocale>(devProfile?.preferredLanguage ?? 'en');
   const t = getMessages(locale);
 
@@ -76,8 +78,8 @@ export default function PatientHomeScreen() {
     >
       {/* Top Bento Row: Live Care Readiness + Jiva Presence */}
       <FadeReveal delay={0}>
-        <View style={styles.bentoRow}>
-          <DepthCard style={styles.overviewCard}>
+        <View style={isWide ? styles.bentoRowWide : styles.bentoStack}>
+          <DepthCard style={isWide ? styles.overviewCardWide : styles.overviewCardMobile}>
             <View style={styles.overviewTop}>
               <View style={styles.statusLine}>
                 <PulseBeacon color="#10B981" size={7} />
@@ -92,7 +94,7 @@ export default function PatientHomeScreen() {
               <RingGauge
                 value={100}
                 max={100}
-                size={88}
+                size={84}
                 label="Ready"
                 sublabel="reminders"
                 color={brandColors.pulseOrange}
@@ -115,18 +117,18 @@ export default function PatientHomeScreen() {
           <DepthCard
             accent
             onPress={() => router.push('/(patient)/skydive')}
-            style={styles.jivaCard}
+            style={isWide ? styles.jivaCardWide : styles.jivaCardMobile}
           >
             <View style={styles.jivaTop}>
               <Text style={styles.jivaBadge}>AI COMPANION</Text>
               <Text style={styles.jivaArrow}>↗</Text>
             </View>
-            <View style={styles.jivaCenter}>
-              <JivaMascot mood="excited" size={64} float={false} />
-            </View>
-            <View>
-              <Text style={styles.jivaTitle}>Ask Jiva</Text>
-              <Text style={styles.jivaSub}>Find records &amp; prep visits</Text>
+            <View style={styles.jivaMobileBody}>
+              <JivaMascot mood="excited" size={56} float={false} />
+              <View style={styles.jivaTextCol}>
+                <Text style={styles.jivaTitle}>Ask Jiva</Text>
+                <Text style={styles.jivaSub}>Find records &amp; prep visits</Text>
+              </View>
             </View>
           </DepthCard>
         </View>
@@ -162,7 +164,7 @@ export default function PatientHomeScreen() {
             <DepthCard
               key={tile.key}
               onPress={() => router.push(tile.route)}
-              style={styles.moduleCard}
+              style={isWide ? styles.moduleCardWide : styles.moduleCardMobile}
             >
               <View style={styles.moduleTop}>
                 <View style={[styles.accentDot, { backgroundColor: tile.accent }]} />
@@ -233,15 +235,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   langText: { fontFamily: fontFamilies.display, fontSize: 12.5, fontWeight: '600' },
-  bentoRow: {
+  bentoRowWide: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    gap: 12,
+    alignItems: 'stretch',
+  },
+  bentoStack: {
+    flexDirection: 'column',
     gap: 12,
   },
-  overviewCard: {
+  overviewCardWide: {
     flex: 2,
-    minWidth: 280,
     gap: 14,
+  },
+  overviewCardMobile: {
+    width: '100%',
+    gap: 12,
   },
   overviewTop: {
     flexDirection: 'row',
@@ -282,11 +291,23 @@ const styles = StyleSheet.create({
   progressWrap: {
     marginTop: 4,
   },
-  jivaCard: {
+  jivaCardWide: {
     flex: 1,
-    minWidth: 180,
     justifyContent: 'space-between',
+    gap: 10,
+  },
+  jivaCardMobile: {
+    width: '100%',
     gap: 8,
+  },
+  jivaMobileBody: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  jivaTextCol: {
+    flex: 1,
+    gap: 2,
   },
   jivaTop: {
     flexDirection: 'row',
@@ -372,10 +393,13 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 12,
   },
-  moduleCard: {
-    width: '48%',
-    minWidth: 155,
-    flexGrow: 1,
+  moduleCardWide: {
+    flex: 1,
+    minWidth: 160,
+    gap: 5,
+  },
+  moduleCardMobile: {
+    width: '47.5%',
     gap: 5,
   },
   moduleTop: {

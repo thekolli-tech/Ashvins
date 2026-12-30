@@ -1,4 +1,4 @@
-import { createElement, useState } from 'react';
+import { createElement, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -113,6 +113,32 @@ export default function OnboardingScreen() {
   const [regNumber, setRegNumber] = useState('');
   const [adminName, setAdminName] = useState('');
   const [certFile, setCertFile] = useState<PickedDocument | null>(null);
+
+  // Pre-fill existing saved profile details when editing or switching roles.
+  useEffect(() => {
+    if (isDevPreview) return;
+    let active = true;
+    void mobileApiClient
+      .getOnboardingStatus()
+      .then((status) => {
+        if (!active || !status?.profile) return;
+        if (status.profile.fullName && status.profile.fullName !== 'New User') {
+          setFullName((prev) => prev || status.profile.fullName);
+          setGuardianName((prev) => prev || status.profile.fullName);
+        }
+        if (status.profile.dateOfBirth) {
+          setDateOfBirth((prev) => prev || status.profile.dateOfBirth!);
+        }
+        if (status.profile.preferredLanguage === 'kn') {
+          const kn = WORLD_LANGUAGES.find((l) => l.code === 'kn');
+          if (kn) setSelectedLanguage(kn);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isDevPreview]);
 
   const selectRole = (next: OnboardingRole) => {
     setRole(next);
