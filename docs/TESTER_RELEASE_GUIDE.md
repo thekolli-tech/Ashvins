@@ -1,20 +1,20 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.4` (`versionCode: 5`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.5` (`versionCode: 6`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.4 — Final Testing Release: Legal Links, Prompt 2 Fixes, Native Updater, Firebase-Enabled, Production-Signed)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.4 (`make_latest: true`, tag `v0.1.4`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.4/jiya-one-v0.1.4-build5.apk (`68,303,209` bytes)
+## Current Downloadable Build (v0.1.5 — Startup Crash Guards & AppErrorBoundary, Android 7–15 / 11+, Production-Signed)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.5 (`make_latest: true`, tag `v0.1.5`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.5/jiya-one-v0.1.5-build6.apk (`68,304,081` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.4/SHA256SUMS.txt
-- **Workflow Run:** `52683884682` (`62a041b`)
-- **SHA-256:** `49e86d23eff79162019ddd899976148272d7cd3d9667db0eee5dfc70aa9ca7b4`
-- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`/`v0.1.3` for seamless in-place upgrade).
-- **What's New in v0.1.4:** In-app **Privacy Policy** & **Terms of Service** links in Help (`https://jiya-one-api.onrender.com/api/v1/legal/privacy`, `/terms`), plus all `v0.1.3` fixes (native Firebase session persistence, OTP resend, real medicine plan persistence, appointment cancellation, guardian name save).
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.5/SHA256SUMS.txt
+- **Workflow Run:** `52727286995` (`32709d6`)
+- **SHA-256:** `c3a2ad8372c8b1a611bd19d7c97b84ed6dca2ef4a8b68935f7229d6bcdb9fae1`
+- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.4` for seamless in-place upgrade).
+- **What's New in v0.1.5:** Added root `AppErrorBoundary` (shows readable error + Retry instead of closing silently if any JS error happens on launch) and defensive `try/catch` guards around native startup calls (`@react-native-firebase/auth`, `NativeEventEmitter(JiyaApkUpdater)`, `checkForApkUpdate`, and `SecureStore`). Includes all `v0.1.4` features and legal links.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on `dep-dcq8t408v5cc738dn3og` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
