@@ -120,4 +120,54 @@ export class FirebaseAdminService {
       audience: decoded.aud,
     };
   }
+
+  /**
+   * Dispatches a lock-screen-safe push notification via Firebase Cloud Messaging
+   * using the already-configured Firebase Admin app. Never logs device tokens or PHI.
+   */
+  async sendPushNotification(params: {
+    token: string;
+    title?: string;
+    body: string;
+    data?: Record<string, string>;
+  }): Promise<{
+    accepted: boolean;
+    invalidToken: boolean;
+    messageId?: string;
+    errorCode?: string;
+  }> {
+    if (!params.token || params.token.trim().length < 20) {
+      return { accepted: false, invalidToken: true, errorCode: 'messaging/invalid-registration-token' };
+    }
+
+    const app = this.getApp();
+    try {
+      const messageId = await app.messaging().send({
+        token: params.token.trim(),
+        notification: {
+          title: params.title ?? 'Jiya One',
+          body: params.body,
+        },
+        android: {
+          priority: 'high',
+          notification: {
+            visibility: 'private',
+          },
+        },
+        data: params.data,
+      });
+      return { accepted: true, invalidToken: false, messageId };
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code)
+          : 'messaging/unknown-error';
+      const invalidToken =
+        code === 'messaging/registration-token-not-registered' ||
+        code === 'messaging/invalid-registration-token' ||
+        code === 'messaging/invalid-argument';
+      this.logger.warn(`FCM push rejected (code=${code}, invalidToken=${invalidToken})`);
+      return { accepted: false, invalidToken, errorCode: code };
+    }
+  }
 }

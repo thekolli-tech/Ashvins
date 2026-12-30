@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger, ServiceUnavailableException } from '@nestjs/common';
 import OpenAI from 'openai';
 import type {
   SkydiveCompletionRequest,
@@ -19,6 +19,7 @@ const SYSTEM_PROMPT = [
 @Injectable()
 export class OpenAiSkydiveProvider implements SkydiveLlmProvider {
   readonly name = 'openai';
+  private readonly logger = new Logger(OpenAiSkydiveProvider.name);
   private client: OpenAI | null = null;
 
   isConfigured(): boolean {
@@ -27,12 +28,20 @@ export class OpenAiSkydiveProvider implements SkydiveLlmProvider {
 
   private getClient(): OpenAI {
     if (!this.client) {
-      this.client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+      this.client = new OpenAI({
+        apiKey: process.env.OPENAI_API_KEY,
+        timeout: 15_000,
+        maxRetries: 1,
+      });
     }
     return this.client;
   }
 
   async complete(request: SkydiveCompletionRequest): Promise<SkydiveCompletionResponse> {
+    if (!this.isConfigured()) {
+      throw new ServiceUnavailableException('Jiva AI service is not configured.');
+    }
+
     const contextText = request.approvedContextSnippets
       .map(
         (s, i) =>
@@ -40,17 +49,28 @@ export class OpenAiSkydiveProvider implements SkydiveLlmProvider {
       )
       .join('\n');
 
-    const response = await this.getClient().chat.completions.create({
-      model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: SYSTEM_PROMPT },
-        {
-          role: 'user',
-          content: `Language: ${request.locale}\nAuthorized context:\n${contextText || 'None'}\n\nQuestion: ${request.prompt}`,
-        },
-      ],
-    });
+    let response;
+    try {
+      response = await this.getClient().chat.completions.create({
+        model: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
+        temperature: 0.2,
+        max_tokens: 450,
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          {
+            role: 'user',
+            content: `Language: ${request.locale}\nAuthorized context:\n${contextText || 'None'}\n\nQuestion: ${request.prompt}`,
+          },
+        ],
+      });
+    } catch (err: unknown) {
+      const code =
+        typeof err === 'object' && err !== null && 'status' in err
+          ? String((err as { status?: unknown }).status)
+          : 'upstream_error';
+      this.logger.warn(`Jiva OpenAI request failed (status=${code})`);
+      throw new ServiceUnavailableException('Jiva AI is temporarily unavailable. Please try again later.');
+    }
 
     const text =
       response.choices[0]?.message?.content?.trim() ??

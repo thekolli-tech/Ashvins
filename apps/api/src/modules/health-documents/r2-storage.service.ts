@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from '@nestjs/common';
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -126,5 +127,16 @@ export class R2StorageService {
       }
       throw err;
     }
+  }
+
+  async deleteObject(storageKey: string): Promise<{ deleted: boolean }> {
+    const client = this.getClient();
+    await client.send(
+      new DeleteObjectCommand({
+        Bucket: process.env.R2_BUCKET_NAME!,
+        Key: storageKey,
+      }),
+    );
+    return { deleted: true };
   }
 }
