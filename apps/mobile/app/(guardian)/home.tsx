@@ -170,13 +170,6 @@ export default function GuardianHomeScreen() {
       <View style={styles.footerRow}>
         <Pressable
           accessibilityRole="button"
-          onPress={() => router.push('/(patient)/home')}
-          style={[styles.footerBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <Text style={[styles.footerBtnText, { color: theme.text }]}>Switch to Patient View</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
           onPress={async () => {
             await logout();
             router.replace('/(auth)/welcome');
