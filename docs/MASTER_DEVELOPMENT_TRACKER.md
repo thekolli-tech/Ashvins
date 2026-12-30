@@ -104,5 +104,5 @@
 | Automated Suites | **VERIFIED** | Mobile `6/6` (`22/22` tests) + API `9/9` (`30/30` tests), lint, typecheck & builds green |
 | Authenticated R2 E2E (Upload/GET/Delete) | **IMPLEMENTED / NOT VERIFIED** | Bucket `jiya-one-private-documents` private & configured; no real Firebase ID token locally |
 | Authenticated Live Jiva AI + Per-User `429` | **IMPLEMENTED / NOT VERIFIED** | `OPENAI_API_KEY` configured, 15s timeout & `max_tokens: 450` live; no real Firebase ID token locally |
-| Physical Android Device QA (`adb devices`) | **NOT VERIFIED** | No device attached; in-place upgrade, SMS OTP, FCM receipt & alarm reboot untested on hardware |
-| Firebase Key `65fc90ef...` Chat-Exposure Hygiene | **ACTION RECOMMENDED** | Old key `db7d2dbd...` deleted; rotate `65fc90ef...` directly between local disk and Render UI prior to broad launch |
+| Physical Android Device QA (`adb devices`) | **NOT VERIFIED** | No device attached; no `emulator`/`system-images` installed (`C:` has `20.1 GB` free). Complete external QA package ready: [TESTER_RELEASE_GUIDE.md](./TESTER_RELEASE_GUIDE.md), [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md), [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) |
+| Firebase Key `65fc90ef...` Chat-Exposure Hygiene | **ACTION RECOMMENDED** | Old key `db7d2dbd...` deleted; follow zero-downtime [FIREBASE_KEY_ROTATION_RUNBOOK.md](./FIREBASE_KEY_ROTATION_RUNBOOK.md) directly between GCP IAM and Render UI prior to broad launch |
