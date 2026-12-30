@@ -1,20 +1,20 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.8` (`versionCode: 9`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.9` (`versionCode: 10`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.8 — Jiva Auth + Guest Guidance & Safe-Area Fix, Live In-App Auto-Update, Production-Signed)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.8 (`make_latest: true`, tag `v0.1.8`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.8/jiya-one-v0.1.8-build9.apk (`68,305,053` bytes)
+## Current Downloadable Build (v0.1.9 — Instant Session Persistence, 45s Cold-Start Timeout, Jiva + Safe-Area Fixes, Production-Signed)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.9 (`make_latest: true`, tag `v0.1.9`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.9/jiya-one-v0.1.9-build10.apk (`68,305,557` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.8/SHA256SUMS.txt
-- **Workflow Run:** `52738970156` (`1658b9c`)
-- **SHA-256:** `da76a86dc98b0ee6290d3978482ff8407f62e37e0c6ede8e568e396d4a3d7ffb`
-- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.7` for seamless in-app auto-update).
-- **What's Fixed in v0.1.8:** Fixed `JivaChatWidget` to attach the real Firebase ID token (`Authorization: Bearer <token>`) when signed in, answer guest/welcome-screen questions (Health Vault consent, reminders, doctor visit prep, urgent `108 / 112` symptoms) locally without showing raw `"Unauthorized"`, and removed old Vercel error copy on Android. Includes all `v0.1.7` safe-area / status-bar fixes (`SafeAreaProvider`, `SafeAreaView`, non-translucent `StatusBar`).
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.9/SHA256SUMS.txt
+- **Workflow Run:** `52742674481` (`9d0a9a1`)
+- **SHA-256:** `1e049af68400c40213013123f38a68b296c2366dc8915c626559d0455e84a553`
+- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.8` for seamless in-app auto-update).
+- **What's Fixed in v0.1.9:** Restores cached session (`fullName`, `phone`, `role`, `onboardingCompleted`) instantly from `SecureStore` on restart, never logs out on transient network errors or Render cold-start timeouts (only explicit `HTTP 401` or tapping **Sign out** clears session), and raises `DEFAULT_TIMEOUT_MS` from `15s` to `45s`. Includes all `v0.1.8` Jiva auth/guest fixes and `v0.1.7` safe-area / status-bar fixes.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on `dep-dcq8t408v5cc738dn3og` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
