@@ -1,20 +1,20 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.6` (`versionCode: 7`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.7` (`versionCode: 8`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.6 — Fixed Startup `ExpoLinking` Crash, Android 7–15 / 11+, Production-Signed)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.6 (`make_latest: true`, tag `v0.1.6`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.6/jiya-one-v0.1.6-build7.apk (`68,304,081` bytes)
+## Current Downloadable Build (v0.1.7 — Safe-Area / Status Bar Fix & Live In-App Auto-Update, Production-Signed)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.7 (`make_latest: true`, tag `v0.1.7`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.7/jiya-one-v0.1.7-build8.apk (`68,304,157` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.6/SHA256SUMS.txt
-- **Workflow Run:** `52731547022` (`e38a994`)
-- **SHA-256:** `8e8ba52e9cbb5564a81bad68e36621f5036439799ab89c6d7488949c3e451ba0`
-- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.5` for seamless in-place upgrade).
-- **What's Fixed in v0.1.6:** Fixed the `Error: Cannot find native module 'ExpoLinking'` startup crash by adding `expo-linking@~7.0.5`, `expo-constants@~17.0.8`, and `expo-file-system@~18.0.12` directly to `apps/mobile/package.json` for pnpm autolinking. Verified inside `classes3.dex`: `ExpoLinking`, `expo.modules.linking`, `expo.modules.constants`/`ConstantsModule`, `expo.modules.filesystem`/`FileSystemModule`, `ExpoSecureStore`, and `ExpoDocumentPicker`.
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.7/SHA256SUMS.txt
+- **Workflow Run:** `52737144641` (`64c26eb`)
+- **SHA-256:** `4ac59e3ca59503d627163862de31b9630be88b549e97f3a51e46e57b6f11d3eb`
+- **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.6` for seamless in-app auto-update).
+- **What's Fixed in v0.1.7:** Wrapped the entire app root in `SafeAreaProvider` + `SafeAreaView` (`edges={['top','right','bottom','left']}`) and set `StatusBar` to `translucent={false}` with matching background color so every screen adapts automatically to any phone's status bar, notch, punch-hole camera, and navigation bar. Existing `v0.1.6` installs automatically prompt for in-app update via `version-manifest.json`.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on `dep-dcq8t408v5cc738dn3og` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
