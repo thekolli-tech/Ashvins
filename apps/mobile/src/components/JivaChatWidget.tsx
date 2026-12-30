@@ -10,9 +10,49 @@ import {
   View,
 } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
+import { getFirebaseAuth } from '../services/firebase';
+import { getNativeIdToken } from '../services/native-phone-auth';
 import { useTheme } from '../services/theme-context';
 import { JivaMascot, type JivaMood } from './JivaMascot';
 import { PulseBeacon } from './Motion';
+
+function answerGuestQuestion(text: string): { answer: string; mood: JivaMood; safety?: boolean } {
+  const lower = text.toLowerCase();
+  if (/(chest pain|can'?t breathe|difficulty breathing|shortness of breath|stroke|unconscious|severe bleeding|emergency)/i.test(lower)) {
+    return {
+      answer:
+        'These symptoms may require urgent medical attention. Please call 108 or 112 in India immediately or go to the nearest hospital. Jiya One is not an emergency service.',
+      mood: 'worried',
+      safety: true,
+    };
+  }
+  if (lower.includes('consent') || lower.includes('vault') || lower.includes('privacy')) {
+    return {
+      answer:
+        'Health Vault keeps your medical documents private in encrypted cloud storage with zero public links. Guardians and partners can only view what you explicitly allow, and you can revoke access anytime inside Family Sharing & Consent.',
+      mood: 'reassuring',
+    };
+  }
+  if (lower.includes('reminder') || lower.includes('medicine') || lower.includes('upcoming')) {
+    return {
+      answer:
+        'Sign in using Login / Sign up to view your personal reminders and medicine schedule. All lock-screen notifications stay private and only show generic "Jiya One" text.',
+      mood: 'happy',
+    };
+  }
+  if (lower.includes('doctor') || lower.includes('visit') || lower.includes('appointment') || lower.includes('prepare')) {
+    return {
+      answer:
+        'Here are helpful questions to bring to your doctor:\n• What is the purpose of each prescribed medicine?\n• Are there any side effects I should watch for?\n• When should I schedule my next follow-up?\n\nSign in to attach notes to your appointments.',
+      mood: 'cheerful',
+    };
+  }
+  return {
+    answer:
+      'Please tap Login / Sign up to ask questions about your personal care records. I can explain Jiya One features right now, and I never diagnose or prescribe.',
+    mood: 'calm',
+  };
+}
 
 interface ChatMessage {
   id: string;
@@ -77,26 +117,76 @@ export function JivaChatWidget() {
     setMood('thinking');
 
     try {
+      let token: string | null = null;
+      try {
+        const webUser = getFirebaseAuth()?.currentUser;
+        token = webUser ? await webUser.getIdToken() : Platform.OS !== 'web' ? await getNativeIdToken(false) : null;
+      } catch {
+        token = null;
+      }
+
+      // On native Android when signed out, answer general product/safety questions locally
+      // instead of sending an unauthenticated request that returns raw "Unauthorized".
+      if (Platform.OS !== 'web' && !token) {
+        const reply = answerGuestQuestion(text);
+        setMood(reply.mood);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            content: reply.answer,
+            safety: reply.safety,
+          },
+        ]);
+        return;
+      }
+
       const endpoint =
         Platform.OS === 'web'
           ? '/api/jiva'
-          : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000/api/v1'}/skydive/query`;
+          : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1'}/skydive/query`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
+
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          prompt: text,
-          history: nextMessages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
-        }),
+        headers,
+        body: JSON.stringify(
+          Platform.OS === 'web'
+            ? {
+                message: text,
+                prompt: text,
+                history: nextMessages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
+              }
+            : { prompt: text, locale: 'en' },
+        ),
       });
 
       const data = (await res.json().catch(() => ({}))) as {
         answer?: string;
+        message?: string;
         error?: string;
         mood?: JivaMood;
         safetyRefusal?: boolean;
       };
+
+      if (res.status === 401) {
+        const reply = answerGuestQuestion(text);
+        setMood(reply.mood);
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: `a-${Date.now()}`,
+            role: 'assistant',
+            content: reply.answer,
+            safety: reply.safety,
+          },
+        ]);
+        return;
+      }
 
       if (!res.ok || !data.answer) {
         setMood('worried');
@@ -106,8 +196,9 @@ export function JivaChatWidget() {
             id: `a-${Date.now()}`,
             role: 'assistant',
             content:
+              data.message ??
               data.error ??
-              `I couldn't reach the AI service right now (HTTP ${res.status}). Please verify OPENAI_API_KEY in Vercel Environment Variables and redeploy.`,
+              `I couldn't reach Jiva right now (HTTP ${res.status}). Please try again in a moment.`,
           },
         ]);
         return;
@@ -130,8 +221,7 @@ export function JivaChatWidget() {
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          content:
-            "I'm offline or couldn't reach /api/jiva right now. Once deployed on Vercel with OPENAI_API_KEY configured, I'll respond live!",
+          content: "I'm having trouble connecting right now. Please check your internet and try again.",
         },
       ]);
     } finally {
