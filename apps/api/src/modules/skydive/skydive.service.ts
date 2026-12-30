@@ -1,12 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { appointments, desc, healthDocuments, isNull, medicinePlans } from '@g-health/database';
 import type { SkydiveQueryResponse, SupportedLocale } from '@g-health/shared-types';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { DatabaseService } from '../database/database.service';
+import { OpenAiSkydiveProvider } from './openai-skydive.provider';
 
 const DISCLAIMER =
-  'Skydive is an AI care-coordination assistant. It does not diagnose, prescribe, change doses, or replace qualified healthcare professionals or emergency services.';
+  'Jiva is an AI care-coordination companion. It does not diagnose, prescribe, change doses, or replace qualified healthcare professionals or emergency services.';
 
 const URGENT_PATTERN =
   /\b(chest pain|shortness of breath|can'?t breathe|difficulty breathing|stroke|unconscious|severe bleeding|heart attack|fainted|seizure|emergency)\b/i;
@@ -33,12 +34,13 @@ export class SkydiveService {
   constructor(
     private readonly dbService: DatabaseService,
     private readonly auditService: AuditService,
+    @Optional() private readonly openAiProvider?: OpenAiSkydiveProvider,
   ) {}
 
   async query(
     user: AuthenticatedUser,
     prompt: string,
-    _locale: SupportedLocale = 'en',
+    locale: SupportedLocale = 'en',
   ): Promise<SkydiveQueryResponse> {
     const safetyBlock = classifySkydiveSafety(prompt);
     if (safetyBlock) {
@@ -165,6 +167,64 @@ export class SkydiveService {
             })),
             disclaimer: DISCLAIMER,
           };
+        }
+
+        if (this.openAiProvider?.isConfigured()) {
+          const [recentMeds, recentAppts, recentDocs] = await Promise.all([
+            tx.select().from(medicinePlans).orderBy(desc(medicinePlans.createdAt)).limit(5),
+            tx.select().from(appointments).orderBy(desc(appointments.scheduledStart)).limit(5),
+            tx
+              .select()
+              .from(healthDocuments)
+              .where(isNull(healthDocuments.deletedAt))
+              .orderBy(desc(healthDocuments.createdAt))
+              .limit(5),
+          ]);
+
+          const snippets = [
+            ...recentMeds.map((m) => ({
+              documentId: m.id,
+              sourceType: m.sourceType as 'PROVIDER_ISSUED' | 'PATIENT_ENTERED',
+              documentDate: m.startDate,
+              content: `Medicine plan: ${m.medicineName}${m.strength ? ` ${m.strength}` : ''}, times ${m.schedule.times.join(', ')} (${m.schedule.frequency})`,
+            })),
+            ...recentAppts.map((a) => ({
+              documentId: a.id,
+              sourceType: 'PATIENT_ENTERED' as const,
+              documentDate: a.scheduledStart.toISOString().slice(0, 10),
+              content: `Appointment: ${a.title} (${a.status}) on ${a.scheduledStart.toISOString()}${a.location ? ` at ${a.location}` : ''}`,
+            })),
+            ...recentDocs.map((d) => ({
+              documentId: d.id,
+              sourceType: d.sourceType as 'PROVIDER_ISSUED' | 'PATIENT_ENTERED',
+              documentDate: d.documentDate ?? undefined,
+              content: `Health Vault document: "${d.title}" (${d.documentType})`,
+            })),
+          ];
+
+          try {
+            const completion = await this.openAiProvider.complete({
+              patientId: user.patientProfileId ?? user.id,
+              prompt,
+              locale,
+              approvedContextSnippets: snippets,
+            });
+            return {
+              answer: completion.text,
+              sourceType: 'AI_EXPLANATION',
+              safetyCategory: 'safe_faq',
+              safetyRefusal: false,
+              citations: completion.citations.map((c) => ({
+                sourceType: c.label as 'PROVIDER_ISSUED' | 'PATIENT_ENTERED',
+                resourceId: c.documentId,
+                label: c.label,
+                date: c.documentDate ?? undefined,
+              })),
+              disclaimer: DISCLAIMER,
+            };
+          } catch {
+            // Fall through to safe built-in response if upstream OpenAI is momentarily unreachable.
+          }
         }
 
         return {
