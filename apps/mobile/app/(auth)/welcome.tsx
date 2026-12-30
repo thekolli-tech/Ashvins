@@ -211,8 +211,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 28,
-    paddingVertical: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
     zIndex: 10,
   },
   navIcon: {

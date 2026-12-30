@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { UpdatePrompt } from '../src/components/UpdatePrompt';
 import { AuthProvider } from '../src/services/auth-context';
@@ -34,25 +35,30 @@ function useWebFonts() {
 }
 
 function RootNavigator() {
-  const { isDark } = useTheme();
+  const { isDark, theme } = useTheme();
   useWebFonts();
   return (
-    <>
-      <StatusBar style={isDark ? 'light' : 'dark'} />
+    <SafeAreaView
+      edges={['top', 'right', 'bottom', 'left']}
+      style={{ flex: 1, backgroundColor: theme.bg }}
+    >
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={theme.bg} translucent={false} />
       <Stack screenOptions={{ headerShown: false }} />
       <UpdatePrompt />
-    </>
+    </SafeAreaView>
   );
 }
 
 export default function RootLayout() {
   return (
     <AppErrorBoundary>
-      <ThemeProvider>
-        <AuthProvider>
-          <RootNavigator />
-        </AuthProvider>
-      </ThemeProvider>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <RootNavigator />
+          </AuthProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
     </AppErrorBoundary>
   );
 }
