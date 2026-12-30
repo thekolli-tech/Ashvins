@@ -88,3 +88,21 @@
 | 17. Deployment & Monitoring | 2 | 90.0% | 52.5% |
 | 18. Legal, Commercial & Analytics | 3 | 13.3% | 6.7% |
 | **PRODUCT TOTAL (EXACT MEAN)** | **58** | **85.9%** | **64.7%** |
+
+---
+
+## Final Launch Certification (Prompt 5/5 — `2026-12-30T04:49:42Z`)
+
+**Overall Verdict:** **`CONDITIONALLY READY`** *(Live backend + signed `v0.1.3` APK verified; authenticated E2E & physical Android device QA required before broad public launch.)*
+
+| Area | Status | Evidence |
+| --- | :---: | --- |
+| Render Production API (`dep-dcq8km8473hc73a8ikhg`) | **VERIFIED** | `GET /health` `200` (`x-request-id: true`); `GET /health/ready` `200` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`) |
+| Auth, RBAC & Route Protection | **VERIFIED** | 10/10 protected routes return `401` unauthenticated; short & 20+ char invalid Bearer return `401` (not `503`); `verifyIdToken(idToken, true)` intact |
+| Secret Hygiene (Tracked Git Files) | **VERIFIED** | 0 real private keys, 0 `sk-` keys, 0 `google-services.json`, 0 prod keystores, 0 `.env` files tracked |
+| Android Release `v0.1.3` (`versionCode 4`) | **VERIFIED** | Run `52680761141` (`d659fd9`); public manifest & APK `HTTP 200` (`68,302,761` B); SHA-256 `b3c92b82b4a390b11ed07580645e2a839033a1b98d405417c58a4a43f8625f15`; V2 cert matches `v0.1.2` |
+| Automated Suites | **VERIFIED** | Mobile `6/6` (`22/22` tests) + API `9/9` (`30/30` tests), lint, typecheck & builds green |
+| Authenticated R2 E2E (Upload/GET/Delete) | **IMPLEMENTED / NOT VERIFIED** | Bucket `jiya-one-private-documents` private & configured; no real Firebase ID token locally |
+| Authenticated Live Jiva AI + Per-User `429` | **IMPLEMENTED / NOT VERIFIED** | `OPENAI_API_KEY` configured, 15s timeout & `max_tokens: 450` live; no real Firebase ID token locally |
+| Physical Android Device QA (`adb devices`) | **NOT VERIFIED** | No device attached; in-place upgrade, SMS OTP, FCM receipt & alarm reboot untested on hardware |
+| Firebase Key `65fc90ef...` Chat-Exposure Hygiene | **ACTION RECOMMENDED** | Old key `db7d2dbd...` deleted; rotate `65fc90ef...` directly between local disk and Render UI prior to broad launch |
