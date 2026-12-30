@@ -38,7 +38,7 @@ export interface ApiClientConfig {
   timeoutMs?: number;
 }
 
-const DEFAULT_TIMEOUT_MS = 15_000;
+const DEFAULT_TIMEOUT_MS = 45_000;
 
 export class GHealthApiClient {
   private readonly baseUrl: string;

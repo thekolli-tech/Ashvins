@@ -8,6 +8,8 @@ export interface StoredSessionMeta {
   userId: string;
   role: string;
   onboardingCompleted: boolean;
+  fullName?: string;
+  phone?: string;
 }
 
 const webMemoryStore = new Map<string, string>();

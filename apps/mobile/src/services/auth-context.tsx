@@ -22,7 +22,7 @@ import {
   signOutNativePhoneAuth,
   subscribeNativeAuthState,
 } from './native-phone-auth';
-import { clearSessionMeta, getOrCreateDeviceId, saveSessionMeta } from './secure-storage';
+import { clearSessionMeta, getOrCreateDeviceId, getSessionMeta, saveSessionMeta } from './secure-storage';
 
 export interface DevProfileData {
   fullName: string;
@@ -169,6 +169,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const restoreCachedSession = useCallback(async (): Promise<AuthUserSummary | null> => {
+    const cached = await getSessionMeta().catch(() => null);
+    if (!cached?.userId) return null;
+    const restoredUser: AuthUserSummary = {
+      id: cached.userId,
+      fullName: cached.fullName ?? '',
+      phone: cached.phone ?? '',
+      email: null,
+      status: 'active',
+      roles: [cached.role === 'GUARDIAN' ? 'GUARDIAN' : 'PATIENT'],
+      onboardingCompleted: cached.onboardingCompleted,
+      patientProfileId: null,
+    };
+    setState({
+      initialized: true,
+      isAuthenticated: true,
+      user: restoredUser,
+      error: null,
+    });
+    return restoredUser;
+  }, []);
+
   const refreshSession = useCallback(
     async (requestedRole?: 'PATIENT' | 'GUARDIAN'): Promise<AuthUserSummary | null> => {
       try {
@@ -177,6 +199,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           userId: res.user.id,
           role: res.user.roles[0] ?? 'PATIENT',
           onboardingCompleted: res.user.onboardingCompleted,
+          fullName: res.user.fullName,
+          phone: res.user.phone,
         });
         setState({
           initialized: true,
@@ -186,16 +210,25 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         });
         return res.user;
       } catch (err: unknown) {
+        const message = err instanceof Error ? err.message : 'Unable to establish session.';
+        // Never force logout on transient network errors or Render cold-start timeouts.
+        // Explicit HTTP 401 is handled by the unauthorizedHandler callback.
+        if (!/API 401\b/.test(message)) {
+          const restored = await restoreCachedSession();
+          if (restored) {
+            return restored;
+          }
+        }
         setState({
           initialized: true,
           isAuthenticated: false,
           user: null,
-          error: err instanceof Error ? err.message : 'Unable to establish session.',
+          error: message,
         });
         return null;
       }
     },
-    [],
+    [restoreCachedSession],
   );
 
   const sendPhoneOtp = useCallback(
@@ -262,7 +295,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               setState(createLoggedOutState());
               return;
             }
-            void refreshSession();
+            // Show cached session instantly on restart while backend syncs in background.
+            void restoreCachedSession().finally(() => {
+              void refreshSession();
+            });
           });
         }
       } catch {
@@ -282,7 +318,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [refreshSession]);
+  }, [refreshSession, restoreCachedSession]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
