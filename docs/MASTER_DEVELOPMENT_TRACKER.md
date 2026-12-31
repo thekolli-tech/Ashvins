@@ -91,9 +91,9 @@
 
 ---
 
-## Final Launch Certification (Prompt 5/5 — `2026-12-30T04:49:42Z`)
+## Final Launch Certification (Updated `2026-12-31` — see [FINAL_PROJECT_COMPLETION_AUDIT.md](./FINAL_PROJECT_COMPLETION_AUDIT.md))
 
-**Overall Verdict:** **`CONDITIONALLY READY`** *(Live backend + signed `v0.1.3` APK verified; authenticated E2E & physical Android device QA required before broad public launch.)*
+**Overall Verdict:** **`CONDITIONALLY READY`** *(Pilot-testable on Android **`v0.1.11` (`build 12`)** with live Render **`dep-dcqfil8ae00c73fqsu7g`** (`d71816c`); not yet certified for broad public launch.)*
 
 | Area | Status | Evidence |
 | --- | :---: | --- |
