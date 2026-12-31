@@ -38,12 +38,19 @@ async function bootstrap() {
 
   const apiPrefix = process.env.API_PREFIX ?? 'api/v1';
   const port = Number(process.env.PORT ?? 3000);
-  const corsOrigins = (
+  const configuredOrigins = (
     process.env.CORS_ORIGINS ?? 'http://localhost:5173,http://localhost:5174,http://localhost:8081'
   )
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
+  const corsOrigins = Array.from(
+    new Set([
+      ...configuredOrigins,
+      'https://jiya-one-admin.vercel.app',
+      'https://jiya-one-pharmacy.vercel.app',
+    ]),
+  );
 
   app.setGlobalPrefix(apiPrefix);
   app.enableCors({
