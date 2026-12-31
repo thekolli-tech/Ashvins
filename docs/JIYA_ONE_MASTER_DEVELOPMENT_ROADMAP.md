@@ -5,7 +5,7 @@
 **Workspace:** `C:\Users\ADMIN\Downloads\G-health\`  
 **Reference Audit:** [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_COMPLETION_AUDIT.md)  
 **Current Published APK:** **`v0.1.14` (`versionCode: 15`)** *(includes `android:allowBackup="false"`, run `52946543240`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`)*  
-**Current Completion:** **`83%` weighted software development completion** *(baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code/tests `RD-07`/`RD-08` `+2.5%`; remaining: **`17%`**)*
+**Current Completion:** **`86%` weighted software development completion** *(baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code/tests `+2.5%` + M4 `RD-09` `+3.0%`; remaining: **`14%`**)*
 
 ---
 
@@ -150,7 +150,7 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M2 | `RD-06` | Approve Firebase Blaze & verify live SMS OTP | P0 | **BLOCKED (billing)** | Owner billing approval required; Spark `$0/month` blocks real SMS (`auth/billing-not-enabled`) |
 | M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | **CODE COMPLETE (awaits Redis env)** | `RedisRestAtomicCounterStore` wired in `SkydiveModule`/`SkydiveController` (`503` fail-closed + emergency bypass tested); awaits `UPSTASH_REDIS_REST_URL`/`TOKEN` |
 | M3 | `RD-08` | Scheduled escalation runner & observability metrics | P1 | **CODE COMPLETE (awaits cron/Sentry)** | `EscalationSchedulerService` + `GET /api/v1/health/metrics` tested (`0` PHI); awaits external cron trigger + Sentry DSN |
-| M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | Not started | End-to-end tests + live multi-user QA |
+| M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | **CODE COMPLETE (live QA pending)** | Create/reschedule in `appointments.tsx`, unified history timeline + consent share sheet in `vault.tsx`, dependant switcher in `guardian/home.tsx`; Mobile **10/10** suites (**34** tests) PASS |
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
 | M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | Not started | Zero static placeholder KPIs |
 | M7 | `RD-12` | Provider R2 onboarding & Doctor/Clinic/Lab MVP | P2 | Not started | End-to-end provider verification + visits |

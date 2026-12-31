@@ -39,16 +39,24 @@ export default function GuardianHomeScreen() {
   const { theme } = useTheme();
   const [locale, setLocale] = useState<SupportedLocale>('en');
   const [relationships, setRelationships] = useState<GuardianInvitationView[]>([]);
+  const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const t = getMessages(locale);
 
   useEffect(() => {
     mobileApiClient
       .listGuardianRelationships()
-      .then(setRelationships)
+      .then((list) => {
+        setRelationships(list);
+        const firstActive = list.find((r) => r.status === 'active');
+        if (firstActive) {
+          setSelectedPatientId(firstActive.patientId);
+        }
+      })
       .catch(() => setRelationships([]));
   }, []);
 
-  const activeCount = relationships.filter((r) => r.status === 'active').length;
+  const activeRelationships = relationships.filter((r) => r.status === 'active');
+  const activeCount = activeRelationships.length;
 
   const tiles = [
     { key: 'invitations', label: t.guardian.invitations, sub: 'Pending family invites', route: '/(guardian)/invitations' as const, badge: '01', accent: true },
@@ -101,6 +109,41 @@ export default function GuardianHomeScreen() {
         </View>
       </FadeReveal>
 
+      {/* Multi-Dependant Switcher */}
+      {activeRelationships.length > 0 ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {activeRelationships.map((rel) => {
+            const active = selectedPatientId === rel.patientId;
+            return (
+              <Pressable
+                key={rel.id}
+                accessibilityRole="button"
+                onPress={() => setSelectedPatientId(rel.patientId)}
+                style={{
+                  paddingHorizontal: 13,
+                  paddingVertical: 7,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  backgroundColor: active ? brandColors.pulseOrange : theme.surface,
+                  borderColor: active ? brandColors.pulseOrange : theme.border,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: fontFamilies.display,
+                    fontSize: 12.5,
+                    fontWeight: '600',
+                    color: active ? '#FFFFFF' : theme.textSecondary,
+                  }}
+                >
+                  {rel.relationship}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ) : null}
+
       {/* Primary Action Grid */}
       <FadeReveal delay={70}>
         <View style={styles.grid}>
@@ -108,7 +151,13 @@ export default function GuardianHomeScreen() {
             <DepthCard
               key={tile.key}
               accent={tile.accent}
-              onPress={() => router.push(tile.route)}
+              onPress={() =>
+                router.push(
+                  selectedPatientId && (tile.key === 'carePlan' || tile.key === 'checkins')
+                    ? { pathname: tile.route, params: { patientId: selectedPatientId } }
+                    : tile.route,
+                )
+              }
               style={styles.tile}
             >
               <View

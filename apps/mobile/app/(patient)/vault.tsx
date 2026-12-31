@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Linking,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -11,7 +12,11 @@ import {
 } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
-import type { DocumentType, HealthDocumentView } from '@g-health/shared-types';
+import type {
+  DocumentType,
+  GuardianInvitationView,
+  HealthDocumentView,
+} from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
 import {
@@ -19,6 +24,10 @@ import {
   MAX_DOCUMENT_SIZE_BYTES,
   pickAllowedDocument,
 } from '../../src/services/document-picker';
+import {
+  buildUnifiedHistoryTimeline,
+  type UnifiedHistoryItem,
+} from '../../src/services/medical-history';
 import { sha256Hex } from '../../src/services/sha256';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, StatusPill } from '../../src/components/AppShell';
@@ -50,17 +59,65 @@ export default function HealthVaultScreen() {
   } | null>(null);
   const [category, setCategory] = useState<'all' | DocumentType>('all');
   const [query, setQuery] = useState('');
+  const [viewMode, setViewMode] = useState<'vault' | 'timeline'>('vault');
+  const [timeline, setTimeline] = useState<UnifiedHistoryItem[]>([]);
+  const [shareDoc, setShareDoc] = useState<HealthDocumentView | null>(null);
+  const [guardians, setGuardians] = useState<GuardianInvitationView[]>([]);
+  const [sharingBusy, setSharingBusy] = useState(false);
 
   useEffect(() => {
-    mobileApiClient
-      .listHealthDocuments()
-      .then((list) => {
+    Promise.all([
+      mobileApiClient.listHealthDocuments(),
+      mobileApiClient.listMedicinePlans().catch(() => []),
+      mobileApiClient.listAppointments().catch(() => []),
+    ])
+      .then(([list, meds, apts]) => {
         setDocs(list);
+        setTimeline(buildUnifiedHistoryTimeline({ medicines: meds, appointments: apts, documents: list }));
         setError(null);
       })
       .catch(() => setError(t.home.offlineNotice))
       .finally(() => setLoading(false));
   }, [t.home.offlineNotice]);
+
+  const openShareSheet = async (doc: HealthDocumentView) => {
+    setShareDoc(doc);
+    try {
+      const list = await mobileApiClient.listGuardianRelationships();
+      setGuardians(list.filter((g) => g.status === 'active' && Boolean(g.guardianUserId)));
+    } catch {
+      setGuardians([]);
+    }
+  };
+
+  const grantDocumentConsent = async (guardian: GuardianInvitationView) => {
+    if (!shareDoc || !guardian.guardianUserId || sharingBusy) return;
+    setSharingBusy(true);
+    try {
+      await mobileApiClient.createConsentGrant({
+        granteeUserId: guardian.guardianUserId,
+        resourceType: 'health_document',
+        resourceId: shareDoc.id,
+        permission: 'VIEW_DOCUMENTS',
+        purpose: `Shared "${shareDoc.title}" from Health Vault`,
+      });
+      setShareDoc(null);
+      setUploadNotice({
+        tone: 'success',
+        label: 'Consent granted',
+        message: `"${shareDoc.title}" is now shared with ${guardian.relationship}. You can revoke access anytime.`,
+      });
+    } catch (err: unknown) {
+      setUploadNotice({
+        tone: 'danger',
+        label: 'Share failed',
+        message: err instanceof Error ? err.message : 'Unable to grant consent right now.',
+      });
+      setShareDoc(null);
+    } finally {
+      setSharingBusy(false);
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -259,6 +316,66 @@ export default function HealthVaultScreen() {
       />
 
       <View style={styles.catRow}>
+        {(['vault', 'timeline'] as const).map((m) => {
+          const active = viewMode === m;
+          return (
+            <Pressable
+              key={m}
+              onPress={() => setViewMode(m)}
+              style={[
+                styles.catChip,
+                {
+                  backgroundColor: active ? theme.text : theme.surface,
+                  borderColor: active ? theme.text : theme.border,
+                },
+              ]}
+            >
+              <Text style={[styles.catText, { color: active ? theme.bg : theme.textSecondary }]}>
+                {m === 'vault' ? 'Documents' : 'History timeline'}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {viewMode === 'timeline' ? (
+        timeline.length === 0 ? (
+          <View style={[styles.emptyState, { borderColor: theme.border }]}>
+            <Text style={[styles.emptyTitle, { color: theme.text }]}>No history yet</Text>
+            <Text style={[styles.emptySub, { color: theme.textMuted }]}>
+              Your medicines, visits, and Health Vault documents will appear here chronologically.
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.library, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+            {timeline.map((item, idx) => (
+              <View
+                key={item.id}
+                style={[styles.docRow, idx > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}
+              >
+                <View style={styles.docMain}>
+                  <View style={[styles.typeBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
+                    <Text style={[styles.typeText, { color: brandColors.pulseOrange }]}>
+                      {item.kind === 'medicine' ? 'MED' : item.kind === 'appointment' ? 'VIS' : 'DOC'}
+                    </Text>
+                  </View>
+                  <View style={styles.docCopy}>
+                    <Text numberOfLines={1} style={[styles.docTitle, { color: theme.text }]}>
+                      {item.title}
+                    </Text>
+                    <Text style={[styles.docMeta, { color: theme.textMuted }]}>
+                      {item.subtitle} · {item.timestamp.slice(0, 10)}
+                    </Text>
+                  </View>
+                  <StatusPill label={item.status} tone="neutral" />
+                </View>
+              </View>
+            ))}
+          </View>
+        )
+      ) : (
+      <>
+      <View style={styles.catRow}>
         {CATEGORIES.map((cat) => {
           const active = category === cat.id;
           return (
@@ -357,16 +474,26 @@ export default function HealthVaultScreen() {
 
                 <View style={styles.docActions}>
                   {isUploaded ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      disabled={Boolean(busyDocId)}
-                      onPress={() => void handleDownload(d)}
-                      style={[styles.actionBtn, { borderColor: theme.border, backgroundColor: theme.surfaceAlt }]}
-                    >
-                      <Text style={[styles.actionText, { color: theme.text }]}>
-                        {isBusy ? 'Opening…' : 'Open'}
-                      </Text>
-                    </Pressable>
+                    <>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={Boolean(busyDocId)}
+                        onPress={() => void handleDownload(d)}
+                        style={[styles.actionBtn, { borderColor: theme.border, backgroundColor: theme.surfaceAlt }]}
+                      >
+                        <Text style={[styles.actionText, { color: theme.text }]}>
+                          {isBusy ? 'Opening…' : 'Open'}
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        accessibilityRole="button"
+                        disabled={Boolean(busyDocId)}
+                        onPress={() => void openShareSheet(d)}
+                        style={[styles.actionBtn, { borderColor: brandColors.pulseOrange, backgroundColor: theme.surfaceAlt }]}
+                      >
+                        <Text style={[styles.actionText, { color: brandColors.pulseOrange }]}>Share</Text>
+                      </Pressable>
+                    </>
                   ) : null}
                   <Pressable
                     accessibilityRole="button"
@@ -382,6 +509,46 @@ export default function HealthVaultScreen() {
           })}
         </View>
       ) : null}
+      </>
+      )}
+
+      <Modal visible={Boolean(shareDoc)} transparent animationType="fade" onRequestClose={() => setShareDoc(null)}>
+        <Pressable
+          style={{ flex: 1, backgroundColor: 'rgba(15,17,21,0.5)', justifyContent: 'center', padding: 20 }}
+          onPress={() => setShareDoc(null)}
+        >
+          <Pressable
+            style={{ backgroundColor: theme.surface, borderRadius: 20, padding: 18, gap: 12, borderWidth: 1, borderColor: theme.border }}
+            onPress={() => undefined}
+          >
+            <Text style={[styles.docTitle, { color: theme.text }]}>Share document via consent</Text>
+            <Text style={[styles.body, { color: theme.textSecondary }]}>
+              Choose an active family guardian to grant read-only access to “{shareDoc?.title}”.
+            </Text>
+            {guardians.length === 0 ? (
+              <Text style={[styles.docMeta, { color: theme.textMuted }]}>
+                No active guardians connected yet. Invite a guardian first.
+              </Text>
+            ) : (
+              guardians.map((g) => (
+                <Pressable
+                  key={g.id}
+                  disabled={sharingBusy}
+                  onPress={() => void grantDocumentConsent(g)}
+                  style={[styles.actionBtn, { borderColor: brandColors.pulseOrange, backgroundColor: theme.surfaceAlt, paddingVertical: 10 }]}
+                >
+                  <Text style={[styles.actionText, { color: theme.text }]}>
+                    Grant VIEW_DOCUMENTS to {g.relationship}
+                  </Text>
+                </Pressable>
+              ))
+            )}
+            <Pressable onPress={() => setShareDoc(null)} style={{ alignSelf: 'flex-end', padding: 6 }}>
+              <Text style={[styles.actionText, { color: theme.textMuted }]}>Cancel</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </AppShell>
   );
 }

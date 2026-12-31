@@ -98,8 +98,11 @@ export class RedisRestAtomicCounterStore implements AtomicCounterStore {
     }
 
     const payload = (await res.json()) as Array<{ result?: number; error?: string }>;
-    const count = Number(payload?.[0]?.result);
-    const ttlMs = Number(payload?.[2]?.result);
+    if (!Array.isArray(payload) || payload.length < 3 || payload.some((entry) => Boolean(entry?.error))) {
+      throw new Error('Redis REST pipeline returned an error entry.');
+    }
+    const count = Number(payload[0]?.result);
+    const ttlMs = Number(payload[2]?.result);
     if (!Number.isFinite(count) || count <= 0) {
       throw new Error('Redis REST returned invalid INCR result.');
     }
