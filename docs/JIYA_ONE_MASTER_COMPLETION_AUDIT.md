@@ -112,8 +112,8 @@ Module weights reflect real Phase 1 healthcare product scope (sum = `100%`):
     - In-place upgrade over `v0.1.14` (`adb install -r`): **`PASS`** (data preserved, PID `10442`, `0` crashes, `ALLOW_BACKUP` absent).
     - **`POST_NOTIFICATIONS` permission:** **`PASS`** (`granted=true, flags=[ USER_SET|... ]`, `AppSettings importance=DEFAULT userSet=true` — user tapped **Allow** in-app).
     - **In-flight FCM deduplication (`GET /api/v1/devices`):** **`PASS`** (single `appVersion: "0.1.15"` registration at `11:21:37.553Z`, `hasPushToken: true`).
-    - **Actual FCM push receipt / tap routing:** **`NOT TESTED`** (no external test-push API endpoint exposed; private keys never extracted).
-    - **Exact-alarm reminder & reboot rescheduling:** **`NOT TESTED`** (`SCHEDULE_EXACT_ALARM` appops `default`; awaiting on-device reminder + reboot cycle). `RD-05` remains **`PARTIAL`**.
+    - **Actual FCM push receipt / tap routing:** **`NOT TESTED`** (no external test-push API endpoint exposed; private keys never extracted; requires Firebase Console test message).
+    - **Exact-alarm reminder & reboot rescheduling:** **`FAIL (Real Implementation Gap Discovered)`** — `ReminderScheduler.kt` handles `canScheduleExactAlarms()` safely, **but is not bridged to JS**, and `ReminderBootReceiver.kt` currently only calls `ensureChannel(context)` (comment stub: `// Re-schedules persisted local SQLite reminders`). No `AlarmManager` alarm is scheduled from the app UI yet. `RD-05` remains **`PARTIAL`**.
   - **Actual Push Display, Alarm Fire & Post-Reboot Rescheduling:** **`NOT TESTED`** (blocked until `POST_NOTIFICATIONS` is granted and a test reminder + reboot cycle is run).
 
 ---
