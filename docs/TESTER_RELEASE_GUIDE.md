@@ -1,20 +1,20 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.15` (`versionCode: 16`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.16` (`versionCode: 17`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.15 — Android 13+ `POST_NOTIFICATIONS` Fix + FCM Dedupe Guard + M4 Features)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.15 (`make_latest: true`, tag `v0.1.15`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.15/jiya-one-v0.1.15-build16.apk (`68,534,092` bytes)
+## Current Downloadable Build (v0.1.16 — Native Android `ReminderEngineModule` + Persistent `BootReceiver` + M4.5 Roadmap)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.16 (`make_latest: true`, tag `v0.1.16`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.16/jiya-one-v0.1.16-build17.apk (`68,535,488` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.15/SHA256SUMS.txt
-- **Workflow Run:** `52953989826` (`f82de85`)
-- **SHA-256:** `44319609505f0e927f0ff95f6a4fa8ff907255affb3e7f277996e982c1ff5163`
-- **Signing Status:** **V2 Production-Signed** (verified via in-place `adb install -r` upgrade over `v0.1.14` on Redmi `25057RN09I` / Android 16 without clearing data).
-- **What's Changed in v0.1.15:** Explicit Android 13+ `PermissionsAndroid.request(POST_NOTIFICATIONS)` handling, in-flight FCM registration deduplication guard, `android:allowBackup="false"`, and M4 Patient/Guardian features (appointment create/reschedule, unified history timeline, Vault consent share sheet, multi-dependant guardian switcher).
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.16/SHA256SUMS.txt
+- **Workflow Run:** `52956570943` (`ed74d1c`)
+- **SHA-256:** `4478b52702e9301512132ec5d57d88a1eb6ca8636745df407ebce00ed102ec77`
+- **Signing Status:** **V2 Production-Signed** (verified via in-place `adb install -r` upgrade over `v0.1.15` on Redmi `25057RN09I` / Android 16 without clearing data; `POST_NOTIFICATIONS: granted=true (USER_SET)` preserved).
+- **What's Changed in v0.1.16:** Native Kotlin `ReminderStore.kt` (`SharedPreferences` persistence, zero PHI), `ReminderEngineModule.kt` / `ReminderEnginePackage.kt` (registered in `MainApplication.kt`), real `ReminderBootReceiver.kt` alarm restoration, duplicate-safe `ReminderAlarmReceiver.kt` with auto daily rescheduling, and `native-reminder-engine.ts` wired into `medicines.tsx`.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on **`dep-dcr1nrlckfvc73avjon0` (`1e1df64`)** (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`). Live CORS `GET` & `OPTIONS` verified for both Vercel portal origins.
 - **Web Portals (Firebase Phone OTP + strict RBAC, GitHub auto-deploy disconnected to prevent Expo overwrite):**
