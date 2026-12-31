@@ -104,7 +104,12 @@ Module weights reflect real Phase 1 healthcare product scope (sum = `100%`):
 - **Live Jiva AI E2E:** Urgent prompt → `201` (`safetyRefusal: true`, `has108: true`); benign prompt → `201` (`answerLen: 70`).
 - **Live Web OTP & RBAC:** Patient Web `POST /auth/session` `201` (user confirmed `working`); Admin & Pharmacy verbatim wrong-role rejections **PASS**.
 - **Android APK Artifact:** `v0.1.13` (`versionCode: 14`, `68,527,736` B, SHA-256 `8d9528057b077167cabc9a06b9658bad54d6c250dd0de2f6e383627f726498b2`, V2 prod cert, `HTTP 200`).
-- **Not Executed / Deferred:** Physical Android device QA (**DEFERRED** — FCM push receipt, reboot exact-alarm rescheduling).
+- **Physical Android Device QA (`RD-05` — Partial PASS on Redmi `25057RN09I`, Android 16 / API 36):**
+  - `v0.1.14` (`versionCode: 15`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`): **`PASS`** (install, launch PID `30257`, `0` crashes, `ALLOW_BACKUP` absent, `FirebaseApp` initialized, live login via `+91 70130 10045` / `123456`).
+  - **FCM Token Registration (`GET /api/v1/devices`):** **`PASS`** (`HTTP 200`, `platform: "android"`, `appVersion: "0.1.14"`, `hasPushToken: true`, `revokedAt: null`).
+  - **Notification Permission (`POST_NOTIFICATIONS`):** **`FAIL (App Defect)`** — `granted=false` on Android 16 (`PermissionsAndroid.request(POST_NOTIFICATIONS)` needed in `native-fcm.ts`).
+  - **Duplicate Registration Guard:** **Minor Defect** — two concurrent `POST /devices/register` calls fired 84ms apart (`11:07:38.034Z` & `11:07:38.118Z`).
+  - **Actual Push Display, Alarm Fire & Post-Reboot Rescheduling:** **`NOT TESTED`** (blocked until `POST_NOTIFICATIONS` is granted and a test reminder + reboot cycle is run).
 
 ---
 
