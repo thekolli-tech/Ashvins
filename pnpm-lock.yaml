@@ -211,6 +211,9 @@ importers:
       '@g-health/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      firebase:
+        specifier: ^11.10.0
+        version: 11.10.0
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -345,6 +348,9 @@ importers:
       '@react-native-firebase/auth':
         specifier: ^21.14.0
         version: 21.14.0(172e6fc07348e8b7a1d3525fff624a53)
+      '@react-native-firebase/messaging':
+        specifier: ^21.14.0
+        version: 21.14.0(172e6fc07348e8b7a1d3525fff624a53)
       expo:
         specifier: ~52.0.0
         version: 52.0.49(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
@@ -421,6 +427,9 @@ importers:
       '@g-health/shared-types':
         specifier: workspace:*
         version: link:../../packages/shared-types
+      firebase:
+        specifier: ^11.10.0
+        version: 11.10.0
       react:
         specifier: ^18.3.1
         version: 18.3.1
@@ -2970,6 +2979,15 @@ packages:
 
   '@react-native-firebase/auth@21.14.0':
     resolution: {integrity: sha512-m4BFrq/pC4OlPPLZJjDu0n/3QHM+pE5KlYc7dvnE8zavtlqKclvZ6cchcfm4DsPVqmuQOJ1QQqrYdOfRm3hsHA==}
+    peerDependencies:
+      '@react-native-firebase/app': 21.14.0
+      expo: '>=47.0.0'
+    peerDependenciesMeta:
+      expo:
+        optional: true
+
+  '@react-native-firebase/messaging@21.14.0':
+    resolution: {integrity: sha512-EwJVFr2xtQFf6wQ3anXvnxCyFNRc6Hw7B6Ov4GYwgBEXNzw0MIPN2qDDA3lIN2a6nf6zESPuflYyG6Tel1ovSQ==}
     peerDependencies:
       '@react-native-firebase/app': 21.14.0
       expo: '>=47.0.0'
@@ -10508,6 +10526,12 @@ snapshots:
     dependencies:
       '@react-native-firebase/app': 21.14.0(expo@52.0.49(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
       plist: 3.1.1
+    optionalDependencies:
+      expo: 52.0.49(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
+
+  '@react-native-firebase/messaging@21.14.0(172e6fc07348e8b7a1d3525fff624a53)':
+    dependencies:
+      '@react-native-firebase/app': 21.14.0(expo@52.0.49(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)
     optionalDependencies:
       expo: 52.0.49(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@expo/metro-runtime@4.0.1(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1)))(react-native@0.76.9(@babel/core@7.29.21(supports-color@8.1.1))(@babel/preset-env@7.29.20(@babel/core@7.29.21(supports-color@8.1.1))(supports-color@8.1.1))(@types/react@18.3.33)(react@18.3.1)(supports-color@8.1.1))(react@18.3.1)(supports-color@8.1.1)
 

@@ -22,6 +22,13 @@ import {
   signOutNativePhoneAuth,
   subscribeNativeAuthState,
 } from './native-phone-auth';
+import {
+  isNativeFcmAvailable,
+  registerFcmDeviceToken,
+  requestFcmPermission,
+  resetFcmRegistrationCache,
+  subscribeFcmTokenRefresh,
+} from './native-fcm';
 import { clearSessionMeta, getOrCreateDeviceId, getSessionMeta, saveSessionMeta } from './secure-storage';
 
 export interface DevProfileData {
@@ -103,6 +110,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     } finally {
       confirmationRef.current = null;
       clearRecaptcha();
+      resetFcmRegistrationCache();
       await clearSessionMeta();
       setPendingPhone(null);
       setIsDevPreview(false);
@@ -208,6 +216,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           user: res.user,
           error: null,
         });
+        if (Platform.OS !== 'web' && isNativeFcmAvailable()) {
+          void (async () => {
+            await requestFcmPermission();
+            const deviceId = await getOrCreateDeviceId();
+            await registerFcmDeviceToken({
+              userId: res.user.id,
+              deviceId,
+              appVersion: '0.1.13',
+              registerFn: (body) => mobileApiClient.registerDevice(body),
+            });
+          })().catch(() => undefined);
+        }
         return res.user;
       } catch (err: unknown) {
         const message = err instanceof Error ? err.message : 'Unable to establish session.';
@@ -278,6 +298,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => setUnauthorizedHandler(undefined);
   }, [logout]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !state.isAuthenticated || !state.user || isDevPreview) {
+      return;
+    }
+    const userId = state.user.id;
+    return subscribeFcmTokenRefresh((token) => {
+      void getOrCreateDeviceId()
+        .then((deviceId) =>
+          registerFcmDeviceToken({
+            userId,
+            deviceId,
+            appVersion: '0.1.13',
+            tokenOverride: token,
+            registerFn: (body) => mobileApiClient.registerDevice(body),
+          }),
+        )
+        .catch(() => undefined);
+    });
+  }, [state.isAuthenticated, state.user, isDevPreview]);
 
   useEffect(() => {
     let auth: ReturnType<typeof getFirebaseAuth>;

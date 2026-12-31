@@ -10,7 +10,7 @@ import {
 } from '../services/native-apk-updater';
 import { useTheme } from '../services/theme-context';
 
-export const CURRENT_ANDROID_VERSION_CODE = 13;
+export const CURRENT_ANDROID_VERSION_CODE = 14;
 const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
 type DownloadPhase = 'idle' | 'downloading' | 'ready' | 'permission_required' | 'error';

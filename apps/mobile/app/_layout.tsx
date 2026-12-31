@@ -1,11 +1,17 @@
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { AppErrorBoundary } from '../src/components/AppErrorBoundary';
 import { UpdatePrompt } from '../src/components/UpdatePrompt';
-import { AuthProvider } from '../src/services/auth-context';
+import { AuthProvider, useAuth } from '../src/services/auth-context';
+import {
+  registerFcmBackgroundHandler,
+  resolveNotificationTargetRoute,
+  subscribeFcmForegroundMessages,
+  subscribeFcmNotificationOpened,
+} from '../src/services/native-fcm';
 import { ThemeProvider, useTheme } from '../src/services/theme-context';
 
 function useWebFonts() {
@@ -36,7 +42,26 @@ function useWebFonts() {
 
 function RootNavigator() {
   const { isDark, theme } = useTheme();
+  const { isAuthenticated, user } = useAuth();
   useWebFonts();
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    registerFcmBackgroundHandler();
+    const unsubFg = subscribeFcmForegroundMessages(() => {
+      // Foreground messages are deduplicated in native-fcm.ts; keep lock-screen & toast free of PHI.
+    });
+    const unsubOpen = subscribeFcmNotificationOpened((message) => {
+      if (!isAuthenticated) return;
+      const route = resolveNotificationTargetRoute(message, user?.roles[0]);
+      router.push(route);
+    });
+    return () => {
+      unsubFg();
+      unsubOpen();
+    };
+  }, [isAuthenticated, user]);
+
   return (
     <SafeAreaView
       edges={['top', 'right', 'bottom', 'left']}
