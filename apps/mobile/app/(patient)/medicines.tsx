@@ -6,12 +6,13 @@ import type { MedicinePlanView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
 import { scheduleNativeMedicineReminder } from '../../src/services/native-reminder-engine';
+import { addUniqueSortedTime, format12HourDisplay } from '../../src/services/time-format';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
+import { ClockTimePicker } from '../../src/components/ClockTimePicker';
 import { FadeReveal, SkeletonBlock } from '../../src/components/Motion';
 
 type SourceFilter = 'all' | 'PROVIDER_ISSUED' | 'PATIENT_ENTERED';
-const TIME_PRESETS = ['08:00', '13:30', '20:00', '21:30'];
 
 export default function MedicinesScreen() {
   const t = getMessages('en');
@@ -27,7 +28,8 @@ export default function MedicinesScreen() {
   const [showAdd, setShowAdd] = useState(false);
   const [name, setName] = useState('');
   const [strength, setStrength] = useState('');
-  const [selectedTime, setSelectedTime] = useState('08:00');
+  const [selectedTimes, setSelectedTimes] = useState<string[]>(['08:00']);
+  const [pickerVisible, setPickerVisible] = useState(false);
   const [instructions, setInstructions] = useState('');
 
   useEffect(() => {
@@ -61,7 +63,7 @@ export default function MedicinesScreen() {
         dosageForm: null,
         prescribedDose: null,
         instructions: instructions.trim() || null,
-        schedule: { frequency: 'daily', times: [selectedTime], days: [1, 2, 3, 4, 5, 6, 7] },
+        schedule: { frequency: 'daily', times: selectedTimes, days: [1, 2, 3, 4, 5, 6, 7] },
         prescriberName: null,
         prescriptionId: null,
         sourceType: 'PATIENT_ENTERED',
@@ -86,29 +88,33 @@ export default function MedicinesScreen() {
         medicineName: name.trim(),
         strength: strength.trim() || undefined,
         instructions: instructions.trim() || undefined,
-        schedule: { frequency: 'daily', times: [selectedTime], days: [1, 2, 3, 4, 5, 6, 7] },
+        schedule: { frequency: 'daily', times: selectedTimes, days: [1, 2, 3, 4, 5, 6, 7] },
         sourceType: 'PATIENT_ENTERED',
         startDate: today,
         timezone: 'Asia/Kolkata',
       });
       setPlans((prev) => [created, ...prev]);
-      const reminderResult = await scheduleNativeMedicineReminder({
-        id: created.id,
-        timeHhmm: selectedTime,
-        repeatDaily: true,
-      }).catch((schedErr: unknown) => {
-        setError(
-          schedErr instanceof Error
-            ? `Saved medicine plan, but local reminder scheduling failed: ${schedErr.message}`
-            : 'Saved medicine plan, but local reminder scheduling failed.',
-        );
-        return null;
-      });
-      if (reminderResult && !reminderResult.notificationsEnabled) {
+      const reminderResult = await Promise.all(
+        selectedTimes.map((hhmm) =>
+          scheduleNativeMedicineReminder({
+            id: `${created.id}-${hhmm}`,
+            timeHhmm: hhmm,
+            repeatDaily: true,
+          }).catch((schedErr: unknown) => {
+            setError(
+              schedErr instanceof Error
+                ? `Saved medicine plan, but local reminder scheduling failed: ${schedErr.message}`
+                : 'Saved medicine plan, but local reminder scheduling failed.',
+            );
+            return null;
+          }),
+        ),
+      );
+      if (reminderResult.some((r) => r && !r.notificationsEnabled)) {
         setError('Saved medicine plan. Enable notifications in Android Settings to receive alerts.');
-      } else if (reminderResult && !reminderResult.exact) {
+      } else if (reminderResult.some((r) => r && !r.exact)) {
         setError('Reminder scheduled (inexact fallback). Enable Alarms & Reminders in Settings for exact timing.');
-      } else {
+      } else if (reminderResult.every((r) => r !== null)) {
         setError(null);
       }
       setName('');
@@ -159,27 +165,49 @@ export default function MedicinesScreen() {
               />
             </View>
             <View style={styles.presetRow}>
-              {TIME_PRESETS.map((preset) => {
-                const active = selectedTime === preset;
-                return (
-                  <Pressable
-                    key={preset}
-                    onPress={() => setSelectedTime(preset)}
-                    style={[
-                      styles.presetChip,
-                      {
-                        backgroundColor: active ? brandColors.pulseOrange : theme.surfaceAlt,
-                        borderColor: active ? brandColors.pulseOrange : theme.border,
-                      },
-                    ]}
-                  >
-                    <Text style={[styles.presetText, { color: active ? '#FFFFFF' : theme.text }]}>
-                      {preset}
-                    </Text>
-                  </Pressable>
-                );
-              })}
+              {selectedTimes.map((hhmm) => (
+                <Pressable
+                  key={hhmm}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    if (selectedTimes.length > 1) {
+                      setSelectedTimes((prev) => prev.filter((t) => t !== hhmm));
+                    }
+                  }}
+                  style={[
+                    styles.presetChip,
+                    {
+                      backgroundColor: brandColors.pulseOrange,
+                      borderColor: brandColors.pulseOrange,
+                    },
+                  ]}
+                >
+                  <Text style={[styles.presetText, { color: '#FFFFFF' }]}>
+                    {format12HourDisplay(hhmm)}
+                    {selectedTimes.length > 1 ? '  ×' : ''}
+                  </Text>
+                </Pressable>
+              ))}
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => setPickerVisible(true)}
+                style={[
+                  styles.presetChip,
+                  { backgroundColor: theme.surfaceAlt, borderColor: theme.border },
+                ]}
+              >
+                <Text style={[styles.presetText, { color: theme.text }]}>+ Pick time (12-hr)</Text>
+              </Pressable>
             </View>
+            <ClockTimePicker
+              visible={pickerVisible}
+              initialTime24={selectedTimes[selectedTimes.length - 1] ?? '08:00'}
+              onCancel={() => setPickerVisible(false)}
+              onConfirm={(time24) => {
+                setSelectedTimes((prev) => addUniqueSortedTime(prev, time24));
+                setPickerVisible(false);
+              }}
+            />
             <TextInput
               value={instructions}
               onChangeText={setInstructions}
