@@ -1,7 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Optional } from '@nestjs/common';
 import { and, eq, notificationDeliveries } from '@g-health/database';
 import { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { CareAlertsService, type DispatchPushResult } from '../care-alerts/care-alerts.service';
 import { DatabaseService } from '../database/database.service';
 
 export interface EscalationThresholdConfig {
@@ -39,11 +40,13 @@ export class EscalationService {
   constructor(
     private readonly dbService: DatabaseService,
     private readonly auditService: AuditService,
+    @Optional() private readonly careAlertsService?: CareAlertsService,
   ) {}
 
   /**
    * Records a lock-screen-safe escalation notification delivery only if one does
    * not already exist for (alertId, recipientId, channel) — preventing duplicates.
+   * For push notifications, dispatches through CareAlertsService.dispatchAlertPushIdempotent().
    */
   async recordEscalationDelivery(
     actor: AuthenticatedUser,
@@ -53,8 +56,8 @@ export class EscalationService {
       recipientId: string;
       channel: 'push' | 'in_app' | 'sms' | 'whatsapp';
     },
-  ): Promise<{ delivered: boolean; duplicate: boolean }> {
-    return this.dbService.withRls(
+  ): Promise<{ delivered: boolean; duplicate: boolean; pushResult?: DispatchPushResult }> {
+    const queued = await this.dbService.withRls(
       { userId: actor.id, userPhone: actor.phone, roles: actor.roles, partnerIds: [] },
       async (tx) => {
         const existing = await tx
@@ -98,5 +101,21 @@ export class EscalationService {
         return { delivered: true, duplicate: false };
       },
     );
+
+    if (queued.duplicate || input.channel !== 'push' || !this.careAlertsService) {
+      return queued;
+    }
+
+    const msg = buildSafeEscalationMessage();
+    const pushResult = await this.careAlertsService.dispatchAlertPushIdempotent({
+      alertId: input.alertId,
+      recipientId: input.recipientId,
+      recipientPhone: actor.phone,
+      recipientRoles: actor.roles,
+      title: msg.title,
+      safeBody: msg.body,
+    });
+
+    return { ...queued, pushResult };
   }
 }

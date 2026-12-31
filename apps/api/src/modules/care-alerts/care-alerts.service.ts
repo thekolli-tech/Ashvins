@@ -16,6 +16,9 @@ const DEFAULT_LOCKSCREEN_SAFE_BODY = 'Please open Jiya One to review your care r
 /**
  * Coordinates idempotent, lock-screen-safe FCM push dispatch for care alerts
  * strictly inside the recipient's RLS context, and revokes invalid FCM tokens.
+ *
+ * Updates an existing 'queued' notification_deliveries row (if created by EscalationService)
+ * instead of inserting a duplicate row.
  */
 @Injectable()
 export class CareAlertsService {
@@ -63,7 +66,10 @@ export class CareAlertsService {
           )
           .limit(1);
 
-        if (existing && (existing.deliveryStatus === 'sent' || existing.deliveryStatus === 'delivered')) {
+        if (
+          existing &&
+          (existing.deliveryStatus === 'sent' || existing.deliveryStatus === 'delivered')
+        ) {
           return {
             status: 'suppressed_duplicate',
             attemptedDevices: 0,
@@ -72,19 +78,36 @@ export class CareAlertsService {
           };
         }
 
+        const recordStatus = async (
+          deliveryStatus: 'sent' | 'failed' | 'suppressed',
+          deliveredAt: Date | null,
+        ) => {
+          if (existing?.id) {
+            await tx
+              .update(notificationDeliveries)
+              .set({ deliveryStatus, deliveredAt })
+              .where(eq(notificationDeliveries.id, existing.id));
+          } else {
+            await tx.insert(notificationDeliveries).values({
+              alertId: params.alertId,
+              recipientId: params.recipientId,
+              channel: 'push',
+              deliveryStatus,
+              deliveredAt,
+            });
+          }
+        };
+
         const devices = await tx
           .select({ id: appDevices.id, pushToken: appDevices.pushToken })
           .from(appDevices)
           .where(and(eq(appDevices.userId, params.recipientId), isNull(appDevices.revokedAt)));
 
-        const pushDevices = devices.filter((d) => Boolean(d.pushToken && d.pushToken.trim().length >= 20));
+        const pushDevices = devices.filter((d) =>
+          Boolean(d.pushToken && d.pushToken.trim().length >= 20),
+        );
         if (pushDevices.length === 0) {
-          await tx.insert(notificationDeliveries).values({
-            alertId: params.alertId,
-            recipientId: params.recipientId,
-            channel: 'push',
-            deliveryStatus: 'suppressed',
-          });
+          await recordStatus('suppressed', null);
           return {
             status: 'no_active_device',
             attemptedDevices: 0,
@@ -117,13 +140,7 @@ export class CareAlertsService {
 
         const now = new Date();
         const succeeded = acceptedDevices > 0;
-        await tx.insert(notificationDeliveries).values({
-          alertId: params.alertId,
-          recipientId: params.recipientId,
-          channel: 'push',
-          deliveryStatus: succeeded ? 'sent' : 'failed',
-          deliveredAt: succeeded ? now : null,
-        });
+        await recordStatus(succeeded ? 'sent' : 'failed', succeeded ? now : null);
 
         return {
           status: succeeded ? 'sent' : 'failed',
