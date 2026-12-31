@@ -1,11 +1,18 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { MedicinePlanView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
-import { scheduleNativeMedicineReminder } from '../../src/services/native-reminder-engine';
+import {
+  checkNativeExactAlarmPermission,
+  isNativeReminderEngineAvailable,
+  requestNativeExactAlarmPermission,
+  scheduleNativeMedicineReminder,
+  syncExactAlarmPermissionOnResume,
+  type NativeExactAlarmStatus,
+} from '../../src/services/native-reminder-engine';
 import { addUniqueSortedTime, format12HourDisplay } from '../../src/services/time-format';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
@@ -31,6 +38,9 @@ export default function MedicinesScreen() {
   const [selectedTimes, setSelectedTimes] = useState<string[]>(['08:00']);
   const [pickerVisible, setPickerVisible] = useState(false);
   const [instructions, setInstructions] = useState('');
+  const [alarmPerm, setAlarmPerm] = useState<NativeExactAlarmStatus | null>(null);
+  const [alarmStatusNote, setAlarmStatusNote] = useState<string | null>(null);
+  const prevExactRef = useRef<boolean | null>(null);
 
   useEffect(() => {
     mobileApiClient
@@ -39,6 +49,60 @@ export default function MedicinesScreen() {
       .catch(() => setError(t.home.offlineNotice))
       .finally(() => setLoading(false));
   }, [t.home.offlineNotice]);
+
+  useEffect(() => {
+    if (!isNativeReminderEngineAvailable()) return;
+    let mounted = true;
+    void checkNativeExactAlarmPermission().then((status) => {
+      if (!mounted) return;
+      prevExactRef.current = status.canScheduleExactAlarms;
+      setAlarmPerm(status);
+    });
+
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState !== 'active') return;
+      void syncExactAlarmPermissionOnResume(prevExactRef.current).then(({ status, rescheduled }) => {
+        if (!mounted) return;
+        const wasExact = prevExactRef.current;
+        prevExactRef.current = status.canScheduleExactAlarms;
+        setAlarmPerm(status);
+        if (status.canScheduleExactAlarms && rescheduled && wasExact === false) {
+          setAlarmStatusNote(
+            `Precise reminders enabled. Rescheduled ${rescheduled.rescheduledCount} active reminder(s) as exact alarms.`,
+          );
+        } else if (!status.canScheduleExactAlarms && wasExact === true) {
+          setAlarmStatusNote('Precise alarm access was turned off. Active reminders are using inexact fallback.');
+        }
+      });
+    });
+
+    return () => {
+      mounted = false;
+      sub.remove();
+    };
+  }, []);
+
+  const handleEnablePreciseReminders = async () => {
+    try {
+      const alreadyGranted = await requestNativeExactAlarmPermission();
+      if (alreadyGranted) {
+        const { status, rescheduled } = await syncExactAlarmPermissionOnResume(prevExactRef.current);
+        prevExactRef.current = status.canScheduleExactAlarms;
+        setAlarmPerm(status);
+        setAlarmStatusNote(
+          rescheduled
+            ? `Precise reminders active (${rescheduled.exactCount} exact alarm(s)).`
+            : 'Precise reminders are enabled.',
+        );
+      }
+    } catch (err: unknown) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to open Alarms & Reminders settings on this device.',
+      );
+    }
+  };
 
   const filtered = useMemo(() => {
     if (filter === 'all') return plans;
@@ -140,6 +204,31 @@ export default function MedicinesScreen() {
         </Pressable>
       }
     >
+      {/* Exact-Alarm Permission Card */}
+      {isNativeReminderEngineAvailable() && alarmPerm && !alarmPerm.canScheduleExactAlarms ? (
+        <FadeReveal delay={0}>
+          <DepthCard style={styles.formCard}>
+            <Text style={[styles.formTitle, { color: theme.text }]}>Enable precise reminders</Text>
+            <Text style={[styles.formNote, { color: theme.textMuted }]}>
+              Exact-alarm access lets medicine reminders arrive at their exact scheduled time instead of a delayed window.
+            </Text>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => void handleEnablePreciseReminders()}
+              style={styles.saveBtn}
+            >
+              <Text style={styles.saveBtnText}>Enable precise reminders</Text>
+            </Pressable>
+          </DepthCard>
+        </FadeReveal>
+      ) : null}
+
+      {alarmStatusNote ? (
+        <DepthCard style={styles.formCard}>
+          <Text style={[styles.formNote, { color: theme.text }]}>{alarmStatusNote}</Text>
+        </DepthCard>
+      ) : null}
+
       {/* Collapsible Composer */}
       {showAdd ? (
         <FadeReveal delay={0}>

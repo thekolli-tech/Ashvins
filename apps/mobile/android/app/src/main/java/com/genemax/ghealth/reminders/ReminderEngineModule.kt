@@ -1,5 +1,6 @@
 package com.genemax.ghealth.reminders
 
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -36,6 +37,7 @@ class ReminderEngineModule(private val reactContext: ReactApplicationContext) :
                 trigger
             }
 
+            val isExact = ReminderScheduler.schedule(reactContext, cleanId, effectiveTrigger)
             ReminderStore.upsert(
                 reactContext,
                 PersistedReminder(
@@ -43,9 +45,9 @@ class ReminderEngineModule(private val reactContext: ReactApplicationContext) :
                     triggerAtMillis = effectiveTrigger,
                     repeatDaily = repeatDaily,
                     updatedAtMillis = now,
+                    lastScheduledExact = isExact,
                 ),
             )
-            val isExact = ReminderScheduler.schedule(reactContext, cleanId, effectiveTrigger)
             val result = Arguments.createMap().apply {
                 putBoolean("scheduled", true)
                 putBoolean("exact", isExact)
@@ -122,6 +124,56 @@ class ReminderEngineModule(private val reactContext: ReactApplicationContext) :
     }
 
     @ReactMethod
+    fun rescheduleAllReminders(promise: Promise) {
+        try {
+            val summary = ReminderScheduler.rescheduleAllActive(reactContext)
+            val result = Arguments.createMap().apply {
+                putInt("rescheduledCount", summary.rescheduledCount)
+                putInt("exactCount", summary.exactCount)
+                putInt("inexactCount", summary.inexactCount)
+                putInt("removedExpiredCount", summary.removedExpiredCount)
+                putBoolean("canScheduleExactAlarms", summary.canScheduleExactAlarms)
+            }
+            promise.resolve(result)
+        } catch (err: Exception) {
+            promise.reject("RESCHEDULE_ALL_FAILED", err.message ?: "Unable to reschedule reminders.")
+        }
+    }
+
+    @ReactMethod
+    fun getReminderDiagnostics(promise: Promise) {
+        try {
+            val list = ReminderStore.getAll(reactContext)
+            val arr = Arguments.createArray()
+            for (item in list) {
+                val registered = ReminderScheduler.isAlarmRegistered(reactContext, item.id)
+                arr.pushMap(
+                    Arguments.createMap().apply {
+                        putString("id", item.id)
+                        putDouble("triggerAtMillis", item.triggerAtMillis.toDouble())
+                        putBoolean("repeatDaily", item.repeatDaily)
+                        putBoolean("alarmRegistered", registered)
+                        putString("schedulingMode", if (item.lastScheduledExact) "exact" else "inexact")
+                        putDouble("updatedAtMillis", item.updatedAtMillis.toDouble())
+                    },
+                )
+            }
+            val result = Arguments.createMap().apply {
+                putInt("activeCount", list.size)
+                putBoolean("canScheduleExactAlarms", ReminderScheduler.canScheduleExactAlarms(reactContext))
+                putBoolean(
+                    "notificationsEnabled",
+                    NotificationManagerCompat.from(reactContext).areNotificationsEnabled(),
+                )
+                putArray("reminders", arr)
+            }
+            promise.resolve(result)
+        } catch (err: Exception) {
+            promise.reject("DIAGNOSTICS_FAILED", err.message ?: "Unable to read reminder diagnostics.")
+        }
+    }
+
+    @ReactMethod
     fun requestExactAlarmPermission(promise: Promise) {
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
@@ -131,11 +183,17 @@ class ReminderEngineModule(private val reactContext: ReactApplicationContext) :
                     data = Uri.parse("package:${reactContext.packageName}")
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
+                if (intent.resolveActivity(reactContext.packageManager) == null) {
+                    promise.reject("SETTINGS_UNAVAILABLE", "Exact-alarm settings screen is unavailable on this device.")
+                    return
+                }
                 reactContext.startActivity(intent)
                 promise.resolve(false)
                 return
             }
             promise.resolve(true)
+        } catch (err: ActivityNotFoundException) {
+            promise.reject("SETTINGS_UNAVAILABLE", err.message ?: "Exact-alarm settings screen is unavailable.")
         } catch (err: Exception) {
             promise.reject("PERM_REQUEST_FAILED", err.message ?: "Unable to open exact-alarm settings.")
         }

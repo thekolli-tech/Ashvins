@@ -11,6 +11,7 @@ data class PersistedReminder(
     val repeatDaily: Boolean,
     val updatedAtMillis: Long,
     val lastFiredAtMillis: Long = 0L,
+    val lastScheduledExact: Boolean = false,
 ) {
     fun toJson(): JSONObject = JSONObject().apply {
         put("id", id)
@@ -18,6 +19,7 @@ data class PersistedReminder(
         put("repeatDaily", repeatDaily)
         put("updatedAtMillis", updatedAtMillis)
         put("lastFiredAtMillis", lastFiredAtMillis)
+        put("lastScheduledExact", lastScheduledExact)
     }
 
     companion object {
@@ -32,6 +34,7 @@ data class PersistedReminder(
                 repeatDaily = obj.optBoolean("repeatDaily", false),
                 updatedAtMillis = obj.optLong("updatedAtMillis", System.currentTimeMillis()),
                 lastFiredAtMillis = obj.optLong("lastFiredAtMillis", 0L),
+                lastScheduledExact = obj.optBoolean("lastScheduledExact", false),
             )
         }
     }

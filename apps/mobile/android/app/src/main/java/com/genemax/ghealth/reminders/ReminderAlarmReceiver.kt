@@ -23,6 +23,7 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
 
         val notificationsAllowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
         if (notificationsAllowed) {
+            Log.i("GHealthReminders", "Alarm fired id=$occurrenceKey at=$now")
             ReminderNotificationHelper.showSafeReminder(context, occurrenceKey.hashCode())
         } else {
             Log.w("GHealthReminders", "Notification skipped (permission denied) for id=$occurrenceKey")
@@ -35,11 +36,15 @@ class ReminderAlarmReceiver : BroadcastReceiver() {
                     persisted.triggerAtMillis,
                     now + 1_000L,
                 )
+                val isExact = ReminderScheduler.schedule(context, persisted.id, nextTrigger)
                 ReminderStore.upsert(
                     context,
-                    persisted.copy(triggerAtMillis = nextTrigger, updatedAtMillis = now),
+                    persisted.copy(
+                        triggerAtMillis = nextTrigger,
+                        updatedAtMillis = now,
+                        lastScheduledExact = isExact,
+                    ),
                 )
-                ReminderScheduler.schedule(context, persisted.id, nextTrigger)
             } else {
                 ReminderStore.remove(context, occurrenceKey)
             }

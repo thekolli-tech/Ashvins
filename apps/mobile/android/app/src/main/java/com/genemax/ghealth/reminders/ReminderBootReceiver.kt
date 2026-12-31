@@ -18,36 +18,11 @@ class ReminderBootReceiver : BroadcastReceiver() {
             Intent.ACTION_MY_PACKAGE_REPLACED,
             -> {
                 Log.i("GHealthReminders", "Recovery trigger received: ${intent.action}")
-                ReminderNotificationHelper.ensureChannel(context)
-                val now = System.currentTimeMillis()
-                val persisted = ReminderStore.getAll(context)
-                var restoredCount = 0
-
-                for (reminder in persisted) {
-                    try {
-                        if (reminder.triggerAtMillis <= now && !reminder.repeatDaily) {
-                            // Remove expired one-shot reminders without firing stale alerts.
-                            ReminderStore.remove(context, reminder.id)
-                            continue
-                        }
-                        val nextTrigger = if (reminder.repeatDaily) {
-                            ReminderStore.computeNextDailyTrigger(reminder.triggerAtMillis, now)
-                        } else {
-                            reminder.triggerAtMillis
-                        }
-                        if (nextTrigger != reminder.triggerAtMillis) {
-                            ReminderStore.upsert(
-                                context,
-                                reminder.copy(triggerAtMillis = nextTrigger, updatedAtMillis = now),
-                            )
-                        }
-                        ReminderScheduler.schedule(context, reminder.id, nextTrigger)
-                        restoredCount += 1
-                    } catch (err: Exception) {
-                        Log.w("GHealthReminders", "Failed restoring reminder id=${reminder.id}: ${err.javaClass.simpleName}")
-                    }
-                }
-                Log.i("GHealthReminders", "Restored $restoredCount active reminder(s) after ${intent.action}")
+                val summary = ReminderScheduler.rescheduleAllActive(context)
+                Log.i(
+                    "GHealthReminders",
+                    "Restored ${summary.rescheduledCount} active reminder(s) (exact=${summary.exactCount}, inexact=${summary.inexactCount}, removedExpired=${summary.removedExpiredCount}) after ${intent.action}",
+                )
             }
         }
     }

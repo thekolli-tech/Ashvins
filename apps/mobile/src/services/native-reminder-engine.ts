@@ -19,6 +19,30 @@ export interface NativeExactAlarmStatus {
   notificationsEnabled: boolean;
 }
 
+export interface NativeRescheduleAllResult {
+  rescheduledCount: number;
+  exactCount: number;
+  inexactCount: number;
+  removedExpiredCount: number;
+  canScheduleExactAlarms: boolean;
+}
+
+export interface NativeReminderDiagnosticItem {
+  id: string;
+  triggerAtMillis: number;
+  repeatDaily: boolean;
+  alarmRegistered: boolean;
+  schedulingMode: 'exact' | 'inexact';
+  updatedAtMillis: number;
+}
+
+export interface NativeReminderDiagnostics {
+  activeCount: number;
+  canScheduleExactAlarms: boolean;
+  notificationsEnabled: boolean;
+  reminders: NativeReminderDiagnosticItem[];
+}
+
 interface JiyaReminderEngineNative {
   scheduleReminder: (
     id: string,
@@ -34,6 +58,8 @@ interface JiyaReminderEngineNative {
   getScheduledReminders: () => Promise<NativeScheduledReminder[]>;
   checkExactAlarmPermission: () => Promise<NativeExactAlarmStatus>;
   requestExactAlarmPermission: () => Promise<boolean>;
+  rescheduleAllReminders?: () => Promise<NativeRescheduleAllResult>;
+  getReminderDiagnostics?: () => Promise<NativeReminderDiagnostics>;
 }
 
 function getNativeModule(): JiyaReminderEngineNative | null {
@@ -118,4 +144,37 @@ export async function requestNativeExactAlarmPermission(): Promise<boolean> {
   const mod = getNativeModule();
   if (!mod) return false;
   return mod.requestExactAlarmPermission();
+}
+
+export async function rescheduleAllNativeReminders(): Promise<NativeRescheduleAllResult | null> {
+  const mod = getNativeModule();
+  if (!mod || typeof mod.rescheduleAllReminders !== 'function') return null;
+  return mod.rescheduleAllReminders();
+}
+
+export async function getNativeReminderDiagnostics(): Promise<NativeReminderDiagnostics | null> {
+  const mod = getNativeModule();
+  if (!mod || typeof mod.getReminderDiagnostics !== 'function') return null;
+  return mod.getReminderDiagnostics();
+}
+
+/**
+ * Rechecks exact-alarm permission when returning from Android Settings (AppState -> active)
+ * and reschedules all persisted active reminders when permission is granted or changed.
+ */
+export async function syncExactAlarmPermissionOnResume(
+  previousGranted: boolean | null,
+): Promise<{
+  status: NativeExactAlarmStatus;
+  rescheduled: NativeRescheduleAllResult | null;
+}> {
+  const status = await checkNativeExactAlarmPermission();
+  let rescheduled: NativeRescheduleAllResult | null = null;
+  if (
+    status.canScheduleExactAlarms !== previousGranted ||
+    status.canScheduleExactAlarms
+  ) {
+    rescheduled = await rescheduleAllNativeReminders();
+  }
+  return { status, rescheduled };
 }
