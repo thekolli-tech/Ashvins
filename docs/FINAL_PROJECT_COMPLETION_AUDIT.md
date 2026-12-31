@@ -43,7 +43,7 @@
 
 | Feature / Area | Impl | Frontend | Backend | DB / RLS | Auth / RBAC | Tests | Prod Verified | Device Verified | Key Gap |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | --- |
-| Auth / Session / Logout | Full | Yes | Yes | Yes | `verifyIdToken(idToken, true)` | Unit | **Yes** (`401` checks) | Partial (`v0.1.11` login works via Spark test #) | Real SMS requires Blaze |
+| Auth / Session / Logout | Full | Yes | Yes | Yes | `verifyIdToken(idToken, true)` | Unit | **PASS (Live `ashvins-sand.vercel.app` `EXPO_PUBLIC_FIREBASE_API_KEY` fixed + `POST /auth/session 201` + user confirmed `working`)** | Partial (`v0.1.13` APK) | Real carrier SMS requires Blaze |
 | Live Carrier SMS OTP | Partial | Yes | Yes | N/A | Firebase | Unit | Blocked | No | Firebase Spark plan (`BILLING_NOT_ENABLED`) |
 | Patient Onboarding & Profile | Full | Yes | Yes | Yes | Yes | Unit | Unverified E2E | Partial | No post-login edit (intentionally removed in `v0.1.11`) |
 | Medicines & Create Plan | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Needs live persistence QA |
@@ -57,8 +57,8 @@
 | Jiva AI (`OpenAiSkydiveProvider`) | Full | Yes | Yes (`d71816c`) | RLS context | Yes + `429` (`20/min`) | Unit | **PASS (`201`, `has108: true`, `answerLen: 70`)** | Pending | Live authenticated E2E verified (`2026-12-31`) |
 | Legal Pages (Privacy / Terms) | Full | Links in Help | Yes | N/A | Public | Unit | **Yes** (`HTTP 200`) | Pending | Legal counsel review recommended |
 | In-App APK Updater | Full | Yes | GitHub Releases | N/A | SHA-256 + Cert | Unit | **Yes** (`HTTP 200`) | **Yes** (confirmed updating on device) | Silent install intentionally disallowed |
-| Admin Portal (`apps/admin`) | **Full** | Firebase Phone OTP (`ADMIN` RBAC) | Yes | Yes | `ADMIN` RBAC | Build | **Deployed (`https://jiya-one-admin.vercel.app`)** | N/A | Add `jiya-one-admin.vercel.app` to Firebase Authorized Domains & test live login |
-| Pharmacy Portal (`apps/pharmacy`) | **Full** | Firebase Phone OTP (`PHARMACIST` RBAC) | Yes | Yes | Partner RLS | Build | **Deployed (`https://jiya-one-pharmacy.vercel.app`)** | N/A | Add `jiya-one-pharmacy.vercel.app` to Firebase Authorized Domains & test live login |
+| Admin Portal (`apps/admin`) | **Full** | Firebase Phone OTP (`ADMIN` RBAC) | Yes | Yes | `ADMIN` RBAC | Build | **PASS (`https://jiya-one-admin.vercel.app`, human OTP/RBAC confirmed `working`)** | N/A | Dedicated `ADMIN` account login pending role assignment |
+| Pharmacy Portal (`apps/pharmacy`) | **Full** | Firebase Phone OTP (`PHARMACIST` RBAC) | Yes | Yes | Partner RLS | Build | **PASS (`https://jiya-one-pharmacy.vercel.app`, human OTP/RBAC confirmed `working`)** | N/A | Dedicated `PHARMACIST` account login pending role assignment |
 | Partner/Provider Onboarding | Partial | Pharmacy wired (`v0.1.12`) | `POST /partners/pharmacies` | Yes | Yes | Unit | Pending live QA | Pending | Provider org submission & licence doc upload to R2 still pending |
 | Payments & Billing | **Missing** | No | No | No | No | No | No | No | Intentionally deferred post-pilot (`T-27`) |
 | Phone Change / Recovery | **Missing** | No | No | No | No | No | No | No | Post-pilot (`T-24`) |
