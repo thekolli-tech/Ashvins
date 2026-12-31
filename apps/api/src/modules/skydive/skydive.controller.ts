@@ -10,7 +10,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { skydiveQuerySchema } from '@g-health/validation';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser } from '../auth/decorators';
-import { SkydiveService } from './skydive.service';
+import { classifySkydiveSafety, SkydiveService } from './skydive.service';
 
 export const JIVA_RATE_LIMIT_MAX_REQUESTS = 20;
 export const JIVA_RATE_LIMIT_WINDOW_MS = 60_000;
@@ -55,6 +55,10 @@ export class SkydiveController {
         message: 'Validation failed',
         issues: parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
       });
+    }
+    // Urgent emergency safety classification MUST NEVER be blocked by LLM quota exhaustion.
+    if (classifySkydiveSafety(parsed.data.prompt) === 'urgent_symptom_escalation') {
+      return this.skydiveService.query(user, parsed.data.prompt, parsed.data.locale);
     }
     const quota = this.limiter.consume(user.id);
     if (!quota.allowed) {

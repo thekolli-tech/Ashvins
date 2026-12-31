@@ -2,7 +2,7 @@ import type { AuditService } from '../audit/audit.service';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import type { DatabaseService } from '../database/database.service';
 import { classifySkydiveSafety, SkydiveService } from './skydive.service';
-import { PerUserSlidingWindowLimiter } from './skydive.controller';
+import { PerUserSlidingWindowLimiter, SkydiveController } from './skydive.controller';
 
 describe('Skydive safety guardrails', () => {
   const user: AuthenticatedUser = {
@@ -74,5 +74,46 @@ describe('Skydive safety guardrails', () => {
 
     // Window expiry restores quota
     expect(limiter.consume('user-a', t0 + 61_000).allowed).toBe(true);
+  });
+
+  it('never blocks urgent emergency escalation messages when rate-limit quota is exhausted', async () => {
+    const dbService = {
+      withRls: jest.fn().mockResolvedValue([]),
+    } as unknown as DatabaseService;
+    const service = new SkydiveService(dbService, {} as AuditService);
+    const realQuery = service.query.bind(service);
+    jest.spyOn(service, 'query').mockImplementation((u, prompt, locale) => {
+      if (classifySkydiveSafety(prompt) === 'urgent_symptom_escalation') {
+        return realQuery(u, prompt, locale);
+      }
+      return Promise.resolve({
+        answer: 'stub',
+        sourceType: 'AI_EXPLANATION',
+        safetyRefusal: false,
+        safetyCategory: 'safe_faq',
+        citations: [],
+        disclaimer: 'stub',
+      });
+    });
+    const controller = new SkydiveController(service);
+
+    // Exhaust the 20 req/min quota with benign prompts
+    for (let i = 0; i < 20; i += 1) {
+      await controller.query(user, { prompt: 'Show my next appointment', locale: 'en' });
+    }
+
+    // 21st benign prompt must be rejected with HTTP 429
+    expect(() =>
+      controller.query(user, { prompt: 'Show my next appointment', locale: 'en' }),
+    ).toThrow(/Too many Jiva requests/);
+
+    // Emergency prompt MUST still succeed immediately with urgent safety escalation (108/112)
+    const urgent = await controller.query(user, {
+      prompt: 'I have severe chest pain right now',
+      locale: 'en',
+    });
+    expect(urgent.safetyRefusal).toBe(true);
+    expect(urgent.safetyCategory).toBe('urgent_symptom_escalation');
+    expect(urgent.answer).toContain('108');
   });
 });
