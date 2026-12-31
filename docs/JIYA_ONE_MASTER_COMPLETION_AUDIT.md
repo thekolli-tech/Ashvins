@@ -108,7 +108,12 @@ Module weights reflect real Phase 1 healthcare product scope (sum = `100%`):
   - `v0.1.14` (`versionCode: 15`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`): **`PASS`** (install, launch PID `30257`, `0` crashes, `ALLOW_BACKUP` absent, `FirebaseApp` initialized, live login via `+91 70130 10045` / `123456`).
   - **FCM Token Registration (`GET /api/v1/devices`):** **`PASS`** (`HTTP 200`, `platform: "android"`, `appVersion: "0.1.14"`, `hasPushToken: true`, `revokedAt: null`).
   - **Notification Permission (`POST_NOTIFICATIONS`):** **`FAIL (App Defect)`** — `granted=false` on Android 16 (`PermissionsAndroid.request(POST_NOTIFICATIONS)` needed in `native-fcm.ts`).
-  - **`v0.1.15` (`versionCode: 16`, SHA-256 `44319609505f0e927f0ff95f6a4fa8ff907255affb3e7f277996e982c1ff5163`):** **`PASS`** on in-place upgrade over `v0.1.14` (`adb install -r → Success`, same V2 cert, data preserved, PID `10442`, `0` crashes, `ALLOW_BACKUP` absent, `PushMessagingRegistrarProxy` active). `POST_NOTIFICATIONS` prompt & actual push/reboot QA still pending on-device confirmation (`RD-05` remains **`PARTIAL`**).
+  - **`v0.1.15` (`versionCode: 16`, SHA-256 `44319609505f0e927f0ff95f6a4fa8ff907255affb3e7f277996e982c1ff5163`):**
+    - In-place upgrade over `v0.1.14` (`adb install -r`): **`PASS`** (data preserved, PID `10442`, `0` crashes, `ALLOW_BACKUP` absent).
+    - **`POST_NOTIFICATIONS` permission:** **`PASS`** (`granted=true, flags=[ USER_SET|... ]`, `AppSettings importance=DEFAULT userSet=true` — user tapped **Allow** in-app).
+    - **In-flight FCM deduplication (`GET /api/v1/devices`):** **`PASS`** (single `appVersion: "0.1.15"` registration at `11:21:37.553Z`, `hasPushToken: true`).
+    - **Actual FCM push receipt / tap routing:** **`NOT TESTED`** (no external test-push API endpoint exposed; private keys never extracted).
+    - **Exact-alarm reminder & reboot rescheduling:** **`NOT TESTED`** (`SCHEDULE_EXACT_ALARM` appops `default`; awaiting on-device reminder + reboot cycle). `RD-05` remains **`PARTIAL`**.
   - **Actual Push Display, Alarm Fire & Post-Reboot Rescheduling:** **`NOT TESTED`** (blocked until `POST_NOTIFICATIONS` is granted and a test reminder + reboot cycle is run).
 
 ---
