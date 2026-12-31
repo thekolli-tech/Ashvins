@@ -49,7 +49,7 @@
 | Medicines & Create Plan | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Needs live persistence QA |
 | Appointments & Cancel | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Create/reschedule UI not built on mobile |
 | Android Exact Alarms / Reboot | Full | Native | N/A | N/A | Local | Unit | N/A | **No** | Needs physical reboot & Doze QA |
-| Health Vault (Private R2) | Full | **Full (`v0.1.13`)** | Yes (`a5bedaf` deployed) | Yes | Yes | Unit + NIST SHA-256 | **PASS (Live `PUT 200` → `complete 201` → `GET 200` → SHA-256 match → `DELETE 200`)** | Pending device QA | Cross-user `TOKEN_B` test optional |
+| Health Vault (Private R2) | Full | **Full (`v0.1.13`)** | Yes (`a5bedaf` deployed) | Yes | Yes | Unit + NIST SHA-256 | **PASS (Live `PUT 200` → `complete 201` → `GET 200` → SHA-256 match → Cross-user list/dl/delete `false`/`404`/`404` → `DELETE 200` → `404`)** | Pending device QA | Verified live (`2026-12-31`); temporary 2nd test phone removed immediately afterward |
 | Consent & Privacy Controls | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live grant/revoke E2E pending |
 | Guardian Relationships | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live invite/accept E2E pending |
 | Care Alerts & Escalation | Full | Yes | `EscalationService` → `CareAlertsService` idempotent FCM | Yes | Yes | Unit + Integration (`escalation-push.integration.spec.ts`) | Ready | **No** | Needs `@react-native-firebase/messaging` + physical device FCM QA |
