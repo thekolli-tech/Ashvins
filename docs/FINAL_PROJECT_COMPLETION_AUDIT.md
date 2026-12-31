@@ -1,11 +1,11 @@
 # JIYA ONE — Final Project Completion Audit (Evidence-Based)
 
 **Audit Date:** `2026-12-31`  
-**Git Branch / HEAD:** `main` @ `d71816ca7045bb0e6c16eee2b74ad407aa3a7c17`  
+**Git Branch / HEAD:** `main` @ `839e3d35f30efd2a66bd605ea8332aaa3d5e8dbf`  
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
 **Live Backend:** `https://jiya-one-api.onrender.com` (deploy `dep-dcqfil8ae00c73fqsu7g` @ `d71816c`)  
-**Latest Live Android Release:** **`v0.1.11` (`versionCode: 12`)** *(supersedes `v0.1.6` referenced in the audit request; `v0.1.1` through `v0.1.11` are all published on GitHub Releases)*
+**Latest Live Android Release:** **`v0.1.12` (`versionCode: 13`)** — workflow `52929200330`, `68,310,001` B, SHA-256 `d9691ededb59c3a7df8e8c8329bfd71676c115cacb6f0b5f359f1ec93972a519` *(Health Vault wired to real private R2 upload/download/delete with pure-JS SHA-256; Pharmacy onboarding wired to `POST /api/v1/partners/pharmacies`)*
 
 ---
 
@@ -49,7 +49,7 @@
 | Medicines & Create Plan | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Needs live persistence QA |
 | Appointments & Cancel | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Create/reschedule UI not built on mobile |
 | Android Exact Alarms / Reboot | Full | Native | N/A | N/A | Local | Unit | N/A | **No** | Needs physical reboot & Doze QA |
-| Health Vault (Private R2) | Full | Picker only | Yes (`deleteObject` incl.) | Yes | Yes | Unit | Configured (`r2Storage: "configured"`) | **No** | Vault screen picks locally (`vault.tsx` still not wired to signed PUT/GET/complete) |
+| Health Vault (Private R2) | Full | **Full (`v0.1.12`)** | Yes (`deleteObject` incl.) | Yes | Yes | Unit + NIST SHA-256 | Configured (`r2Storage: "configured"`) | Pending live QA | Run authenticated E2E proof (`T-04`) |
 | Consent & Privacy Controls | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live grant/revoke E2E pending |
 | Guardian Relationships | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live invite/accept E2E pending |
 | Care Alerts & Escalation | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | **No** | No background cron worker triggering real FCM |
@@ -59,7 +59,7 @@
 | In-App APK Updater | Full | Yes | GitHub Releases | N/A | SHA-256 + Cert | Unit | **Yes** (`HTTP 200`) | **Yes** (confirmed updating on device) | Silent install intentionally disallowed |
 | Admin Portal (`apps/admin`) | Partial | SPA (token paste) | Yes | Yes | `ADMIN` RBAC | Build | **Not deployed** | N/A | Needs hosting + real browser login |
 | Pharmacy Portal (`apps/pharmacy`) | Partial | SPA (token paste) | Yes | Yes | Partner RLS | Build | **Not deployed** | N/A | Needs hosting + real browser login |
-| Partner/Provider Onboarding | Partial | Form only | `POST /partners/pharmacies` | Yes | Yes | Unit | No | No | `onboarding.tsx` does not submit to API or R2 |
+| Partner/Provider Onboarding | Partial | Pharmacy wired (`v0.1.12`) | `POST /partners/pharmacies` | Yes | Yes | Unit | Pending live QA | Pending | Provider org submission & licence doc upload to R2 still pending |
 | Payments & Billing | **Missing** | No | No | No | No | No | No | No | Intentionally deferred post-pilot (`T-27`) |
 | Phone Change / Recovery | **Missing** | No | No | No | No | No | No | No | Post-pilot (`T-24`) |
 | Privacy-Safe Analytics | **Missing** | No | No | No | No | No | No | No | Post-pilot (`T-26`) |
