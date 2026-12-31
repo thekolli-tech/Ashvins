@@ -1,11 +1,11 @@
 # JIYA ONE — Final Project Completion Audit (Evidence-Based)
 
 **Audit Date:** `2026-12-31`  
-**Git Branch / HEAD:** `main` @ `839e3d35f30efd2a66bd605ea8332aaa3d5e8dbf`  
+**Git Branch / HEAD:** `main` @ `edea0eb6b48d9f178f5920b922556e4d64b34ecc`  
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
 **Live Backend:** `https://jiya-one-api.onrender.com` (deploy `dep-dcqfil8ae00c73fqsu7g` @ `d71816c`)  
-**Latest Live Android Release:** **`v0.1.12` (`versionCode: 13`)** — workflow `52929200330`, `68,310,001` B, SHA-256 `d9691ededb59c3a7df8e8c8329bfd71676c115cacb6f0b5f359f1ec93972a519` *(Health Vault wired to real private R2 upload/download/delete with pure-JS SHA-256; Pharmacy onboarding wired to `POST /api/v1/partners/pharmacies`)*
+**Latest Live Android Release:** **`v0.1.13` (`versionCode: 14`)** — workflow `52933178057`, `68,527,736` B, SHA-256 `8d9528057b077167cabc9a06b9658bad54d6c250dd0de2f6e383627f726498b2` *(includes `@react-native-firebase/messaging@^21.14.0`, Health Vault private R2 upload/download/delete, and Pharmacy API wiring)*
 
 ---
 
@@ -53,7 +53,7 @@
 | Consent & Privacy Controls | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live grant/revoke E2E pending |
 | Guardian Relationships | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live invite/accept E2E pending |
 | Care Alerts & Escalation | Full | Yes | `EscalationService` → `CareAlertsService` idempotent FCM | Yes | Yes | Unit + Integration (`escalation-push.integration.spec.ts`) | Ready | **No** | Needs `@react-native-firebase/messaging` + physical device FCM QA |
-| Devices & FCM Push Sender | Partial | Partial | `sendPushNotification()` | Yes | Yes | Unit | Firebase ready | **No** | Mobile FCM token registration not wired |
+| Devices & FCM Push Sender | **Full (`v0.1.13`)** | `@react-native-firebase/messaging` | `sendPushNotification()` | Yes | Yes | Unit + Integration | Firebase ready | **No** | Verify live push receipt & reboot alarms on physical Android device |
 | Jiva AI (`OpenAiSkydiveProvider`) | Full | Yes | Yes (`d71816c`) | RLS context | Yes + `429` (`20/min`) | Unit | Configured | Pending | Authenticated live AI E2E pending |
 | Legal Pages (Privacy / Terms) | Full | Links in Help | Yes | N/A | Public | Unit | **Yes** (`HTTP 200`) | Pending | Legal counsel review recommended |
 | In-App APK Updater | Full | Yes | GitHub Releases | N/A | SHA-256 + Cert | Unit | **Yes** (`HTTP 200`) | **Yes** (confirmed updating on device) | Silent install intentionally disallowed |
