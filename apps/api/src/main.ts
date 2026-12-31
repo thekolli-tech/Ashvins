@@ -47,6 +47,7 @@ async function bootstrap() {
   const corsOrigins = Array.from(
     new Set([
       ...configuredOrigins,
+      'https://ashvins-sand.vercel.app',
       'https://jiya-one-admin.vercel.app',
       'https://jiya-one-pharmacy.vercel.app',
     ]),
