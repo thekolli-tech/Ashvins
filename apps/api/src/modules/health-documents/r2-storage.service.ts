@@ -46,6 +46,9 @@ export class R2StorageService {
       region: process.env.R2_REGION ?? 'auto',
       endpoint,
       forcePathStyle: true,
+      // Avoid AWS SDK v3.729+ auto CRC32 checksum headers that break Cloudflare R2 presigned PUT URLs.
+      requestChecksumCalculation: 'WHEN_REQUIRED',
+      responseChecksumValidation: 'WHEN_REQUIRED',
       credentials: {
         accessKeyId: process.env.R2_ACCESS_KEY_ID!,
         secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,
@@ -97,7 +100,6 @@ export class R2StorageService {
       Bucket: process.env.R2_BUCKET_NAME!,
       Key: params.storageKey,
       ContentType: params.mimeType,
-      Metadata: { sha256: params.checksumSha256.toLowerCase() },
     });
     const url = await getSignedUrl(client, cmd, { expiresIn: ttl });
     return { url, expiresInSeconds: ttl };
