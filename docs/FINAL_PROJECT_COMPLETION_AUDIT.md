@@ -48,17 +48,17 @@
 | Patient Onboarding & Profile | Full | Yes | Yes | Yes | Yes | Unit | Unverified E2E | Partial | No post-login edit (intentionally removed in `v0.1.11`) |
 | Medicines & Create Plan | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Needs live persistence QA |
 | Appointments & Cancel | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Create/reschedule UI not built on mobile |
-| Android Exact Alarms / Reboot | Full | Native | N/A | N/A | Local | Unit | N/A | **No** | Needs physical reboot & Doze QA |
+| Android Exact Alarms / Reboot | Full | Native (`exported="false"`) | N/A | N/A | Local | Unit | N/A | **DEFERRED** | Physical reboot & Doze QA deferred by release decision |
 | Health Vault (Private R2) | Full | **Full (`v0.1.13`)** | Yes (`a5bedaf` deployed) | Yes | Yes | Unit + NIST SHA-256 | **PASS (Live `PUT 200` → `complete 201` → `GET 200` → SHA-256 match → Cross-user list/dl/delete `false`/`404`/`404` → `DELETE 200` → `404`)** | Pending device QA | Verified live (`2026-12-31`); temporary 2nd test phone removed immediately afterward |
 | Consent & Privacy Controls | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live grant/revoke E2E pending |
 | Guardian Relationships | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live invite/accept E2E pending |
 | Care Alerts & Escalation | Full | Yes | `EscalationService` → `CareAlertsService` idempotent FCM | Yes | Yes | Unit + Integration (`escalation-push.integration.spec.ts`) | Ready | **No** | Needs `@react-native-firebase/messaging` + physical device FCM QA |
-| Devices & FCM Push Sender | **Full (`v0.1.13`)** | `@react-native-firebase/messaging` | `sendPushNotification()` | Yes | Yes | Unit + Integration | Firebase ready | **No** | Verify live push receipt & reboot alarms on physical Android device |
+| Devices & FCM Push Sender | **Full (`v0.1.13`)** | `@react-native-firebase/messaging` | `sendPushNotification()` | Yes | Yes | Unit + Integration | Firebase ready | **DEFERRED** | Physical-device FCM receipt deferred by release decision |
 | Jiva AI (`OpenAiSkydiveProvider`) | Full | Yes | Yes (`d71816c`) | RLS context | Yes + `429` (`20/min`) | Unit | **PASS (`201`, `has108: true`, `answerLen: 70`)** | Pending | Live authenticated E2E verified (`2026-12-31`) |
 | Legal Pages (Privacy / Terms) | Full | Links in Help | Yes | N/A | Public | Unit | **Yes** (`HTTP 200`) | Pending | Legal counsel review recommended |
 | In-App APK Updater | Full | Yes | GitHub Releases | N/A | SHA-256 + Cert | Unit | **Yes** (`HTTP 200`) | **Yes** (confirmed updating on device) | Silent install intentionally disallowed |
-| Admin Portal (`apps/admin`) | **Full** | Firebase Phone OTP (`ADMIN` RBAC) | Yes | Yes | `ADMIN` RBAC | Build | **PASS (`https://jiya-one-admin.vercel.app`, human OTP/RBAC confirmed `working`)** | N/A | Dedicated `ADMIN` account login pending role assignment |
-| Pharmacy Portal (`apps/pharmacy`) | **Full** | Firebase Phone OTP (`PHARMACIST` RBAC) | Yes | Yes | Partner RLS | Build | **PASS (`https://jiya-one-pharmacy.vercel.app`, human OTP/RBAC confirmed `working`)** | N/A | Dedicated `PHARMACIST` account login pending role assignment |
+| Admin Portal (`apps/admin`) | **Full** | Firebase Phone OTP (`ADMIN` RBAC) | Yes | Yes | `ADMIN` RBAC | Build | **PASS (`https://jiya-one-admin.vercel.app`, verbatim wrong-role rejection `"Access denied. This portal requires the ADMIN role."`)** | N/A | Dedicated `ADMIN` account login pending role assignment |
+| Pharmacy Portal (`apps/pharmacy`) | **Full** | Firebase Phone OTP (`PHARMACIST` RBAC) | Yes | Yes | Partner RLS | Build | **PASS (`https://jiya-one-pharmacy.vercel.app`, verbatim wrong-role rejection `"Access denied. This portal requires the PHARMACIST role."`)** | N/A | Dedicated `PHARMACIST` account login pending role assignment |
 | Partner/Provider Onboarding | Partial | Pharmacy wired (`v0.1.12`) | `POST /partners/pharmacies` | Yes | Yes | Unit | Pending live QA | Pending | Provider org submission & licence doc upload to R2 still pending |
 | Payments & Billing | **Missing** | No | No | No | No | No | No | No | Intentionally deferred post-pilot (`T-27`) |
 | Phone Change / Recovery | **Missing** | No | No | No | No | No | No | No | Post-pilot (`T-24`) |
