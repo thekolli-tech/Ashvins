@@ -1,10 +1,25 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Linking,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { DocumentType, HealthDocumentView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
-import { formatFileSize, pickAllowedDocument } from '../../src/services/document-picker';
+import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
+import {
+  formatFileSize,
+  MAX_DOCUMENT_SIZE_BYTES,
+  pickAllowedDocument,
+} from '../../src/services/document-picker';
+import { sha256Hex } from '../../src/services/sha256';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, StatusPill } from '../../src/components/AppShell';
 import { SkeletonBlock } from '../../src/components/Motion';
@@ -17,20 +32,32 @@ const CATEGORIES: Array<{ id: 'all' | DocumentType; label: string }> = [
   { id: 'bill', label: 'Bills' },
 ];
 
+type AllowedMime = 'application/pdf' | 'image/jpeg' | 'image/png' | 'image/webp';
+
 export default function HealthVaultScreen() {
   const t = getMessages('en');
   const { theme } = useTheme();
+  const { isDevPreview } = useAuth();
   const [docs, setDocs] = useState<HealthDocumentView[]>([]);
   const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const [busyDocId, setBusyDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [uploadNotice, setUploadNotice] = useState<string | null>(null);
+  const [uploadNotice, setUploadNotice] = useState<{
+    tone: 'success' | 'warning' | 'danger';
+    label: string;
+    message: string;
+  } | null>(null);
   const [category, setCategory] = useState<'all' | DocumentType>('all');
   const [query, setQuery] = useState('');
 
   useEffect(() => {
     mobileApiClient
       .listHealthDocuments()
-      .then(setDocs)
+      .then((list) => {
+        setDocs(list);
+        setError(null);
+      })
       .catch(() => setError(t.home.offlineNotice))
       .finally(() => setLoading(false));
   }, [t.home.offlineNotice]);
@@ -47,34 +74,154 @@ export default function HealthVaultScreen() {
   }, [docs, category, query]);
 
   const handleUploadPick = async () => {
+    if (uploading) return;
     setUploadNotice(null);
+
     const picked = await pickAllowedDocument();
     if (picked.status === 'cancelled') return;
     if (picked.status === 'error') {
-      setUploadNotice(picked.message);
+      setUploadNotice({ tone: 'danger', label: 'File rejected', message: picked.message });
       return;
     }
 
     const { file } = picked;
-    const item: HealthDocumentView = {
-      id: `local-${Date.now()}`,
-      patientId: 'dev-preview-profile',
-      documentType: category === 'all' ? 'lab_report' : category,
-      title: file.name,
-      description: 'Selected locally — private cloud storage (R2) is not configured yet.',
-      mimeType: file.mimeType,
-      fileSize: file.size,
-      checksumSha256: 'pending-cloud-upload',
-      sourceType: 'PATIENT_ENTERED',
-      providerName: null,
-      documentDate: new Date().toISOString().slice(0, 10),
-      uploadStatus: 'pending',
-      createdAt: new Date().toISOString(),
-    };
-    setDocs((prev) => [item, ...prev]);
-    setUploadNotice(
-      `Selected "${file.name}" (${formatFileSize(file.size)}) locally. Cloud upload to private Cloudflare R2 storage is unavailable until R2 credentials are configured.`,
-    );
+    const documentType: DocumentType = category === 'all' ? 'lab_report' : category;
+
+    // Preview-only fallback when running with preview OTP outside production auth.
+    if (isDevPreview && isPreviewOtpEnabled) {
+      const item: HealthDocumentView = {
+        id: `local-${Date.now()}`,
+        patientId: 'dev-preview-profile',
+        documentType,
+        title: file.name,
+        description: 'Selected locally in preview mode.',
+        mimeType: file.mimeType,
+        fileSize: file.size,
+        checksumSha256: 'preview-local',
+        sourceType: 'PATIENT_ENTERED',
+        providerName: null,
+        documentDate: new Date().toISOString().slice(0, 10),
+        uploadStatus: 'pending',
+        createdAt: new Date().toISOString(),
+      };
+      setDocs((prev) => [item, ...prev]);
+      setUploadNotice({
+        tone: 'warning',
+        label: 'Preview mode',
+        message: `Selected "${file.name}" (${formatFileSize(file.size)}) locally. Sign in with a real account to upload to private encrypted storage.`,
+      });
+      return;
+    }
+
+    setUploading(true);
+    let createdDocId: string | null = null;
+    try {
+      const fileResp = await fetch(file.uri);
+      const buffer = await fileResp.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+
+      if (bytes.byteLength === 0) {
+        throw new Error('The selected file appears to be empty.');
+      }
+      if (bytes.byteLength > MAX_DOCUMENT_SIZE_BYTES) {
+        throw new Error('File exceeds the 10 MB limit. Please select a smaller document.');
+      }
+
+      const checksumSha256 = sha256Hex(bytes);
+      const title = file.name.trim().slice(0, 120) || 'Health document';
+
+      const meta = await mobileApiClient.createHealthDocumentMetadata({
+        documentType,
+        title,
+        mimeType: file.mimeType as AllowedMime,
+        fileSize: bytes.byteLength,
+        checksumSha256,
+        sourceType: 'PATIENT_ENTERED',
+        documentDate: new Date().toISOString().slice(0, 10),
+      });
+      createdDocId = meta.id;
+
+      const signedUpload = await mobileApiClient.getHealthDocumentUploadUrl(meta.id);
+      const putResp = await fetch(signedUpload.url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': file.mimeType,
+        },
+        body: bytes,
+      });
+
+      if (!putResp.ok) {
+        throw new Error(`Private storage rejected the upload (HTTP ${putResp.status}).`);
+      }
+
+      const completed = await mobileApiClient.completeHealthDocumentUpload(meta.id);
+      setDocs((prev) => [completed, ...prev.filter((d) => d.id !== completed.id)]);
+      setError(null);
+      setUploadNotice({
+        tone: 'success',
+        label: 'Uploaded securely',
+        message: `"${completed.title}" (${formatFileSize(completed.fileSize)}) is now stored privately in your Health Vault.`,
+      });
+    } catch (err: unknown) {
+      if (createdDocId) {
+        await mobileApiClient.deleteHealthDocument(createdDocId).catch(() => undefined);
+      }
+      setUploadNotice({
+        tone: 'danger',
+        label: 'Upload failed',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Unable to upload document right now. Please check your connection and try again.',
+      });
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDownload = async (doc: HealthDocumentView) => {
+    if (busyDocId || doc.uploadStatus !== 'uploaded') return;
+    setBusyDocId(doc.id);
+    setUploadNotice(null);
+    try {
+      const signed = await mobileApiClient.getHealthDocumentDownloadUrl(doc.id);
+      await Linking.openURL(signed.url);
+    } catch (err: unknown) {
+      setUploadNotice({
+        tone: 'danger',
+        label: 'Download failed',
+        message: err instanceof Error ? err.message : 'Unable to open this document right now.',
+      });
+    } finally {
+      setBusyDocId(null);
+    }
+  };
+
+  const handleDelete = async (doc: HealthDocumentView) => {
+    if (busyDocId) return;
+    if (doc.id.startsWith('local-')) {
+      setDocs((prev) => prev.filter((item) => item.id !== doc.id));
+      return;
+    }
+    setBusyDocId(doc.id);
+    setUploadNotice(null);
+    try {
+      await mobileApiClient.deleteHealthDocument(doc.id);
+      setDocs((prev) => prev.filter((item) => item.id !== doc.id));
+      setUploadNotice({
+        tone: 'success',
+        label: 'Removed',
+        message: `"${doc.title}" was removed from your Health Vault.`,
+      });
+    } catch (err: unknown) {
+      setUploadNotice({
+        tone: 'danger',
+        label: 'Delete failed',
+        message: err instanceof Error ? err.message : 'Unable to delete this document right now.',
+      });
+    } finally {
+      setBusyDocId(null);
+    }
   };
 
   return (
@@ -84,8 +231,17 @@ export default function HealthVaultScreen() {
       title={t.vault.title}
       subtitle={t.vault.privateNotice}
       rightAction={
-        <Pressable accessibilityRole="button" onPress={() => void handleUploadPick()} style={styles.uploadBtn}>
-          <Text style={styles.uploadBtnText}>+ Upload</Text>
+        <Pressable
+          accessibilityRole="button"
+          disabled={uploading}
+          onPress={() => void handleUploadPick()}
+          style={[styles.uploadBtn, uploading && styles.uploadBtnDisabled]}
+        >
+          {uploading ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <Text style={styles.uploadBtnText}>+ Upload</Text>
+          )}
         </Pressable>
       }
     >
@@ -126,9 +282,22 @@ export default function HealthVaultScreen() {
       </View>
 
       {uploadNotice ? (
-        <View style={[styles.noticeBanner, { borderColor: 'rgba(245,158,11,0.35)', backgroundColor: theme.surfaceAlt }]}>
-          <StatusPill label="Storage status" tone="warning" />
-          <Text style={[styles.body, { color: theme.textSecondary }]}>{uploadNotice}</Text>
+        <View
+          style={[
+            styles.noticeBanner,
+            {
+              borderColor:
+                uploadNotice.tone === 'success'
+                  ? 'rgba(16,185,129,0.35)'
+                  : uploadNotice.tone === 'danger'
+                    ? 'rgba(239,68,68,0.35)'
+                    : 'rgba(245,158,11,0.35)',
+              backgroundColor: theme.surfaceAlt,
+            },
+          ]}
+        >
+          <StatusPill label={uploadNotice.label} tone={uploadNotice.tone} />
+          <Text style={[styles.body, { color: theme.textSecondary }]}>{uploadNotice.message}</Text>
         </View>
       ) : null}
 
@@ -158,30 +327,59 @@ export default function HealthVaultScreen() {
       {/* Structured Document Library Table/Rows */}
       {!loading && filtered.length > 0 ? (
         <View style={[styles.library, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          {filtered.map((d, idx) => (
-            <View
-              key={d.id}
-              style={[styles.docRow, idx > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}
-            >
-              <View style={[styles.typeBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
-                <Text style={[styles.typeText, { color: theme.textMuted }]}>
-                  {d.mimeType.includes('pdf') ? 'PDF' : 'IMG'}
-                </Text>
+          {filtered.map((d, idx) => {
+            const isBusy = busyDocId === d.id;
+            const isUploaded = d.uploadStatus === 'uploaded';
+            return (
+              <View
+                key={d.id}
+                style={[styles.docRow, idx > 0 && { borderTopWidth: 1, borderTopColor: theme.border }]}
+              >
+                <View style={styles.docMain}>
+                  <View style={[styles.typeBadge, { backgroundColor: theme.surfaceAlt, borderColor: theme.border }]}>
+                    <Text style={[styles.typeText, { color: theme.textMuted }]}>
+                      {d.mimeType.includes('pdf') ? 'PDF' : 'IMG'}
+                    </Text>
+                  </View>
+                  <View style={styles.docCopy}>
+                    <Text numberOfLines={1} style={[styles.docTitle, { color: theme.text }]}>
+                      {d.title}
+                    </Text>
+                    <Text style={[styles.docMeta, { color: theme.textMuted }]}>
+                      {d.documentType.replace('_', ' ')} · {d.documentDate ?? 'Undated'} · {formatFileSize(d.fileSize)}
+                    </Text>
+                  </View>
+                  <StatusPill
+                    label={isUploaded ? 'private' : d.id.startsWith('local-') ? 'local only' : d.uploadStatus}
+                    tone={isUploaded ? 'success' : 'warning'}
+                  />
+                </View>
+
+                <View style={styles.docActions}>
+                  {isUploaded ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      disabled={Boolean(busyDocId)}
+                      onPress={() => void handleDownload(d)}
+                      style={[styles.actionBtn, { borderColor: theme.border, backgroundColor: theme.surfaceAlt }]}
+                    >
+                      <Text style={[styles.actionText, { color: theme.text }]}>
+                        {isBusy ? 'Opening…' : 'Open'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
+                  <Pressable
+                    accessibilityRole="button"
+                    disabled={Boolean(busyDocId)}
+                    onPress={() => void handleDelete(d)}
+                    style={[styles.actionBtn, styles.deleteBtn]}
+                  >
+                    <Text style={styles.deleteText}>{isBusy ? 'Working…' : 'Delete'}</Text>
+                  </Pressable>
+                </View>
               </View>
-              <View style={styles.docCopy}>
-                <Text numberOfLines={1} style={[styles.docTitle, { color: theme.text }]}>
-                  {d.title}
-                </Text>
-                <Text style={[styles.docMeta, { color: theme.textMuted }]}>
-                  {d.documentType.replace('_', ' ')} · {d.documentDate ?? 'Undated'} · {formatFileSize(d.fileSize)}
-                </Text>
-              </View>
-              <StatusPill
-                label={d.uploadStatus === 'pending' ? 'local only' : d.uploadStatus}
-                tone={d.uploadStatus === 'pending' ? 'warning' : 'success'}
-              />
-            </View>
-          ))}
+            );
+          })}
         </View>
       ) : null}
     </AppShell>
@@ -189,7 +387,16 @@ export default function HealthVaultScreen() {
 }
 
 const styles = StyleSheet.create({
-  uploadBtn: { height: 36, paddingHorizontal: 14, borderRadius: 999, backgroundColor: brandColors.pulseOrange, justifyContent: 'center' },
+  uploadBtn: {
+    height: 36,
+    minWidth: 88,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: brandColors.pulseOrange,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  uploadBtnDisabled: { opacity: 0.7 },
   uploadBtnText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontSize: 13, fontWeight: '600' },
   searchInput: { minHeight: 44, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, fontFamily: fontFamilies.sans, fontSize: 14 },
   catRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -202,10 +409,16 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: fontFamilies.display, fontSize: 17, fontWeight: '700' },
   emptySub: { fontFamily: fontFamilies.sans, fontSize: 13.5, textAlign: 'center', lineHeight: 20 },
   library: { borderWidth: 1, borderRadius: 20, overflow: 'hidden' },
-  docRow: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 14 },
+  docRow: { gap: 10, padding: 14 },
+  docMain: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   typeBadge: { width: 42, height: 42, borderRadius: 11, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   typeText: { fontFamily: fontFamilies.display, fontSize: 10.5, fontWeight: '700' },
   docCopy: { flex: 1, gap: 2 },
   docTitle: { fontFamily: fontFamilies.display, fontSize: 15, fontWeight: '600' },
   docMeta: { fontFamily: fontFamilies.sans, fontSize: 12.5 },
+  docActions: { flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+  actionBtn: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 6 },
+  actionText: { fontFamily: fontFamilies.display, fontSize: 12, fontWeight: '600' },
+  deleteBtn: { borderColor: 'rgba(239,68,68,0.3)', backgroundColor: 'rgba(239,68,68,0.08)' },
+  deleteText: { fontFamily: fontFamilies.display, fontSize: 12, fontWeight: '600', color: '#DC2626' },
 });

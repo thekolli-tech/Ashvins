@@ -225,7 +225,20 @@ export default function OnboardingScreen() {
       if (!/^\d{6}$/.test(pinCode.trim())) return setError('Please enter a valid 6-digit PIN code.');
       if (!email.trim().includes('@')) return setError('Please enter a valid email address.');
       if (!licenceFile) return setError('Please upload your drug licence (PDF or photo).');
-      setView('pending');
+      setSaving(true);
+      try {
+        if (!(isDevPreview && isPreviewOtpEnabled)) {
+          await mobileApiClient.registerPharmacy({
+            name: storeName.trim(),
+            registrationNumber: drugLicence.trim(),
+          });
+        }
+        setView('pending');
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : 'Unable to submit pharmacy registration.');
+      } finally {
+        setSaving(false);
+      }
       return;
     }
 
