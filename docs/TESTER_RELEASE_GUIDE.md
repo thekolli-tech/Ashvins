@@ -16,10 +16,15 @@
 - **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.12` for seamless in-app auto-update).
 - **What's Changed in v0.1.13:** Added native `@react-native-firebase/messaging@^21.14.0` (`native-fcm.ts` + tests) with permission requests, FCM token acquisition & deduplicated `POST /api/v1/devices/register`, token-refresh re-registration, logout cache cleanup, foreground/background handlers, duplicate `messageId` suppression, and safe notification-tap routing. Preserves all exact-alarm medicine reminders and `v0.1.12` R2 Health Vault + Pharmacy API wiring.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
-- **Backend Status:** All 4 Render dependencies are live on `dep-dcqfil8ae00c73fqsu7g` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
-- **Web Portals (Firebase Phone OTP + strict RBAC):**
-  - **Admin Portal:** https://jiya-one-admin.vercel.app (`ADMIN` role required; token-paste login removed)
-  - **Pharmacy Portal:** https://jiya-one-pharmacy.vercel.app (`PHARMACIST` role required; token-paste login removed)
+- **Backend Status:** All 4 Render dependencies are live on **`dep-dcr1nrlckfvc73avjon0` (`1e1df64`)** (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`). Live CORS `GET` & `OPTIONS` verified for both Vercel portal origins.
+- **Web Portals (Firebase Phone OTP + strict RBAC, GitHub auto-deploy disconnected to prevent Expo overwrite):**
+  - **Admin Portal:** https://jiya-one-admin.vercel.app (`ADMIN` role required; token-paste login removed; human browser reCAPTCHA required for live OTP verification)
+  - **Pharmacy Portal:** https://jiya-one-pharmacy.vercel.app (`PHARMACIST` role required; token-paste login removed; human browser reCAPTCHA required for live OTP verification)
+- **Human-Assisted Portal OTP Verification Procedure:**
+  1. Open https://jiya-one-admin.vercel.app → **Partner Verification**. Confirm **API Connected** badge (CORS green) and **Admin Sign In (Firebase Phone OTP)** form.
+  2. Sign in with `+91 70130 10045` / `123456` (complete reCAPTCHA if prompted). Expected: **wrong-role rejection** (`Access denied. This portal requires the ADMIN role.`) and remains signed out.
+  3. Repeat on https://jiya-one-pharmacy.vercel.app → **Auth Session**. Expected: **wrong-role rejection** (`Access denied. This portal requires the PHARMACIST role.`) and remains signed out.
+  4. Once an `ADMIN` / `PHARMACIST` account is assigned via `POST /api/v1/admin/users/:userId/roles`, verify login, page refresh persistence, and **Sign out**.
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
 ## Installation Instructions (Android 10+)

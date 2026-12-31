@@ -1,11 +1,11 @@
 # JIYA ONE — Final Project Completion Audit (Evidence-Based)
 
 **Audit Date:** `2026-12-31`  
-**Git Branch / HEAD:** `main` @ `edea0eb6b48d9f178f5920b922556e4d64b34ecc`  
+**Git Branch / HEAD:** `main` @ `1e1df64e3d4e664802387d27a5395fcc7cfa054f`  
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
-**Live Backend:** `https://jiya-one-api.onrender.com` (deploy `dep-dcqfil8ae00c73fqsu7g` @ `d71816c`)  
-**Latest Live Android Release:** **`v0.1.13` (`versionCode: 14`)** — workflow `52933178057`, `68,527,736` B, SHA-256 `8d9528057b077167cabc9a06b9658bad54d6c250dd0de2f6e383627f726498b2` *(includes `@react-native-firebase/messaging@^21.14.0`, Health Vault private R2 upload/download/delete, and Pharmacy API wiring)*
+**Live Backend:** `https://jiya-one-api.onrender.com` (deploy `dep-dcr1nrlckfvc73avjon0` @ `1e1df64`)  
+**Latest Live Android Release:** **`v0.1.13` (`versionCode: 14`)** — workflow `52933178057`, `68,527,736` B, SHA-256 `8d9528057b077167cabc9a06b9658bad54d6c250dd0de2f6e383627f726498b2` *(includes `@react-native-firebase/messaging@^21.14.0`, Health Vault private R2 UI, and Pharmacy API wiring)*
 
 ---
 
@@ -49,12 +49,12 @@
 | Medicines & Create Plan | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Needs live persistence QA |
 | Appointments & Cancel | Full | Yes | Yes | Yes | Yes (`PATIENT`) | Unit | Unverified E2E | Pending | Create/reschedule UI not built on mobile |
 | Android Exact Alarms / Reboot | Full | Native | N/A | N/A | Local | Unit | N/A | **No** | Needs physical reboot & Doze QA |
-| Health Vault (Private R2) | Full | **Full (`v0.1.12`)** | Yes (`deleteObject` incl.) | Yes | Yes | Unit + NIST SHA-256 | Configured (`r2Storage: "configured"`) | Pending live QA | Run authenticated E2E proof (`T-04`) |
+| Health Vault (Private R2) | Full | **Full (`v0.1.13`)** | Yes (`a5bedaf` deployed) | Yes | Yes | Unit + NIST SHA-256 | **`R2 PUT` `403 SignatureDoesNotMatch`** | Pending credential fix | Re-save valid S3 `R2_ACCESS_KEY_ID` / `R2_SECRET_ACCESS_KEY` in Render (`DELETE` + `404` already PASS) |
 | Consent & Privacy Controls | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live grant/revoke E2E pending |
 | Guardian Relationships | Full | Yes | Yes | Yes | Yes | Unit | `401` checked | Pending | Live invite/accept E2E pending |
 | Care Alerts & Escalation | Full | Yes | `EscalationService` → `CareAlertsService` idempotent FCM | Yes | Yes | Unit + Integration (`escalation-push.integration.spec.ts`) | Ready | **No** | Needs `@react-native-firebase/messaging` + physical device FCM QA |
 | Devices & FCM Push Sender | **Full (`v0.1.13`)** | `@react-native-firebase/messaging` | `sendPushNotification()` | Yes | Yes | Unit + Integration | Firebase ready | **No** | Verify live push receipt & reboot alarms on physical Android device |
-| Jiva AI (`OpenAiSkydiveProvider`) | Full | Yes | Yes (`d71816c`) | RLS context | Yes + `429` (`20/min`) | Unit | Configured | Pending | Authenticated live AI E2E pending |
+| Jiva AI (`OpenAiSkydiveProvider`) | Full | Yes | Yes (`d71816c`) | RLS context | Yes + `429` (`20/min`) | Unit | **PASS (`201`, `has108: true`, `answerLen: 70`)** | Pending | Live authenticated E2E verified (`2026-12-31`) |
 | Legal Pages (Privacy / Terms) | Full | Links in Help | Yes | N/A | Public | Unit | **Yes** (`HTTP 200`) | Pending | Legal counsel review recommended |
 | In-App APK Updater | Full | Yes | GitHub Releases | N/A | SHA-256 + Cert | Unit | **Yes** (`HTTP 200`) | **Yes** (confirmed updating on device) | Silent install intentionally disallowed |
 | Admin Portal (`apps/admin`) | **Full** | Firebase Phone OTP (`ADMIN` RBAC) | Yes | Yes | `ADMIN` RBAC | Build | **Deployed (`https://jiya-one-admin.vercel.app`)** | N/A | Add `jiya-one-admin.vercel.app` to Firebase Authorized Domains & test live login |
