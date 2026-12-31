@@ -65,3 +65,44 @@ export class DistributedRateLimiter {
     }
   }
 }
+
+/**
+ * Dependency-free Upstash-compatible Redis REST atomic counter store.
+ * Executes INCR + PEXPIRE (only on count=1) + PTTL via /pipeline.
+ * Activated only when UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set.
+ */
+export class RedisRestAtomicCounterStore implements AtomicCounterStore {
+  constructor(
+    private readonly restUrl: string,
+    private readonly restToken: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
+
+  async incrementWithTtl(key: string, windowMs: number): Promise<{ count: number; ttlMs: number }> {
+    const baseUrl = this.restUrl.replace(/\/+$/, '');
+    const res = await this.fetchFn(`${baseUrl}/pipeline`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${this.restToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify([
+        ['INCR', key],
+        ['PEXPIRE', key, String(windowMs), 'NX'],
+        ['PTTL', key],
+      ]),
+    });
+
+    if (!res.ok) {
+      throw new Error(`Redis REST error: HTTP ${res.status}`);
+    }
+
+    const payload = (await res.json()) as Array<{ result?: number; error?: string }>;
+    const count = Number(payload?.[0]?.result);
+    const ttlMs = Number(payload?.[2]?.result);
+    if (!Number.isFinite(count) || count <= 0) {
+      throw new Error('Redis REST returned invalid INCR result.');
+    }
+    return { count, ttlMs: Number.isFinite(ttlMs) && ttlMs > 0 ? ttlMs : windowMs };
+  }
+}

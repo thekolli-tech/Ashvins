@@ -80,4 +80,20 @@ export class HealthController {
       },
     };
   }
+
+  @Public()
+  @Get('metrics')
+  @ApiOperation({ summary: 'Privacy-safe operational metrics for uptime/monitoring (no PHI or secrets)' })
+  getMetrics() {
+    const redisConfigured = Boolean(
+      process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
+    );
+    return {
+      timestamp: new Date().toISOString(),
+      uptimeSeconds: Math.round(process.uptime()),
+      memoryRssMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
+      nodeVersion: process.version,
+      rateLimiterMode: redisConfigured ? 'redis_distributed' : 'in_memory_single_instance',
+    };
+  }
 }

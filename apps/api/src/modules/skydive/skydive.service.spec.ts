@@ -103,9 +103,9 @@ describe('Skydive safety guardrails', () => {
     }
 
     // 21st benign prompt must be rejected with HTTP 429
-    expect(() =>
+    await expect(
       controller.query(user, { prompt: 'Show my next appointment', locale: 'en' }),
-    ).toThrow(/Too many Jiva requests/);
+    ).rejects.toThrow(/Too many Jiva requests/);
 
     // Emergency prompt MUST still succeed immediately with urgent safety escalation (108/112)
     const urgent = await controller.query(user, {
@@ -115,5 +115,33 @@ describe('Skydive safety guardrails', () => {
     expect(urgent.safetyRefusal).toBe(true);
     expect(urgent.safetyCategory).toBe('urgent_symptom_escalation');
     expect(urgent.answer).toContain('108');
+  });
+
+  it('fails closed with HTTP 503 when distributed limiter store is unavailable, while still allowing urgent emergency prompts', async () => {
+    const dbService = { withRls: jest.fn().mockResolvedValue([]) } as unknown as DatabaseService;
+    const service = new SkydiveService(dbService, {} as AuditService);
+    const unavailableLimiter = {
+      consume: jest.fn().mockResolvedValue({
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: 60,
+        reason: 'store_unavailable' as const,
+      }),
+    };
+    const controller = new SkydiveController(
+      service,
+      unavailableLimiter as unknown as import('./distributed-rate-limiter').DistributedRateLimiter,
+    );
+
+    await expect(
+      controller.query(user, { prompt: 'Show my next appointment', locale: 'en' }),
+    ).rejects.toThrow(/temporarily unavailable/);
+
+    const urgent = await controller.query(user, {
+      prompt: 'I have severe chest pain right now',
+      locale: 'en',
+    });
+    expect(urgent.safetyRefusal).toBe(true);
+    expect(urgent.safetyCategory).toBe('urgent_symptom_escalation');
   });
 });

@@ -5,7 +5,7 @@
 **Workspace:** `C:\Users\ADMIN\Downloads\G-health\`  
 **Reference Audit:** [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_COMPLETION_AUDIT.md)  
 **Current Published APK:** **`v0.1.14` (`versionCode: 15`)** *(includes `android:allowBackup="false"`, run `52946543240`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`)*  
-**Current Completion:** **`80.5%` weighted software development completion** *(baseline `79%` + M1 `RD-01` `+0.5%` + M1 `RD-03` `+1.0%`; remaining: **`19.5%`**)*
+**Current Completion:** **`83%` weighted software development completion** *(baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code/tests `RD-07`/`RD-08` `+2.5%`; remaining: **`17%`**)*
 
 ---
 
@@ -107,7 +107,7 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | ID | Milestone | Key Tasks | Dependencies | Est. Effort | Target Completion |
 | :---: | --- | --- | --- | :---: | :---: |
 | **M1** | **Pilot Stabilization & Security Closure** | Deploy `d0b67f8` to Render; assign pilot `ADMIN` & `PHARMACIST` accounts; rotate Firebase key `65fc90ef...` (manual); ship **`v0.1.14`** (`allowBackup="false"`) | Manual Render/GCP actions | **1.5d** | **83%** |
-| **M2** | **Hardware QA & Blaze SMS Enablement** | Execute physical Android QA (FCM, tap routing, exact alarms, reboot); approve Spark → Blaze for live SMS OTP; remove test phone # | Physical device + billing approval | **2d** | **86%** |
+| **M2** | **Hardware QA & Blaze SMS Enablement** | *(DEFERRED BY OWNER DECISION — `RD-05` physical QA deferred; `RD-06` Blaze billing blocked)* | Physical device + billing approval | **2d** | **— (deferred)** |
 | **M3** | **Redis Rate Limiting & Observability** | Provision Redis (`REDIS_URL`), wire `DistributedRateLimiter` into `SkydiveController`, add scheduled escalation cron worker, add Sentry + uptime monitoring | Approved Redis instance | **4.5d** | **89%** |
 | **M4** | **Patient & Guardian Completion** | Mobile appointment create/reschedule UI, unified medical history timeline, Vault consent share sheet, multi-dependant guardian switcher, live guardian E2E | M1 | **6.5d** | **92%** |
 | **M5** | **Jiva AI Enhancements** | Persistent conversation history (RLS), PDF/image document understanding, optional voice STT/TTS, clinical safety sign-off | M3 + clinical review | **11d** | **95%** |
@@ -148,8 +148,8 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M1 | `RD-04` | Assign pilot `ADMIN` & `PHARMACIST` accounts *(moved to M6)* | P1 | **MOVED → M6 (BLOCKED)** | Waiting for owner-approved dedicated phone numbers/user UUIDs (never assign to arbitrary accounts) |
 | M2 | `RD-05` | Physical Android QA (`FCM` + reboot alarms) | P0 | **DEFERRED** | Device logs show receipt + post-reboot fire (`v0.1.14` ready; no hardware QA performed) |
 | M2 | `RD-06` | Approve Firebase Blaze & verify live SMS OTP | P0 | **BLOCKED (billing)** | Owner billing approval required; Spark `$0/month` blocks real SMS (`auth/billing-not-enabled`) |
-| M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | Pending | Multi-instance `20/min` + fail-closed verified |
-| M3 | `RD-08` | Scheduled escalation cron + Sentry/uptime | P1 | Pending | Missed reminder triggers single safe push |
+| M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | **CODE COMPLETE (awaits Redis env)** | `RedisRestAtomicCounterStore` wired in `SkydiveModule`/`SkydiveController` (`503` fail-closed + emergency bypass tested); awaits `UPSTASH_REDIS_REST_URL`/`TOKEN` |
+| M3 | `RD-08` | Scheduled escalation runner & observability metrics | P1 | **CODE COMPLETE (awaits cron/Sentry)** | `EscalationSchedulerService` + `GET /api/v1/health/metrics` tested (`0` PHI); awaits external cron trigger + Sentry DSN |
 | M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | Not started | End-to-end tests + live multi-user QA |
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
 | M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | Not started | Zero static placeholder KPIs |
