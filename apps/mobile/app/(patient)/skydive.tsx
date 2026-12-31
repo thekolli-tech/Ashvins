@@ -2,6 +2,8 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
+import { getFirebaseAuth } from '../../src/services/firebase';
+import { getNativeIdToken } from '../../src/services/native-phone-auth';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, StatusPill } from '../../src/components/AppShell';
 import { JivaMascot, type JivaMood } from '../../src/components/JivaMascot';
@@ -58,18 +60,33 @@ export default function AskJivaScreen() {
     setMood('thinking');
 
     try {
+      let token: string | null = null;
+      try {
+        const webUser = getFirebaseAuth()?.currentUser;
+        token = webUser ? await webUser.getIdToken() : Platform.OS !== 'web' ? await getNativeIdToken(false) : null;
+      } catch {
+        token = null;
+      }
       const endpoint =
         Platform.OS === 'web'
           ? '/api/jiva'
-          : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://10.0.2.2:3000/api/v1'}/skydive/query`;
+          : `${process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1'}/skydive/query`;
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (token) {
+        headers.Authorization = `Bearer ${token}`;
+      }
       const res = await fetch(endpoint, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          prompt: text,
-          history: nextEntries.slice(-8).map((m) => ({ role: m.role, content: m.text })),
-        }),
+        headers,
+        body: JSON.stringify(
+          Platform.OS === 'web'
+            ? {
+                message: text,
+                prompt: text,
+                history: nextEntries.slice(-8).map((m) => ({ role: m.role, content: m.text })),
+              }
+            : { prompt: text, locale: 'en' },
+        ),
       });
       const data = (await res.json().catch(() => ({}))) as {
         answer?: string;

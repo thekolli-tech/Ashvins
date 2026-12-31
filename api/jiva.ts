@@ -52,7 +52,7 @@ function json(res: { status: (code: number) => { json: (body: unknown) => void }
 }
 
 export default async function handler(
-  req: { method?: string; body?: JivaRequestBody | string },
+  req: { method?: string; body?: JivaRequestBody | string; headers?: Record<string, string | string[] | undefined> },
   res: {
     status: (code: number) => { json: (body: unknown) => void };
     setHeader: (name: string, value: string) => void;
@@ -102,8 +102,44 @@ export default async function handler(
     }
   }
 
-  const apiKey = process.env.OPENAI_API_KEY;
+  const rawAuth = req.headers?.authorization ?? req.headers?.Authorization;
+  const authHeader = Array.isArray(rawAuth) ? rawAuth[0] : rawAuth;
+  const apiBaseUrl = (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1').replace(/\/+$/, '');
+
+  const proxyToBackend = async (): Promise<boolean> => {
+    if (!authHeader || !authHeader.startsWith('Bearer ')) return false;
+    try {
+      const backendRes = await fetch(`${apiBaseUrl}/skydive/query`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: authHeader,
+        },
+        body: JSON.stringify({ prompt: message, locale: 'en' }),
+      });
+      if (!backendRes.ok) return false;
+      const backendData = (await backendRes.json().catch(() => ({}))) as {
+        answer?: string;
+        text?: string;
+        safetyRefusal?: boolean;
+      };
+      const answer = backendData.answer ?? backendData.text;
+      if (!answer) return false;
+      json(res, 200, {
+        answer,
+        mood: backendData.safetyRefusal ? 'worried' : 'reassuring',
+        safetyRefusal: Boolean(backendData.safetyRefusal),
+        source: 'render_backend',
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  const apiKey = (process.env.OPENAI_API_KEY ?? '').trim();
   if (!apiKey) {
+    if (await proxyToBackend()) return;
     return json(res, 200, {
       answer:
         "Jiva's live OpenAI connection isn't active yet. Add OPENAI_API_KEY in Vercel → Project Settings → Environment Variables and redeploy to enable live AI replies.",
@@ -146,6 +182,11 @@ export default async function handler(
     });
 
     if (!upstream.ok) {
+      // If Vercel's OPENAI_API_KEY is stale/revoked (401/403), transparently fall back
+      // to the authenticated Render backend which holds the live rotated key.
+      if ((upstream.status === 401 || upstream.status === 403) && (await proxyToBackend())) {
+        return;
+      }
       return json(res, 502, {
         error: `Unable to reach OpenAI right now (HTTP ${upstream.status}). Please check your API key and try again.`,
       });
