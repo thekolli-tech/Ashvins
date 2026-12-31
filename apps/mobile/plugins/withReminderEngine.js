@@ -9,6 +9,10 @@ module.exports = function withReminderEngine(config) {
     const app = modConfig.modResults.manifest.application?.[0];
     if (!app) return modConfig;
 
+    // Security hardening: disallow ADB/cloud backup of local app data.
+    app.$ = app.$ ?? {};
+    app.$['android:allowBackup'] = 'false';
+
     app.receiver = app.receiver ?? [];
 
     const hasReceiver = (name) =>
