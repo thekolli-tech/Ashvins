@@ -5,6 +5,7 @@ import { getMessages } from '@g-health/localization';
 import type { MedicinePlanView } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { isPreviewOtpEnabled, useAuth } from '../../src/services/auth-context';
+import { scheduleNativeMedicineReminder } from '../../src/services/native-reminder-engine';
 import { useTheme } from '../../src/services/theme-context';
 import { AppShell, DepthCard, StatusPill } from '../../src/components/AppShell';
 import { FadeReveal, SkeletonBlock } from '../../src/components/Motion';
@@ -91,11 +92,29 @@ export default function MedicinesScreen() {
         timezone: 'Asia/Kolkata',
       });
       setPlans((prev) => [created, ...prev]);
+      const reminderResult = await scheduleNativeMedicineReminder({
+        id: created.id,
+        timeHhmm: selectedTime,
+        repeatDaily: true,
+      }).catch((schedErr: unknown) => {
+        setError(
+          schedErr instanceof Error
+            ? `Saved medicine plan, but local reminder scheduling failed: ${schedErr.message}`
+            : 'Saved medicine plan, but local reminder scheduling failed.',
+        );
+        return null;
+      });
+      if (reminderResult && !reminderResult.notificationsEnabled) {
+        setError('Saved medicine plan. Enable notifications in Android Settings to receive alerts.');
+      } else if (reminderResult && !reminderResult.exact) {
+        setError('Reminder scheduled (inexact fallback). Enable Alarms & Reminders in Settings for exact timing.');
+      } else {
+        setError(null);
+      }
       setName('');
       setStrength('');
       setInstructions('');
       setShowAdd(false);
-      setError(null);
     } catch (err: unknown) {
       setFormError(err instanceof Error ? err.message : 'Unable to save medicine plan.');
     } finally {

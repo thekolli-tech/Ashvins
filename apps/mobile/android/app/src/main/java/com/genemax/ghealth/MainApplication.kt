@@ -15,6 +15,7 @@ import com.facebook.soloader.SoLoader
 
 import expo.modules.ApplicationLifecycleDispatcher
 import expo.modules.ReactNativeHostWrapper
+import com.genemax.ghealth.reminders.ReminderEnginePackage
 import com.genemax.ghealth.updater.ApkUpdaterPackage
 
 class MainApplication : Application(), ReactApplication {
@@ -25,6 +26,7 @@ class MainApplication : Application(), ReactApplication {
           override fun getPackages(): List<ReactPackage> {
             val packages = PackageList(this).packages
             packages.add(ApkUpdaterPackage())
+            packages.add(ReminderEnginePackage())
             return packages
           }
 
