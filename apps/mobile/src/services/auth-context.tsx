@@ -223,7 +223,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await registerFcmDeviceToken({
               userId: res.user.id,
               deviceId,
-              appVersion: '0.1.14',
+              appVersion: '0.1.15',
               registerFn: (body) => mobileApiClient.registerDevice(body),
             });
           })().catch(() => undefined);
@@ -310,7 +310,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           registerFcmDeviceToken({
             userId,
             deviceId,
-            appVersion: '0.1.14',
+            appVersion: '0.1.15',
             tokenOverride: token,
             registerFn: (body) => mobileApiClient.registerDevice(body),
           }),

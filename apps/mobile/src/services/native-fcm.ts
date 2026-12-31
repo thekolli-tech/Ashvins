@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 
 export interface FcmRemoteMessage {
   messageId?: string;
@@ -22,6 +22,9 @@ interface NativeMessagingInstance {
 type MessagingFactory = () => NativeMessagingInstance;
 
 let lastRegisteredKey: string | null = null;
+let inFlightKey: string | null = null;
+let inFlightPromise: Promise<{ registered: boolean; skippedDuplicate: boolean }> | null = null;
+let androidPermissionDenied = false;
 const seenMessageIds = new Set<string>();
 const MAX_SEEN_IDS = 100;
 let backgroundHandlerRegistered = false;
@@ -29,7 +32,6 @@ let backgroundHandlerRegistered = false;
 function getNativeMessagingFactory(): MessagingFactory | null {
   if (Platform.OS === 'web') return null;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = require('@react-native-firebase/messaging') as {
       default?: MessagingFactory;
     };
@@ -46,6 +48,9 @@ export function isNativeFcmAvailable(): boolean {
 
 export function resetFcmRegistrationCache(): void {
   lastRegisteredKey = null;
+  inFlightKey = null;
+  inFlightPromise = null;
+  androidPermissionDenied = false;
   seenMessageIds.clear();
 }
 
@@ -71,7 +76,51 @@ export function resolveNotificationTargetRoute(
   return '/(patient)/today';
 }
 
+export type NotificationPermissionOutcome = 'granted' | 'denied' | 'never_ask_again';
+
+/**
+ * Requests notification permission accurately across Android <13, Android 13+ (API 33+),
+ * and iOS without repeatedly re-prompting users who have denied or permanently denied it.
+ */
+export async function requestAndroidNotificationPermission(): Promise<NotificationPermissionOutcome> {
+  if (Platform.OS !== 'android') return 'granted';
+  const apiLevel = Number(Platform.Version ?? 0);
+  if (!Number.isFinite(apiLevel) || apiLevel < 33) {
+    return 'granted';
+  }
+
+  const permission = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+  if (!permission) return 'granted';
+  const alreadyGranted = await PermissionsAndroid.check(permission).catch(() => false);
+  if (alreadyGranted) {
+    androidPermissionDenied = false;
+    return 'granted';
+  }
+  if (androidPermissionDenied) {
+    return 'denied';
+  }
+
+  const result = await PermissionsAndroid.request(permission).catch(
+    () => PermissionsAndroid.RESULTS.DENIED,
+  );
+  if (result === PermissionsAndroid.RESULTS.GRANTED) {
+    androidPermissionDenied = false;
+    return 'granted';
+  }
+  androidPermissionDenied = true;
+  if (result === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) {
+    return 'never_ask_again';
+  }
+  return 'denied';
+}
+
 export async function requestFcmPermission(): Promise<boolean> {
+  if (Platform.OS === 'android') {
+    const androidOutcome = await requestAndroidNotificationPermission();
+    if (androidOutcome !== 'granted') {
+      return false;
+    }
+  }
   const factory = getNativeMessagingFactory();
   if (!factory) return false;
   try {
@@ -119,15 +168,32 @@ export async function registerFcmDeviceToken(params: {
   if (lastRegisteredKey === dedupeKey) {
     return { registered: false, skippedDuplicate: true };
   }
+  // In-flight guard set BEFORE awaiting registerFn to prevent concurrent duplicate POST /devices/register.
+  if (inFlightKey === dedupeKey && inFlightPromise) {
+    await inFlightPromise;
+    return { registered: false, skippedDuplicate: true };
+  }
 
-  await params.registerFn({
-    deviceId: params.deviceId,
-    platform: Platform.OS === 'ios' ? 'ios' : 'android',
-    appVersion: params.appVersion,
-    pushToken: token,
-  });
-  lastRegisteredKey = dedupeKey;
-  return { registered: true, skippedDuplicate: false };
+  inFlightKey = dedupeKey;
+  inFlightPromise = (async () => {
+    await params.registerFn({
+      deviceId: params.deviceId,
+      platform: Platform.OS === 'ios' ? 'ios' : 'android',
+      appVersion: params.appVersion,
+      pushToken: token,
+    });
+    lastRegisteredKey = dedupeKey;
+    return { registered: true, skippedDuplicate: false };
+  })();
+
+  try {
+    return await inFlightPromise;
+  } finally {
+    if (inFlightKey === dedupeKey) {
+      inFlightKey = null;
+      inFlightPromise = null;
+    }
+  }
 }
 
 export function registerFcmBackgroundHandler(): void {
