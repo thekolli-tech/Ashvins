@@ -16,7 +16,10 @@
 - **Signing Status:** **V2 Production-Signed** (`CN=Jiya One, O=Genemax IT Solution Private Limited`, SHA-1 `1e:d8:ba:9a:6f:ab:73:e0:b2:e0:63:d6:f0:eb:e7:09:fc:c8:61:9c`, SHA-256 `da:30:88:a6:54:e4:87:02:c6:c5:38:3f:10:2d:5c:9f:31:f2:fb:49:2e:74:be:fc:6f:69:4b:f8:c5:2f:cd:3c` — matches `v0.1.2`–`v0.1.11` for seamless in-app auto-update).
 - **What's Changed in v0.1.12:** Wired mobile **Health Vault** (`vault.tsx`) to real private Cloudflare R2 signed upload/complete/download/delete APIs with pure-JS FIPS 180-4 SHA-256 verification (`sha256.ts`, NIST tested), failure rollback cleanup, and open/delete actions; wired **Pharmacy onboarding** (`onboarding.tsx`) to `POST /api/v1/partners/pharmacies`. Preserves all `v0.1.11`–`v0.1.7` fixes.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
-- **Backend Status:** All 4 Render dependencies are live on `dep-dcq8t408v5cc738dn3og` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
+- **Backend Status:** All 4 Render dependencies are live on `dep-dcqfil8ae00c73fqsu7g` (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`).
+- **Web Portals (Firebase Phone OTP + strict RBAC):**
+  - **Admin Portal:** https://jiya-one-admin.vercel.app (`ADMIN` role required; token-paste login removed)
+  - **Pharmacy Portal:** https://jiya-one-pharmacy.vercel.app (`PHARMACIST` role required; token-paste login removed)
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
 ## Installation Instructions (Android 10+)

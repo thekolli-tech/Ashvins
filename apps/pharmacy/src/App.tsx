@@ -1,17 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GHealthApiClient } from '@g-health/api-client';
 import { getMessages } from '@g-health/localization';
 import type {
   ApiHealthResponse,
+  AuthUserSummary,
   RefillRequestView,
   RefillStatus,
   StockAvailabilityStatus,
   StockRecordView,
 } from '@g-health/shared-types';
+import type { ConfirmationResult } from 'firebase/auth';
+import {
+  clearRecaptcha,
+  getFreshIdToken,
+  hasPortalRole,
+  isFirebaseConfigured,
+  sendPhoneOtp,
+  signOutPortal,
+  subscribeFirebaseUser,
+} from './firebase-auth';
 
 type TabKey = 'overview' | 'refills' | 'inventory' | 'profile' | 'team' | 'auth';
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1';
 
 export function App() {
   const t = getMessages('en');
@@ -20,8 +31,16 @@ export function App() {
   const [health, setHealth] = useState<ApiHealthResponse | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
+  const [authReady, setAuthReady] = useState(false);
+  const [sessionUser, setSessionUser] = useState<AuthUserSummary | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpStep, setOtpStep] = useState<'phone' | 'otp'>('phone');
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+
   const [partnerId, setPartnerId] = useState('');
-  const [token, setToken] = useState('');
   const [stock, setStock] = useState<StockRecordView[]>([]);
   const [refills, setRefills] = useState<RefillRequestView[]>([]);
   const [dataError, setDataError] = useState<string | null>(null);
@@ -33,10 +52,25 @@ export function App() {
   const [packSize, setPackSize] = useState('');
   const [availability, setAvailability] = useState<StockAvailabilityStatus>('in_stock');
 
-  const client = new GHealthApiClient({
-    baseUrl: apiBaseUrl,
-    getAccessToken: () => (token.trim() ? token.trim() : null),
-  });
+  const handleUnauthorized = useCallback(async () => {
+    await signOutPortal().catch(() => undefined);
+    setSessionUser(null);
+    setStock([]);
+    setRefills([]);
+    setAuthError('Your session expired or was revoked. Please sign in again.');
+  }, []);
+
+  const client = useMemo(
+    () =>
+      new GHealthApiClient({
+        baseUrl: apiBaseUrl,
+        getAccessToken: () => getFreshIdToken(false),
+        onUnauthorized: () => {
+          void handleUnauthorized();
+        },
+      }),
+    [handleUnauthorized],
+  );
 
   useEffect(() => {
     let active = true;
@@ -51,11 +85,90 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [client]);
+
+  useEffect(() => {
+    let active = true;
+    const unsub = subscribeFirebaseUser((fbUser) => {
+      if (!active) return;
+      if (!fbUser) {
+        setSessionUser(null);
+        setAuthReady(true);
+        return;
+      }
+      void (async () => {
+        try {
+          const session = await client.createSession();
+          if (!hasPortalRole(session.user.roles, 'PHARMACIST')) {
+            await signOutPortal();
+            if (active) {
+              setSessionUser(null);
+              setAuthError('Access denied. This portal requires the PHARMACIST role.');
+            }
+            return;
+          }
+          if (active) {
+            setSessionUser(session.user);
+            setAuthError(null);
+          }
+        } catch (err: unknown) {
+          await signOutPortal().catch(() => undefined);
+          if (active) {
+            setSessionUser(null);
+            setAuthError(err instanceof Error ? err.message : 'Unable to verify Pharmacy session.');
+          }
+        } finally {
+          if (active) setAuthReady(true);
+        }
+      })();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [client]);
+
+  const handleSendOtp = async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      confirmationRef.current = await sendPhoneOtp(phone, 'pharmacy-recaptcha-container');
+      setOtpStep('otp');
+    } catch (err: unknown) {
+      clearRecaptcha();
+      setAuthError(err instanceof Error ? err.message : 'Failed to send verification code.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!confirmationRef.current) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      await confirmationRef.current.confirm(otp.trim());
+      confirmationRef.current = null;
+      setOtp('');
+      setOtpStep('phone');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutPortal();
+    setSessionUser(null);
+    setStock([]);
+    setRefills([]);
+    setDataError(null);
+  };
 
   const loadPartnerData = async () => {
     if (!partnerId.trim()) {
-      setDataError('Enter your Partner UUID and a valid Firebase Bearer token.');
+      setDataError('Enter your Partner UUID to load your store data.');
       return;
     }
     setLoading(true);
@@ -189,6 +302,15 @@ export function App() {
             >
               {dark ? '☀ Light' : '☾ Dark'}
             </button>
+            {sessionUser && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                Sign out ({sessionUser.phone})
+              </button>
+            )}
           </div>
         </header>
 
@@ -440,33 +562,99 @@ export function App() {
 
           {tab === 'auth' && (
             <section className={`max-w-xl rounded-2xl border p-6 shadow-sm ${surface}`}>
-              <h2 className="text-base font-bold">Authenticated Session Entry</h2>
+              <h2 className="text-base font-bold">Pharmacy Sign In (Firebase Phone OTP)</h2>
               <p className={`mt-1 text-sm ${mutedText}`}>
-                Production auth and PostgreSQL RLS remain strictly enforced.
+                Sign in with your verified PHARMACIST mobile number. Token-paste login has been removed.
               </p>
-              <div className="mt-4 space-y-3">
-                <input
-                  value={partnerId}
-                  onChange={(e) => setPartnerId(e.target.value)}
-                  placeholder="Partner UUID"
-                  className={`w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
-                />
-                <input
-                  type="password"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  placeholder="Access token"
-                  className={`w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
-                />
-                <button
-                  type="button"
-                  disabled={loading}
-                  onClick={() => void loadPartnerData()}
-                  className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
-                >
-                  {loading ? 'Loading…' : 'Load Authorized Store Data'}
-                </button>
-              </div>
+              {!authReady ? (
+                <p className={`mt-4 text-sm ${mutedText}`}>Verifying Firebase session…</p>
+              ) : !sessionUser ? (
+                <div className="mt-4 space-y-3">
+                  {!isFirebaseConfigured() && (
+                    <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                      Firebase web config is missing in this build (VITE_FIREBASE_API_KEY / VITE_FIREBASE_AUTH_DOMAIN / VITE_FIREBASE_PROJECT_ID).
+                    </p>
+                  )}
+                  {otpStep === 'phone' ? (
+                    <>
+                      <input
+                        type="tel"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        placeholder="+91 98765 43210"
+                        className={`w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                      />
+                      <button
+                        type="button"
+                        disabled={authBusy || !phone.trim()}
+                        onClick={() => void handleSendOtp()}
+                        className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                      >
+                        {authBusy ? 'Sending…' : 'Send OTP'}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        value={otp}
+                        onChange={(e) => setOtp(e.target.value)}
+                        placeholder="6-digit verification code"
+                        className={`w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          disabled={authBusy || otp.trim().length < 6}
+                          onClick={() => void handleVerifyOtp()}
+                          className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                        >
+                          {authBusy ? 'Verifying…' : 'Verify & Sign In'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearRecaptcha();
+                            setOtpStep('phone');
+                            setOtp('');
+                          }}
+                          className={`rounded-xl border px-4 py-2 text-sm font-semibold ${surface}`}
+                        >
+                          Change number
+                        </button>
+                      </div>
+                    </>
+                  )}
+                  <div id="pharmacy-recaptcha-container" />
+                  {authError && (
+                    <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+                      {authError}
+                    </p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 space-y-3">
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                    Signed in as {sessionUser.phone} (PHARMACIST verified).
+                  </p>
+                  <input
+                    value={partnerId}
+                    onChange={(e) => setPartnerId(e.target.value)}
+                    placeholder="Partner UUID"
+                    className={`w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                  />
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void loadPartnerData()}
+                    className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                  >
+                    {loading ? 'Loading…' : 'Load Authorized Store Data'}
+                  </button>
+                </div>
+              )}
             </section>
           )}
         </main>

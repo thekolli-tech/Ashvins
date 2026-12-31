@@ -1,7 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GHealthApiClient } from '@g-health/api-client';
 import { getMessages } from '@g-health/localization';
-import type { ApiHealthResponse, PartnerVerificationStatus, PartnerView } from '@g-health/shared-types';
+import type {
+  ApiHealthResponse,
+  AuthUserSummary,
+  PartnerVerificationStatus,
+  PartnerView,
+} from '@g-health/shared-types';
+import type { ConfirmationResult } from 'firebase/auth';
+import {
+  clearRecaptcha,
+  getFreshIdToken,
+  hasPortalRole,
+  isFirebaseConfigured,
+  sendPhoneOtp,
+  signOutPortal,
+  subscribeFirebaseUser,
+} from './firebase-auth';
 
 type AdminPage =
   | 'dashboard'
@@ -12,7 +27,7 @@ type AdminPage =
   | 'security'
   | 'settings';
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'http://localhost:3000/api/v1';
+const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1';
 
 const statusStyles: Record<string, string> = {
   verified: 'bg-emerald-50 text-emerald-700 border-emerald-200',
@@ -28,17 +43,39 @@ export function App() {
   const [health, setHealth] = useState<ApiHealthResponse | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const [adminToken, setAdminToken] = useState('');
+  const [authReady, setAuthReady] = useState(false);
+  const [sessionUser, setSessionUser] = useState<AuthUserSummary | null>(null);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [phone, setPhone] = useState('');
+  const [otp, setOtp] = useState('');
+  const [otpStep, setOtpStep] = useState<'phone' | 'otp'>('phone');
+  const confirmationRef = useRef<ConfirmationResult | null>(null);
+
   const [partners, setPartners] = useState<PartnerView[]>([]);
   const [partnersLoading, setPartnersLoading] = useState(false);
   const [partnersError, setPartnersError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
-  const client = new GHealthApiClient({
-    baseUrl: apiBaseUrl,
-    getAccessToken: () => (adminToken.trim() ? adminToken.trim() : null),
-  });
+  const handleUnauthorized = useCallback(async () => {
+    await signOutPortal().catch(() => undefined);
+    setSessionUser(null);
+    setPartners([]);
+    setAuthError('Your session expired or was revoked. Please sign in again.');
+  }, []);
+
+  const client = useMemo(
+    () =>
+      new GHealthApiClient({
+        baseUrl: apiBaseUrl,
+        getAccessToken: () => getFreshIdToken(false),
+        onUnauthorized: () => {
+          void handleUnauthorized();
+        },
+      }),
+    [handleUnauthorized],
+  );
 
   useEffect(() => {
     let active = true;
@@ -53,9 +90,88 @@ export function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [client]);
 
-  const loadPartners = async () => {
+  useEffect(() => {
+    let active = true;
+    const unsub = subscribeFirebaseUser((fbUser) => {
+      if (!active) return;
+      if (!fbUser) {
+        setSessionUser(null);
+        setAuthReady(true);
+        return;
+      }
+      void (async () => {
+        try {
+          const session = await client.createSession();
+          if (!hasPortalRole(session.user.roles, 'ADMIN')) {
+            await signOutPortal();
+            if (active) {
+              setSessionUser(null);
+              setAuthError('Access denied. This portal requires the ADMIN role.');
+            }
+            return;
+          }
+          if (active) {
+            setSessionUser(session.user);
+            setAuthError(null);
+          }
+        } catch (err: unknown) {
+          await signOutPortal().catch(() => undefined);
+          if (active) {
+            setSessionUser(null);
+            setAuthError(err instanceof Error ? err.message : 'Unable to verify Admin session.');
+          }
+        } finally {
+          if (active) setAuthReady(true);
+        }
+      })();
+    });
+    return () => {
+      active = false;
+      unsub();
+    };
+  }, [client]);
+
+  const handleSendOtp = async () => {
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      confirmationRef.current = await sendPhoneOtp(phone, 'admin-recaptcha-container');
+      setOtpStep('otp');
+    } catch (err: unknown) {
+      clearRecaptcha();
+      setAuthError(err instanceof Error ? err.message : 'Failed to send verification code.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleVerifyOtp = async () => {
+    if (!confirmationRef.current) return;
+    setAuthError(null);
+    setAuthBusy(true);
+    try {
+      await confirmationRef.current.confirm(otp.trim());
+      confirmationRef.current = null;
+      setOtp('');
+      setOtpStep('phone');
+    } catch (err: unknown) {
+      setAuthError(err instanceof Error ? err.message : 'Invalid verification code.');
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
+  const handleSignOut = async () => {
+    await signOutPortal();
+    setSessionUser(null);
+    setPartners([]);
+    setActionMessage(null);
+    setPartnersError(null);
+  };
+
+  const loadPartners = useCallback(async () => {
     setPartnersLoading(true);
     setPartnersError(null);
     setActionMessage(null);
@@ -67,12 +183,12 @@ export function App() {
       setPartnersError(
         err instanceof Error
           ? err.message
-          : 'ADMIN Bearer token required. RBAC & RLS are strictly enforced.',
+          : 'ADMIN authorization required. RBAC & RLS are strictly enforced.',
       );
     } finally {
       setPartnersLoading(false);
     }
-  };
+  }, [client]);
 
   const handleVerify = async (id: string, status: PartnerVerificationStatus) => {
     setActionMessage(null);
@@ -187,6 +303,15 @@ export function App() {
             >
               {dark ? '☀ Light' : '☾ Dark'}
             </button>
+            {sessionUser && (
+              <button
+                type="button"
+                onClick={() => void handleSignOut()}
+                className="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100"
+              >
+                Sign out ({sessionUser.phone})
+              </button>
+            )}
           </div>
         </header>
 
@@ -297,37 +422,109 @@ export function App() {
           {page === 'partners' && (
             <div className="space-y-5">
               <div className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="flex-1 min-w-[240px]">
-                    <label className={`block text-xs font-semibold ${mutedText}`}>
-                      Admin Firebase Bearer Token
-                    </label>
-                    <input
-                      type="password"
-                      value={adminToken}
-                      onChange={(e) => setAdminToken(e.target.value)}
-                      placeholder="Paste verified ADMIN ID token (never committed)"
-                      className={`mt-1 w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
-                    />
+                {!authReady ? (
+                  <p className={`text-sm ${mutedText}`}>Verifying Firebase Admin session…</p>
+                ) : !sessionUser ? (
+                  <div className="space-y-4">
+                    <div>
+                      <h2 className="text-base font-bold">Admin Sign In (Firebase Phone OTP)</h2>
+                      <p className={`mt-1 text-xs ${mutedText}`}>
+                        Sign in with your verified ADMIN mobile number. Token-paste login has been removed.
+                      </p>
+                    </div>
+                    {!isFirebaseConfigured() && (
+                      <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
+                        Firebase web config is missing in this build (VITE_FIREBASE_API_KEY / VITE_FIREBASE_AUTH_DOMAIN / VITE_FIREBASE_PROJECT_ID).
+                      </p>
+                    )}
+                    {otpStep === 'phone' ? (
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div className="flex-1 min-w-[240px]">
+                          <label className={`block text-xs font-semibold ${mutedText}`}>
+                            Admin Mobile Number
+                          </label>
+                          <input
+                            type="tel"
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="+91 98765 43210"
+                            className={`mt-1 w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={authBusy || !phone.trim()}
+                          onClick={() => void handleSendOtp()}
+                          className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                        >
+                          {authBusy ? 'Sending…' : 'Send OTP'}
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-end gap-3">
+                        <div className="flex-1 min-w-[200px]">
+                          <label className={`block text-xs font-semibold ${mutedText}`}>
+                            6-Digit Verification Code
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            value={otp}
+                            onChange={(e) => setOtp(e.target.value)}
+                            placeholder="123456"
+                            className={`mt-1 w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          disabled={authBusy || otp.trim().length < 6}
+                          onClick={() => void handleVerifyOtp()}
+                          className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                        >
+                          {authBusy ? 'Verifying…' : 'Verify & Sign In'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            clearRecaptcha();
+                            setOtpStep('phone');
+                            setOtp('');
+                          }}
+                          className={`rounded-xl border px-4 py-2 text-sm font-semibold ${surface}`}
+                        >
+                          Change number
+                        </button>
+                      </div>
+                    )}
+                    <div id="admin-recaptcha-container" />
+                    {authError && (
+                      <p className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs font-medium text-red-700">
+                        {authError}
+                      </p>
+                    )}
                   </div>
-                  <div className="min-w-[200px]">
-                    <label className={`block text-xs font-semibold ${mutedText}`}>Search</label>
-                    <input
-                      value={search}
-                      onChange={(e) => setSearch(e.target.value)}
-                      placeholder="Store name or reg #"
-                      className={`mt-1 w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
-                    />
+                ) : (
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="min-w-[220px] flex-1">
+                      <label className={`block text-xs font-semibold ${mutedText}`}>Search</label>
+                      <input
+                        value={search}
+                        onChange={(e) => setSearch(e.target.value)}
+                        placeholder="Store name or reg #"
+                        className={`mt-1 w-full rounded-xl border px-3.5 py-2 text-sm ${surface}`}
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={partnersLoading}
+                      onClick={() => void loadPartners()}
+                      className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
+                    >
+                      {partnersLoading ? 'Loading…' : 'Load Partners'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    disabled={partnersLoading}
-                    onClick={() => void loadPartners()}
-                    className="rounded-xl bg-pulse px-5 py-2 text-sm font-bold text-white hover:bg-pulse-deep disabled:opacity-60"
-                  >
-                    {partnersLoading ? 'Loading…' : 'Load Partners'}
-                  </button>
-                </div>
+                )}
 
                 {partnersError && (
                   <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs font-medium text-amber-900">
@@ -356,8 +553,9 @@ export function App() {
                     {filteredPartners.length === 0 ? (
                       <tr>
                         <td colSpan={5} className={`px-5 py-10 text-center text-sm ${mutedText}`}>
-                          No partners loaded. Enter an authorized ADMIN Bearer token to query{' '}
-                          <code>GET /api/v1/admin/partners</code>.
+                          {sessionUser
+                            ? 'Click "Load Partners" to query GET /api/v1/admin/partners.'
+                            : 'Sign in with an authorized ADMIN mobile number above to load partners.'}
                         </td>
                       </tr>
                     ) : (
