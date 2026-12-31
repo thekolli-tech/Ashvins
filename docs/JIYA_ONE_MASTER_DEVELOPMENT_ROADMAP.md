@@ -143,10 +143,10 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 
 | Milestone | Task ID | Task Description | Priority | Status | Acceptance Criteria |
 | :---: | :---: | --- | :---: | :---: | --- |
-| M1 | `RD-01` | Deploy `d0b67f8` to Render | P0 | Pending | `/health/ready` `200`; emergency bypass live |
+| M1 | `RD-01` | Deploy `d0b67f8` to Render | P0 | **PASS** | `dep-dcr2n168bjmc73anbs20` (`57ca851`) live: `/health/ready` `200`, `401` auth, `JIVA_EMERGENCY` `201` (`has108=true`) |
 | M1 | `RD-02` | Rotate Firebase key `65fc90ef...` | P0 | **BLOCKED (manual)** | New key active; old deleted after check |
-| M1 | `RD-03` | Build & publish `v0.1.14` (`allowBackup="false"`) | P1 | Pending | APK SHA-256 + manifest `versionCode: 15` |
-| M1 | `RD-04` | Assign pilot `ADMIN` & `PHARMACIST` accounts | P1 | Pending | Real portal login + refresh + logout pass |
+| M1 | `RD-03` | Build & publish `v0.1.14` (`allowBackup="false"`) | P1 | **PASS** | Run `52946543240` (`f41046a`): `HTTP 200`, `68,527,720` B, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0` |
+| M1 | `RD-04` | Assign pilot `ADMIN` & `PHARMACIST` accounts | P1 | **BLOCKED (approval)** | Waiting for owner-approved dedicated phone numbers/user UUIDs (never assign to arbitrary accounts) |
 | M2 | `RD-05` | Physical Android QA (`FCM` + reboot alarms) | P0 | **DEFERRED** | Device logs show receipt + post-reboot fire |
 | M2 | `RD-06` | Approve Firebase Blaze & verify live SMS OTP | P0 | **BLOCKED (billing)** | Real non-test mobile receives SMS OTP |
 | M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | Pending | Multi-instance `20/min` + fail-closed verified |
