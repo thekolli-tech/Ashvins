@@ -1,20 +1,21 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.17` (`versionCode: 18`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.18` (`versionCode: 19`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.17 — 12-Hour Clock Time Picker & Multi-Time Reminders)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.17 (`make_latest: true`, tag `v0.1.17`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.17/jiya-one-v0.1.17-build18.apk (`68,538,896` bytes)
+## Current Downloadable Build (v0.1.18 — Exact-Alarm Permission UI, Safe Diagnostics & Resume Rescheduling)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.18 (`make_latest: true`, tag `v0.1.18`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.18/jiya-one-v0.1.18-build19.apk (`68,540,608` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.17/SHA256SUMS.txt
-- **Workflow Run:** `52958972123` (`a30c4fe`)
-- **SHA-256:** `0eb8c033a886abdf76f58d219803ec734e00b3a5b389a67464950cd0726dcb07`
-- **Signing Status:** **V2 Production-Signed** (verified via in-place `adb install -r` upgrade over `v0.1.16` on Redmi `25057RN09I` / Android 16 without clearing data; `ALLOW_BACKUP` absent, `POST_NOTIFICATIONS: granted=true (USER_SET)` preserved, `APP_PID: 32511`, `0` crashes).
-- **What's Changed in v0.1.17:** Replaced predefined medicine timing presets with a 12-hour `ClockTimePicker` (`1–12` hr, `00–59` min, `AM/PM`), multi-time daily scheduling (`${created.id}-${hhmm}` via native `ReminderEngineModule`), and `time-format.ts` helpers (`12/12` Jest suites, `50/50` tests passing).
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.18/SHA256SUMS.txt
+- **Workflow Run:** `52961359952` (`18edc24`)
+- **SHA-256:** `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`
+- **Signing Status:** **V2 Production-Signed** (verified via in-place `adb install -r` upgrade over `v0.1.17` on Redmi `25057RN09I` / Android 16 without clearing data; `ALLOW_BACKUP` absent, `POST_NOTIFICATIONS: granted=true (USER_SET)` preserved, `APP_PID: 19396`, `0` crashes, existing `PendingIntentRecord{f7228f2}` preserved).
+- **What's Changed in v0.1.18:** Added `rescheduleAllReminders()` and zero-PHI `getReminderDiagnostics()` to `ReminderEngineModule.kt`, `SecurityException` fallback & `isAlarmRegistered()` to `ReminderScheduler.kt`, shared `rescheduleAllActive()` in `ReminderBootReceiver.kt`, safe `resolveActivity` check for `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`, and **Enable precise reminders** UI + `AppState` resume rescheduling in `medicines.tsx` (`12/12` Jest suites, `52/52` tests passing).
+- **Hardware Firing Evidence (`RD-05`):** On Redmi `25057RN09I`, the `v0.1.17` alarm (`17:35:00 IST`) fired cleanly once (`1 wakes, 1 alarms`, zero duplicates) and automatically rescheduled tomorrow's `2027-01-01 17:35:00 IST` alarm. `RD-05` remains **`PARTIAL`** pending exact-alarm permission toggle + exact-alarm fire + reboot restoration test.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on **`dep-dcr1nrlckfvc73avjon0` (`1e1df64`)** (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`). Live CORS `GET` & `OPTIONS` verified for both Vercel portal origins.
 - **Web Portals (Firebase Phone OTP + strict RBAC, GitHub auto-deploy disconnected to prevent Expo overwrite):**
