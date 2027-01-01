@@ -60,6 +60,37 @@ export function App() {
   const [dataError, setDataError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
+  // Provider onboarding & verification state (M7)
+  const [myProviders, setMyProviders] = useState<
+    Array<{
+      id: string;
+      name: string;
+      displayName: string | null;
+      partnerType: string;
+      registrationNumber: string;
+      verificationStatus: string;
+      lifecycleStatus: string;
+      contactPhone: string | null;
+      contactEmail: string | null;
+      addressLine: string | null;
+      city: string | null;
+      state: string | null;
+      postalCode: string | null;
+      rejectionReason: string | null;
+    }>
+  >([]);
+  const [provName, setProvName] = useState('');
+  const [provType, setProvType] = useState<'pharmacy' | 'doctor' | 'clinic' | 'hospital' | 'lab'>('pharmacy');
+  const [provRegNo, setProvRegNo] = useState('');
+  const [provPhone, setProvPhone] = useState('');
+  const [provEmail, setProvEmail] = useState('');
+  const [provAddress, setProvAddress] = useState('');
+  const [provCity, setProvCity] = useState('');
+  const [provMsg, setProvMsg] = useState<string | null>(null);
+  const [provDocs, setProvDocs] = useState<
+    Record<string, Array<{ id: string; documentCategory: string; uploadStatus: string; mimeType: string }>>
+  >({});
+
   // Add stock form
   const [medName, setMedName] = useState('');
   const [strength, setStrength] = useState('');
@@ -261,12 +292,106 @@ export function App() {
     }
   };
 
+  const loadMyProviders = useCallback(async () => {
+    setDataError(null);
+    try {
+      const list = await client.listMyProviders();
+      setMyProviders(list);
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Unable to load provider profiles.');
+    }
+  }, [client]);
+
+  const handleRegisterProvider = async () => {
+    if (!provName.trim() || !provRegNo.trim()) {
+      setDataError('Provider name and registration number are required.');
+      return;
+    }
+    setDataError(null);
+    setProvMsg(null);
+    try {
+      await client.registerProvider({
+        name: provName.trim(),
+        partnerType: provType,
+        registrationNumber: provRegNo.trim(),
+        ...(provPhone.trim() ? { contactPhone: provPhone.trim() } : {}),
+        ...(provEmail.trim() ? { contactEmail: provEmail.trim() } : {}),
+        ...(provAddress.trim() ? { addressLine: provAddress.trim() } : {}),
+        ...(provCity.trim() ? { city: provCity.trim() } : {}),
+      });
+      setProvName('');
+      setProvRegNo('');
+      setProvPhone('');
+      setProvEmail('');
+      setProvAddress('');
+      setProvCity('');
+      setProvMsg('Provider registered in DRAFT status. Upload verification docs and submit for review.');
+      await loadMyProviders();
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Provider registration failed.');
+    }
+  };
+
+  const handleSubmitProvider = async (id: string) => {
+    setDataError(null);
+    setProvMsg(null);
+    try {
+      await client.submitProviderApplication(id);
+      setProvMsg('Application submitted for ADMIN review.');
+      await loadMyProviders();
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Submission failed.');
+    }
+  };
+
+  const handleLoadProviderDocs = async (id: string) => {
+    try {
+      const list = await client.listProviderDocuments(id);
+      setProvDocs((prev) => ({ ...prev, [id]: list }));
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Unable to load documents.');
+    }
+  };
+
+  const handleUploadProviderDoc = async (id: string, file: File | null) => {
+    if (!file) return;
+    setDataError(null);
+    setProvMsg(null);
+    try {
+      const buf = await file.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buf);
+      const checksumSha256 = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+      const init = await client.requestProviderDocumentUpload(id, {
+        documentCategory: 'license',
+        filename: file.name,
+        mimeType: file.type || 'application/pdf',
+        fileSize: file.size,
+        checksumSha256,
+      });
+      const putRes = await fetch(init.uploadUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': file.type || 'application/pdf' },
+        body: file,
+      });
+      if (!putRes.ok) {
+        throw new Error(`Private R2 upload failed (${putRes.status}).`);
+      }
+      await client.completeProviderDocumentUpload(id, init.document.id);
+      setProvMsg('Verification document uploaded securely to private R2 storage.');
+      await handleLoadProviderDocs(id);
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Document upload failed.');
+    }
+  };
+
   const navItems: Array<{ key: TabKey; label: string; icon: string }> = [
     { key: 'overview', label: 'Overview', icon: '▦' },
     { key: 'orders', label: 'Fulfilment Orders', icon: '▤' },
     { key: 'refills', label: 'Refill Requests', icon: '↻' },
     { key: 'inventory', label: 'Inventory & Stock', icon: '▣' },
-    { key: 'profile', label: 'Store Profile', icon: '⌂' },
+    { key: 'profile', label: 'Provider Onboarding', icon: '⌂' },
     { key: 'team', label: 'Team & Roles', icon: '◎' },
     { key: 'auth', label: 'Auth Session', icon: '⚿' },
   ];
@@ -686,13 +811,160 @@ export function App() {
           )}
 
           {tab === 'profile' && (
-            <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
-              <h2 className="text-base font-bold">Store Profile & Registration</h2>
-              <p className={`mt-2 text-sm ${mutedText}`}>
-                Connected to <code>POST /api/v1/partners/pharmacies</code>. All self-registrations
-                start as <strong>pending</strong> until approved by a Jiya One administrator.
-              </p>
-            </section>
+            <div className="space-y-5">
+              <section className={`rounded-2xl border p-6 shadow-sm space-y-4 ${surface}`}>
+                <div className="flex items-center justify-between">
+                  <div>
+                    <h2 className="text-base font-bold">Provider Registration &amp; Onboarding (M7)</h2>
+                    <p className={`text-xs ${mutedText}`}>
+                      Connected to <code>POST /api/v1/providers</code>. Supports Pharmacy, Doctor, Clinic, Hospital &amp; Lab. All registrations start as <strong>DRAFT</strong> until Admin review.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!sessionUser}
+                    onClick={() => void loadMyProviders()}
+                    className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs font-semibold disabled:opacity-50"
+                  >
+                    Load My Providers
+                  </button>
+                </div>
+                {provMsg && (
+                  <p className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-medium text-emerald-800">
+                    {provMsg}
+                  </p>
+                )}
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <input
+                    value={provName}
+                    onChange={(e) => setProvName(e.target.value)}
+                    placeholder="Organization / Clinic Name"
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  />
+                  <select
+                    value={provType}
+                    onChange={(e) =>
+                      setProvType(e.target.value as 'pharmacy' | 'doctor' | 'clinic' | 'hospital' | 'lab')
+                    }
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  >
+                    <option value="pharmacy">Pharmacy</option>
+                    <option value="doctor">Doctor</option>
+                    <option value="clinic">Clinic</option>
+                    <option value="hospital">Hospital</option>
+                    <option value="lab">Diagnostic Lab</option>
+                  </select>
+                  <input
+                    value={provRegNo}
+                    onChange={(e) => setProvRegNo(e.target.value)}
+                    placeholder="Registration / License #"
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  />
+                  <input
+                    value={provPhone}
+                    onChange={(e) => setProvPhone(e.target.value)}
+                    placeholder="Contact Phone"
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  />
+                  <input
+                    value={provEmail}
+                    onChange={(e) => setProvEmail(e.target.value)}
+                    placeholder="Contact Email"
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  />
+                  <input
+                    value={provCity}
+                    onChange={(e) => setProvCity(e.target.value)}
+                    placeholder="City"
+                    className={`rounded-xl border px-3 py-2 text-xs ${surface}`}
+                  />
+                </div>
+                <input
+                  value={provAddress}
+                  onChange={(e) => setProvAddress(e.target.value)}
+                  placeholder="Street Address"
+                  className={`w-full rounded-xl border px-3 py-2 text-xs ${surface}`}
+                />
+                <button
+                  type="button"
+                  disabled={!sessionUser}
+                  onClick={() => void handleRegisterProvider()}
+                  className="rounded-xl bg-pulse px-5 py-2 text-xs font-bold text-white hover:bg-pulse-deep disabled:opacity-50"
+                >
+                  Register Provider (DRAFT)
+                </button>
+              </section>
+
+              <section className={`overflow-hidden rounded-2xl border shadow-sm ${surface}`}>
+                <table className="w-full text-left text-xs">
+                  <thead className={`border-b uppercase ${mutedText}`}>
+                    <tr>
+                      <th className="px-5 py-3">Provider</th>
+                      <th className="px-5 py-3">Type</th>
+                      <th className="px-5 py-3">Lifecycle</th>
+                      <th className="px-5 py-3">Documents (Private R2)</th>
+                      <th className="px-5 py-3 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {myProviders.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className={`px-5 py-8 text-center ${mutedText}`}>
+                          {sessionUser ? 'Click "Load My Providers" or register one above.' : 'Sign in via Auth Session first.'}
+                        </td>
+                      </tr>
+                    ) : (
+                      myProviders.map((mp) => (
+                        <tr key={mp.id} className="border-t border-inherit">
+                          <td className="px-5 py-3 font-semibold">
+                            <div>{mp.displayName ?? mp.name}</div>
+                            <div className={`font-mono text-[11px] ${mutedText}`}>{mp.registrationNumber}</div>
+                            {mp.rejectionReason && (
+                              <div className="mt-1 text-[11px] font-medium text-red-600">
+                                Rejected: {mp.rejectionReason}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-5 py-3 capitalize">{mp.partnerType}</td>
+                          <td className="px-5 py-3 font-bold">{mp.lifecycleStatus}</td>
+                          <td className="px-5 py-3">
+                            <input
+                              type="file"
+                              accept=".pdf,image/png,image/jpeg,image/webp"
+                              onChange={(e) => void handleUploadProviderDoc(mp.id, e.target.files?.[0] ?? null)}
+                              className="text-[11px]"
+                            />
+                            {(provDocs[mp.id] ?? []).length > 0 && (
+                              <div className={`mt-1 text-[11px] ${mutedText}`}>
+                                {(provDocs[mp.id] ?? []).map((d) => `${d.documentCategory}: ${d.uploadStatus}`).join(' · ')}
+                              </div>
+                            )}
+                          </td>
+                          <td className="px-5 py-3 text-right space-x-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleLoadProviderDocs(mp.id)}
+                              className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold"
+                            >
+                              Docs
+                            </button>
+                            {(mp.lifecycleStatus === 'DRAFT' || mp.lifecycleStatus === 'REJECTED') && (
+                              <button
+                                type="button"
+                                onClick={() => void handleSubmitProvider(mp.id)}
+                                className="rounded-lg bg-pulse px-2.5 py-1 text-xs font-semibold text-white"
+                              >
+                                {mp.lifecycleStatus === 'REJECTED' ? 'Resubmit' : 'Submit'}
+                              </button>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </tbody>
+                </table>
+              </section>
+            </div>
           )}
 
           {tab === 'team' && (

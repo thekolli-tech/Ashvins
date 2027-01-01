@@ -674,4 +674,104 @@ export class GHealthApiClient {
   ): Promise<{ url: string; expiresInSeconds: number }> {
     return this.request(`/providers/${partnerId}/documents/${docId}/download-url`);
   }
+
+  listMyProviders(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      displayName: string | null;
+      partnerType: string;
+      registrationNumber: string;
+      verificationStatus: string;
+      lifecycleStatus: string;
+      contactPhone: string | null;
+      contactEmail: string | null;
+      addressLine: string | null;
+      city: string | null;
+      state: string | null;
+      postalCode: string | null;
+      rejectionReason: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>
+  > {
+    return this.request('/providers/mine');
+  }
+
+  registerProvider(body: {
+    name: string;
+    displayName?: string;
+    partnerType: 'pharmacy' | 'doctor' | 'clinic' | 'hospital' | 'lab';
+    registrationNumber: string;
+    contactPhone?: string;
+    contactEmail?: string;
+    addressLine?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+  }): Promise<{
+    id: string;
+    name: string;
+    partnerType: string;
+    lifecycleStatus: string;
+    verificationStatus: string;
+  }> {
+    return this.request('/providers', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  updateProviderProfile(
+    partnerId: string,
+    body: {
+      displayName?: string;
+      contactPhone?: string;
+      contactEmail?: string;
+      addressLine?: string;
+      city?: string;
+      state?: string;
+      postalCode?: string;
+    },
+  ): Promise<{ id: string; displayName: string | null; updatedAt: string }> {
+    return this.request(`/providers/${partnerId}/profile`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  }
+
+  submitProviderApplication(
+    partnerId: string,
+  ): Promise<{ id: string; lifecycleStatus: string; verificationStatus: string }> {
+    return this.request(`/providers/${partnerId}/submit`, { method: 'POST' });
+  }
+
+  requestProviderDocumentUpload(
+    partnerId: string,
+    body: {
+      documentCategory: string;
+      filename: string;
+      mimeType: string;
+      fileSize: number;
+      checksumSha256: string;
+    },
+  ): Promise<{
+    document: { id: string; uploadStatus: string };
+    uploadUrl: string;
+    expiresInSeconds: number;
+  }> {
+    return this.request(`/providers/${partnerId}/documents/upload-url`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  }
+
+  completeProviderDocumentUpload(
+    partnerId: string,
+    docId: string,
+  ): Promise<{ id: string; uploadStatus: string }> {
+    return this.request(`/providers/${partnerId}/documents/${docId}/complete`, {
+      method: 'POST',
+    });
+  }
 }
