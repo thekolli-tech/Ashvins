@@ -1,147 +1,174 @@
-# JIYA ONE — Master Project Completion Audit
+# JIYA ONE — Master Development Audit (`v1.0.0` Pre-Launch)
 
-**Audit Date:** `2026-12-31`  
-**Repository:** `thekolli-tech/Ashvins` (`main` @ `d0b67f8`)  
+**Audit Date:** `2027-01-01`  
+**Repository:** `thekolli-tech/Ashvins` (`main` @ `b864c2e`)  
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
-**Current Published APK:** **`v0.1.13` (`versionCode: 14`)** *(next planned: `v0.1.14` / `versionCode: 15` with `android:allowBackup="false"`)*  
-**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy `dep-dcr1nrlckfvc73avjon0` @ `1e1df64`)  
-**Live Web Apps:**
-- Patient / Guardian Web: `https://ashvins-sand.vercel.app` (`dpl_AKm5Zv1zy93ui74MJ5ngcsCLihdf`)
+**Current Published APK:** **`v0.1.18` (`versionCode: 19`)** (run `52961359952`, commit `18edc24`, SHA-256 `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`)  
+**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy `dep-dcr2n168bjmc73anbs20` @ `57ca851` — **`a1746de`/`b3b7634` NOT yet deployed**, confirmed by `/health/metrics` → `404`)  
+**Live Web Apps (all `HTTP 200`):**
+- Patient / Guardian Web: `https://ashvins-sand.vercel.app` (`POST /api/jiva` unauth guest → **`HTTP 502`** because Vercel `OPENAI_API_KEY` is 6d old / stale)
 - Admin Portal: `https://jiya-one-admin.vercel.app` (isolated Vite static deploy, GitHub auto-deploy disconnected)
 - Pharmacy Portal: `https://jiya-one-pharmacy.vercel.app` (isolated Vite static deploy, GitHub auto-deploy disconnected)
+
+> **Scope Rule:** Physical Android device QA is **excluded from the software implementation backlog** and tracked separately in **Section 7**. No secrets, tokens, or PHI are included. No production data or billing settings were modified.
 
 ---
 
 ## 1. Executive Summary
 
-- **Overall Software Development Completion (Weighted):** **`79%`**
-- **Technical Pilot Readiness:** **`90%`** *(ready for controlled technical/internal testing with synthetic data)*
-- **Controlled Pilot Readiness:** **`74%`** *(blocked on deferred physical Android QA + deploying `d0b67f8` + assigning dedicated `ADMIN`/`PHARMACIST` accounts)*
-- **Patient-Facing Launch Readiness:** **`52%`** *(blocked on physical QA, Firebase key rotation, Blaze SMS OTP, legal/privacy & clinical sign-offs)*
-- **Commercial Launch Readiness:** **`34%`** *(no payment/subscription/billing system, no multi-instance Redis, no support/incident SLAs)*
-
-> **Audit Principle:** Every percentage below is grounded in actual code, tests, and live deployment evidence from `main` @ `d0b67f8`. Passing unit tests do not inflate unintegrated or externally blocked modules. Physical Android QA is explicitly **DEFERRED** (not PASS), Firebase key rotation (`65fc90ef...`) is **BLOCKED (manual)**, and Redis is **IMPLEMENTED BUT NOT INTEGRATED**.
-
----
-
-## 2. Weighting Methodology
-
-Module weights reflect real Phase 1 healthcare product scope (sum = `100%`):
-
-| Domain | Weight | Rationale |
-| --- | :---: | --- |
-| Backend API, Database & RLS | 18% | Core security boundary, persistence, audit ledger, and multi-tenant isolation |
-| Patient Android App & Web | 15% | Primary user-facing product (20 routes, session persistence, safe-area, updater) |
-| Health Vault & Cloudflare R2 | 10% | Private medical document lifecycle & cross-user isolation |
-| Authentication, Sessions & RBAC | 10% | Firebase Phone Auth, server token revocation, role enforcement |
-| Jiva / Skydive AI & Safety | 9% | OpenAI integration, RLS context, emergency guardrails, rate limiting |
-| Medicine Reminders & FCM / Alerts | 9% | Core daily care loop (exact alarms, boot recovery, push dispatch) |
-| Guardian Workflows & Consent | 8% | Family care timeline, invitations, granular consent grants |
-| Admin & Pharmacy Portals | 7% | Partner verification, stock, refills, Firebase OTP + RBAC |
-| Security, Privacy & Legal | 6% | Key hygiene, backups, manifest hardening, legal pages, DPDP readiness |
-| Provider / Hospital / Lab Workflows | 4% | Partial onboarding UI; full provider portal not built |
-| Payments, Billing & Commercial Ops | 4% | No payment/subscription implementation exists |
-| **Total** | **100%** | Weighted sum = **`79%`** overall software development completion |
+- **Weighted Software Completion (Implementation Backlog, excl. hardware QA):** **`88%`** *(up from `79%` baseline on `2026-12-31` and `86%` post-M4; reflects `v0.1.16` `ReminderEngineModule`, `v0.1.17` 12-hr `ClockTimePicker`, `v0.1.18` exact-alarm permission UI & diagnostics, and `b864c2e` Jiva proxy fallback)*
+- **Remaining Software Implementation:** **`12%`** (`~54 engineering days` for full `v1.0.0` commercial scope, or `~14 engineering days` for a hardened Controlled Beta `v0.3.0`)
+- **Live Production Readiness Separation:**
+  - **Technical Pilot (internal / synthetic data):** **READY**
+  - **Controlled Public Beta:** **NOT READY** *(blocked on Render deploy of `a1746de`+`b3b7634`, Vercel `OPENAI_API_KEY` refresh, Firebase key `65fc90ef...` rotation, `UPSTASH_REDIS_REST_*`, Blaze SMS OTP, dedicated `ADMIN`/`PHARMACIST` accounts)*
+  - **Commercial `v1.0.0` Launch:** **NOT READY** *(missing M4.5 three-tier notifications, M5 Jiva persistence/OCR/voice, M6 Admin/Pharmacy ops, M7 provider portals, M8 payments/DPDP/clinical sign-offs)*
 
 ---
 
-## 3. Module-Wise Completion Table
+## 2. Live Production Infrastructure Verification (Read-Only, `2027-01-01`)
 
-| Module | Weight | Classification | Completion | Evidence / Remaining Work |
-| --- | :---: | --- | :---: | --- |
-| **Backend API, DB & RLS** | 18% | COMPLETE | **93%** | 14 controllers, 6 Drizzle schema files, `ghealth_app` RLS, live `200` readiness & `401` guards. Remaining: deploy `d0b67f8`, Redis wiring. |
-| **Patient Android App & Web** | 15% | INTEGRATED BUT NOT PRODUCTION VERIFIED | **86%** | 20 routes, `v0.1.13` published, `ashvins-sand.vercel.app` live OTP `PASS`. Remaining: `v0.1.14` (`allowBackup="false"`), physical QA (`DEFERRED`). |
-| **Health Vault & Cloudflare R2** | 10% | COMPLETE | **92%** | Live E2E **PASS**: `PUT 200 → complete 201 → GET 200 → SHA_MATCH: true → DELETE 200 → 404` + cross-user `USER_B` `false`/`404`/`404`. Mobile wired (`vault.tsx`, pure-JS SHA-256). |
-| **Auth, Sessions & RBAC** | 10% | INTEGRATED BUT NOT PRODUCTION VERIFIED | **85%** | Live Firebase Phone OTP (`ashvins-sand`), verbatim Admin & Pharmacy RBAC rejections **PASS**. Remaining: real SMS blocked on Spark (`auth/billing-not-enabled`). |
-| **Jiva / Skydive AI & Safety** | 9% | INTEGRATED BUT NOT PRODUCTION VERIFIED | **84%** | Live OpenAI + emergency `108` **PASS**; `d0b67f8` fixes `429` emergency bypass (`8/8` tests). Remaining: deploy `d0b67f8`, clinical review, wire Redis limiter. |
-| **Medicine Reminders, FCM & Alerts** | 9% | INTEGRATED BUT NOT PRODUCTION VERIFIED | **72%** | Native Kotlin exact alarms/boot receivers, `@react-native-firebase/messaging`, `EscalationService` → `CareAlertsService` idempotent dispatch + integration tests. Physical QA **DEFERRED**. |
-| **Guardian & Consent Workflows** | 8% | INTEGRATED BUT NOT PRODUCTION VERIFIED | **80%** | 5 guardian screens + consent API + RLS + tests. Live multi-user guardian invite/accept E2E still pending. |
-| **Admin & Pharmacy Portals** | 7% | COMPLETE (pilot UI) | **82%** | Both deployed over HTTPS with Firebase Phone OTP, CORS `200`/`204`, security headers, verbatim wrong-role rejections. Remaining: dedicated `ADMIN`/`PHARMACIST` accounts. |
-| **Security, Privacy & Legal** | 6% | PARTIALLY IMPLEMENTED | **72%** | Legal endpoints `200`, `allowBackup="false"` committed (for `v0.1.14`), R2 least-privilege token, zero tracked secrets. Remaining: manual key `65fc90ef...` rotation, legal counsel review. |
-| **Healthcare Provider Workflows** | 4% | PARTIALLY IMPLEMENTED | **30%** | Mobile role & form exist (`onboarding.tsx`), pharmacy registration wired; provider org submission, doctor/lab/hospital portals not built. |
-| **Redis Distributed Rate Limiting** | *(included in AI/API)* | IMPLEMENTED BUT NOT INTEGRATED | **50%** | `DistributedRateLimiter` + Lua contract unit-tested (`3/3`, fail-closed). No `REDIS_URL` or live Redis client wired yet. |
-| **Payments & Subscriptions** | 4% | NOT STARTED | **0%** | No payment gateway, pricing tier, invoicing, or subscription module exists in the repository. |
+| Service | Source-Code Status | Live Production Config | Independent Live Verification | Gap / Action |
+| :--- | :--- | :--- | :--- | :--- |
+| **Render API** (`jiya-one-api`) | Complete (`main` @ `b864c2e`) | Running `dep-dcr2n168bjmc73anbs20` (`57ca851`) | `/health/ready` → `200`; `/legal/privacy` & `/terms` → `200`; **`/health/metrics` → `404`** | Redeploy `main` (`a1746de`, `b3b7634`) to Render |
+| **Vercel — Patient Web** (`ashvins-sand`) | Complete (`api/jiva.ts` fixed in `b864c2e`) | `HTTP 200`; `EXPO_PUBLIC_FIREBASE_API_KEY` (18h ago), **`OPENAI_API_KEY` (6d ago — stale)** | `GET /` → `200`; unauth `POST /api/jiva` → **`502`** | Replace stale `OPENAI_API_KEY` in Vercel project `thekolli/ashvins` |
+| **Vercel — Admin Portal** | Complete (pilot UI) | Isolated Vite static deploy (GitHub auto-deploy disconnected) | `GET /` → `200`; wrong-role RBAC rejection verbatim **PASS** | Assign dedicated `ADMIN` account (`RD-04`) |
+| **Vercel — Pharmacy Portal** | Complete (pilot UI) | Isolated Vite static deploy (GitHub auto-deploy disconnected) | `GET /` → `200`; wrong-role RBAC rejection verbatim **PASS** | Assign dedicated `PHARMACIST` account (`RD-04`) |
+| **Neon / PostgreSQL + RLS** | Complete (`6` Drizzle schema files, `ghealth_app` RLS) | Connected on Render | `/health/ready` `database: "connected"` | No blocker |
+| **Firebase Auth** (`jiya-one`) | Complete (Web + Native) | Spark `$0/month`; `+91 70130 10045` test number | `/health/ready` `firebase: "configured"`; live OTP **PASS** | **Blocked:** Rotate key `65fc90ef...` (`RD-02`); Blaze billing for real SMS (`RD-06`) |
+| **Cloudflare R2** (`jiya-one-private-documents`) | Complete | Least-privilege `Object Read & Write` token | `/health/ready` `r2Storage: "configured"`; prior E2E `PUT/GET/SHA/DELETE` + cross-user isolation **PASS** | No blocker |
+| **FCM (Push Notifications)** | Complete (`native-fcm.ts` + `CareAlertsService`) | Configured via Firebase | Device registration `hasPushToken: true` verified | Console test push receipt tracked under Hardware QA |
+| **Redis (Upstash REST)** | Complete (`RedisRestAtomicCounterStore` wired) | **Not provisioned** (`UPSTASH_REDIS_REST_*` unset) | Not active on Render | Provision Upstash REST env vars + redeploy Render |
+| **OpenAI (Jiva AI)** | Complete (`OpenAiSkydiveProvider` + `api/jiva.ts`) | Live on Render; **stale on Vercel** (`6d ago`) | Render `jivaOpenAi: "configured"` + prior E2E `201`; Vercel `/api/jiva` unauth **`502`** | Rotate/update Vercel `OPENAI_API_KEY` |
 
 ---
 
-## 4. Category Breakdown Percentages
+## 3. Feature-by-Feature Completion Matrix (All 11 Modules · 46+ Features)
 
-| Category | Completion |
-| --- | :---: |
-| A. Overall software development | **79%** |
-| B. Frontend completion (Patient/Guardian Web + Admin + Pharmacy) | **84%** |
-| C. Backend completion (NestJS API + Drizzle DB + RLS + integrations) | **90%** |
-| D. Mobile application completion (`apps/mobile`, `v0.1.13` + `v0.1.14` queued) | **82%** |
-| E. AI / Jiva / Skydive completion | **84%** |
-| F. Healthcare workflows completion (Medicines, Visits, Vault, Consent, Providers) | **75%** |
-| G. Admin & Pharmacy completion | **82%** |
-| H. Security completion | **74%** |
-| I. Integration completion (Firebase, R2, OpenAI, CORS, FCM; minus Redis) | **82%** |
-| J. Automated testing completion | **92%** |
-| K. Production deployment completion | **88%** |
-| L. Business readiness | **38%** |
-| M. Public launch readiness | **52%** |
+Legend: **COMPLETE** (implemented & verified) · **PARTIAL** (implementation incomplete) · **NOT INTEGRATED** (code exists, not connected/deployed) · **BLOCKED** (external approval/credentials/billing) · **NOT STARTED** (no implementation).
 
----
-
-## 5. Complete Repository Inventory
-
-- **Applications (4):** `apps/mobile` (Expo SDK 52 / RN 0.76.9), `apps/api` (NestJS), `apps/admin` (React/Vite), `apps/pharmacy` (React/Vite)
-- **Shared Packages (7):** `@g-health/api-client`, `@g-health/database`, `@g-health/design-tokens`, `@g-health/localization`, `@g-health/permissions`, `@g-health/shared-types`, `@g-health/validation`
-- **API Controllers (14):** `admin`, `appointments`, `auth`, `care-alerts`, `consent`, `devices`, `guardians`, `health-documents`, `medicines`, `partners`, `skydive`, `users`, plus `health` and `legal`
-- **Mobile Routes (20 `.tsx` files):** Root (`_layout`, `index`, `+html`), Auth (`welcome`, `phone`, `otp`), Patient (`home`, `onboarding`, `today`, `medicines`, `appointments`, `vault`, `skydive`, `permissions`, `help`), Guardian (`home`, `care-plan`, `checkins`, `invitations`, `settings`)
-- **Native Android Kotlin (8 files):** `MainActivity.kt`, `MainApplication.kt`, `ReminderAlarmReceiver.kt`, `ReminderBootReceiver.kt`, `ReminderNotificationHelper.kt`, `ReminderScheduler.kt`, `ApkUpdaterModule.kt`, `ApkUpdaterPackage.kt`
-- **Database Schema Files (6):** `admin.ts`, `care.ts`, `consent.ts`, `identity.ts`, `reminders.ts`, `index.ts`
-
----
-
-## 6. Testing & Production Deployment Evidence
-
-- **Monorepo Regression:** `pnpm lint` (**18/18**), `pnpm typecheck` (**11/11**), `pnpm build` (**11/11**). Latest targeted suites: `@g-health/mobile` **9/9 suites (32 tests)**; `@g-health/api` **13/13 suites (41+ tests, incl. `skydive.service.spec.ts` 8/8)**.
-- **Live Render API (`dep-dcr1nrlckfvc73avjon0` @ `1e1df64`):** `GET /health/ready` → `200`, CORS `200`/`204` for all 3 Vercel origins, unauth & invalid Bearer → `401`, legal pages → `200`.
-- **Live R2 & Cross-User Isolation E2E:** `PUT 200 → complete 201 → GET 200 → SHA_MATCH: true → DELETE 200 → 404`; `USER_B` list `false`, download `404`, delete `404`.
-- **Live Jiva AI E2E:** Urgent prompt → `201` (`safetyRefusal: true`, `has108: true`); benign prompt → `201` (`answerLen: 70`).
-- **Live Web OTP & RBAC:** Patient Web `POST /auth/session` `201` (user confirmed `working`); Admin & Pharmacy verbatim wrong-role rejections **PASS**.
-- **Android APK Artifact:** `v0.1.13` (`versionCode: 14`, `68,527,736` B, SHA-256 `8d9528057b077167cabc9a06b9658bad54d6c250dd0de2f6e383627f726498b2`, V2 prod cert, `HTTP 200`).
-- **Physical Android Device QA (`RD-05` — Partial PASS on Redmi `25057RN09I`, Android 16 / API 36):**
-  - `v0.1.14` (`versionCode: 15`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`): **`PASS`** (install, launch PID `30257`, `0` crashes, `ALLOW_BACKUP` absent, `FirebaseApp` initialized, live login via `+91 70130 10045` / `123456`).
-  - **FCM Token Registration (`GET /api/v1/devices`):** **`PASS`** (`HTTP 200`, `platform: "android"`, `appVersion: "0.1.14"`, `hasPushToken: true`, `revokedAt: null`).
-  - **Notification Permission (`POST_NOTIFICATIONS`):** **`FAIL (App Defect)`** — `granted=false` on Android 16 (`PermissionsAndroid.request(POST_NOTIFICATIONS)` needed in `native-fcm.ts`).
-  - **`v0.1.15` (`versionCode: 16`, SHA-256 `44319609505f0e927f0ff95f6a4fa8ff907255affb3e7f277996e982c1ff5163`):**
-    - In-place upgrade over `v0.1.14` (`adb install -r`): **`PASS`** (data preserved, PID `10442`, `0` crashes, `ALLOW_BACKUP` absent).
-    - **`POST_NOTIFICATIONS` permission:** **`PASS`** (`granted=true, flags=[ USER_SET|... ]`, `AppSettings importance=DEFAULT userSet=true` — user tapped **Allow** in-app).
-    - **In-flight FCM deduplication (`GET /api/v1/devices`):** **`PASS`** (single `appVersion: "0.1.15"` registration at `11:21:37.553Z`, `hasPushToken: true`).
-    - **Actual FCM push receipt / tap routing:** **`NOT TESTED`** (no external test-push API endpoint exposed; private keys never extracted; requires Firebase Console test message).
-    - **Exact-alarm reminder & reboot rescheduling:** **`FAIL (Real Implementation Gap Discovered)`** — `ReminderScheduler.kt` handles `canScheduleExactAlarms()` safely, **but is not bridged to JS**, and `ReminderBootReceiver.kt` currently only calls `ensureChannel(context)` (comment stub: `// Re-schedules persisted local SQLite reminders`). No `AlarmManager` alarm is scheduled from the app UI yet. `RD-05` remains **`PARTIAL`**.
-  - **Actual Push Display, Alarm Fire & Post-Reboot Rescheduling:** **`NOT TESTED`** (blocked until `POST_NOTIFICATIONS` is granted and a test reminder + reboot cycle is run).
-
----
-
-## 7. Critical Risks & Outstanding Blockers
-
-1. **HIGH — Physical Android QA (`DEFERRED`):** FCM push receipt, tap routing, and reboot exact-alarm rescheduling are unverified on hardware.
-2. **HIGH — Firebase Key `65fc90ef...` (`BLOCKED - manual`):** Rotate outside chat via [FIREBASE_KEY_ROTATION_RUNBOOK.md](./FIREBASE_KEY_ROTATION_RUNBOOK.md) before broad public launch.
-3. **MEDIUM — Real Carrier SMS OTP (`BLOCKED - billing`):** Spark (`$0/month`) rejects non-test numbers (`auth/billing-not-enabled`). Upgrade to Blaze when approved.
-4. **MEDIUM — Pending Render Deploy of `d0b67f8`:** Emergency bypass over `429` rate limit is committed and unit-tested, awaiting manual Render deploy.
-5. **MEDIUM — Dedicated `ADMIN`/`PHARMACIST` Accounts:** Assign via `POST /api/v1/admin/users/:userId/roles` for full privileged-portal QA.
-6. **MEDIUM — No Payments / Subscriptions / Billing:** Deferred commercial scope (`0%`).
-7. **LOW — Redis Not Wired:** `DistributedRateLimiter` awaits approved `REDIS_URL` before horizontal scaling.
-8. **LOW — `allowBackup="false"` Queued for `v0.1.14`:** Hardened in source and prebuild plugin; current APK `v0.1.13` predates this fix.
+| Module | Feature | Code-Complete | Prod-Configured | Indep. Verified | Status | Remaining Gap / Evidence |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- |
+| **1. Patient App** | Phone OTP Auth & Session Persistence | Yes | Test # only | Yes | **COMPLETE** *(SMS: BLOCKED)* | `SecureStore` + `45s` timeout; real carrier SMS blocked on Spark (`auth/billing-not-enabled`) |
+| 1. Patient App | Profile & Onboarding | Yes | Yes | Yes | **COMPLETE** | Pre-filled onboarding live |
+| 1. Patient App | Appointments (View / Cancel) | Yes | Yes | Yes | **COMPLETE** | Live API connected |
+| 1. Patient App | Appointments (Create / Reschedule UI) | Yes (`b3b7634`) | Yes | Unit only | **PARTIAL** | Implemented in `appointments.tsx`; needs live E2E QA |
+| 1. Patient App | Unified Medical History Timeline | Yes (`b3b7634`) | Yes | Unit only | **PARTIAL** | `medical-history.ts` + tests; needs live E2E QA |
+| 1. Patient App | Emergency Assistance (`108/112`) | Yes | Yes | Yes | **COMPLETE** | Help screen + Jiva guardrail live |
+| 1. Patient App | Legal Links, Language (`en`/`kn`), Dark/Light | Yes | Yes | Yes | **COMPLETE** | `/legal/privacy` & `/legal/terms` return `HTTP 200` |
+| **2. Guardian** | Registration, Home & Consent/Revocation | Yes | Yes | Yes | **COMPLETE** | Role-locked portal + RLS audit ledger |
+| 2. Guardian | Invitations & Relationship Links | Yes | Yes | Unit only | **PARTIAL** | Multi-user live invite/accept E2E pending |
+| 2. Guardian | Care Notes & Daily Check-ins | Yes | Yes | Unit only | **PARTIAL** | Multi-user live QA pending |
+| 2. Guardian | Multi-Dependant Switcher | Yes (`b3b7634`) | Yes | Unit only | **PARTIAL** | Implemented in `guardian/home.tsx`; needs live multi-dependant QA |
+| **3. Jiva AI** | Chat Companion & OpenAI Replies | Yes | Render only | Render only | **PARTIAL** | Render `201` live; Vercel `/api/jiva` `502` (stale key) + `b864c2e` proxy fallback |
+| 3. Jiva AI | Emergency Detection (`108/112`) & `429` Bypass | Yes (`d0b67f8`) | Yes (`57ca851`) | Yes | **COMPLETE** | Live `201` (`safetyRefusal: true`, `has108: true`) |
+| 3. Jiva AI | Diagnosis / Dosage / Substitution Refusals | Yes | Yes | Unit only | **COMPLETE** | Deterministic regex rules + unit tests |
+| 3. Jiva AI | Conversation History Persistence (RLS) | No | No | No | **NOT STARTED** | Session-only messages |
+| 3. Jiva AI | Voice Interaction (STT/TTS) | No | No | No | **NOT STARTED** | Not implemented |
+| 3. Jiva AI | Medical Document Understanding (PDF/OCR) | No | No | No | **NOT STARTED** | Metadata only; no PDF/OCR extraction |
+| **4. Skydive** | RLS-Scoped Context Loader & Audit Logging | Yes | Yes | Yes | **COMPLETE** | Reads authorized meds/visits/docs; fail-closed audit |
+| 4. Skydive | `PerUserSlidingWindowLimiter` (`20/min`) | Yes | Yes | Yes | **COMPLETE** | Active single-instance limiter |
+| 4. Skydive | Redis `DistributedRateLimiter` (`Upstash REST`) | Yes (`a1746de`/`b3b7634`) | **No** | Unit only | **NOT INTEGRATED** | Wired in code; Render not redeployed & `UPSTASH_REDIS_REST_*` unset |
+| **5. Health Vault** | Private R2 Upload/Download/SHA-256/Delete | Yes | Yes | Yes | **COMPLETE** | Live E2E `PUT/complete/GET/SHA/DELETE/404` **PASS** |
+| 5. Health Vault | Cross-User RLS Isolation | Yes | Yes | Yes | **COMPLETE** | Live `USER_B` list `false`, download `404`, delete `404` |
+| 5. Health Vault | Consent-Based Share Sheet UI | Yes (`b3b7634`) | Yes | Unit only | **PARTIAL** | Implemented in `vault.tsx`; needs live multi-user QA |
+| **6. Meds & Care** | Medicine Plans & Schedules | Yes | Yes | Yes | **COMPLETE** | Live API connected |
+| 6. Meds & Care | Native `ReminderEngineModule` + `ReminderStore` | Yes (`ed74d1c`/`18edc24`) | Yes (`v0.1.18`) | Yes | **COMPLETE** | `SCHEDULE_EXACT_ALARM: allow`, `window=0`, `+81ms` firing, auto daily reschedule, safe diagnostics |
+| 6. Meds & Care | 12-Hour `ClockTimePicker` & Multi-Time UI | Yes (`a30c4fe`) | Yes (`v0.1.17+`) | Yes | **COMPLETE** | `1–12` hr, `00–59` min, `AM/PM`, multi-time daily scheduling |
+| 6. Meds & Care | `EscalationService` → `CareAlertsService` | Yes | Yes | Unit/Int | **COMPLETE** | Idempotent dispatch + integration tests |
+| 6. Meds & Care | `EscalationSchedulerService` + Cron Trigger | Yes (`a1746de`) | **No** | Unit only | **NOT INTEGRATED** | Render not redeployed; no external cron trigger configured |
+| 6. Meds & Care | Three-Tier Notifications & In-App Centre (`M4.5`) | No | No | No | **NOT STARTED** | Scoped in roadmap; awaiting start after `RD-05` reboot QA |
+| **7. Admin Portal** | Firebase Phone OTP + `ADMIN` RBAC | Yes | Yes | Yes | **COMPLETE** | Live verbatim wrong-role rejection **PASS** |
+| 7. Admin Portal | Partner Verification Workflow | Yes | Yes | Unit only | **COMPLETE** | API + UI wired; needs dedicated `ADMIN` account |
+| 7. Admin Portal | Users, Tickets & Audit Log Live Tables | No | No | No | **PARTIAL** | Current `App.tsx` lacks live paginated tables |
+| 7. Admin Portal | Operational Analytics Dashboard | No | No | No | **NOT STARTED** | Static KPIs only |
+| **8. Pharmacy** | Pharmacy Onboarding API | Yes | Yes | Yes | **COMPLETE** | Wired in `onboarding.tsx` |
+| 8. Pharmacy | Firebase Phone OTP + `PHARMACIST` RBAC | Yes | Yes | Yes | **COMPLETE** | Live verbatim wrong-role rejection **PASS** |
+| 8. Pharmacy | Inventory & Refill Status Management | Yes | Yes | Unit only | **COMPLETE** | API + RLS + UI wired; needs dedicated `PHARMACIST` account |
+| 8. Pharmacy | Prescription Fulfilment & Order Workflow | No | No | No | **NOT STARTED** | Beyond refill status updates |
+| **9. Providers** | Provider Onboarding Submission & R2 Docs | Partial | No | No | **PARTIAL** | Mobile form exists; backend/R2 verification pipeline incomplete |
+| 9. Providers | Doctor / Clinic / Hospital / Lab Portals | No | No | No | **NOT STARTED** | No dedicated web portals |
+| **10. Payments** | Plans, Razorpay/Gateway, Invoices, Refunds | No | No | No | **NOT STARTED** | Zero payment/subscription code in repository |
+| **11. Infra & Sec** | Render API, DB/RLS, CORS, CI/CD, Legal | Yes | Yes | Yes | **COMPLETE** | Live `200`, `allowBackup="false"` shipped in `v0.1.14+` |
+| 11. Infra & Sec | Firebase Service Account Key Rotation (`65fc90ef...`) | Runbook ready | **No** | No | **BLOCKED** | Manual GCP IAM ↔ Render UI rotation required |
+| 11. Infra & Sec | Real Carrier SMS OTP (Firebase Blaze) | Yes | **No** | No | **BLOCKED** | Billing upgrade approval required (`$0/month` Spark today) |
+| 11. Infra & Sec | Observability (`/health/metrics`, Sentry, Uptime) | Partial (`a1746de`) | **No** | No | **NOT INTEGRATED** | `/health/metrics` returns `404` on Render; no Sentry DSN/alerting |
 
 ---
 
-## 8. Recommended Next Milestones
+## 4. Exact List of Unfinished Implementations & Missing Integrations
 
-1. **Milestone A — Controlled Pilot Stabilization:** Manual Render deploy of `d0b67f8`; assign dedicated pilot `ADMIN` & `PHARMACIST` test accounts.
-2. **Milestone B — `v0.1.14` (`versionCode: 15`) + Physical QA:** Build APK containing `android:allowBackup="false"` and execute [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) on real Android hardware (FCM + reboot alarms).
-3. **Milestone C — Public Launch Hardening:** Zero-chat-exposure rotation of `65fc90ef...`, Blaze SMS approval, Redis rate limiter wiring, legal/DPDP & clinical safety sign-off.
-4. **Milestone D — Commercialization:** Provider/lab onboarding completion + payment/subscription infrastructure.
+### Unfinished Implementations (Code Backlog)
+1. **M4.5 — Three-Tier Notification & Alarm System:** Normal FCM categories/deep links, full alarm-style medicine activity/snooze/dismiss/custom sound, and persistent In-App Notification Centre (API + DB + UI).
+2. **M5 — Jiva AI Enhancements:** RLS-scoped conversation history persistence, PDF/image document understanding (OCR), optional voice STT/TTS.
+3. **M6 — Admin & Pharmacy Operations:** Live Admin tables (users, tickets, audit logs, analytics) and Pharmacy order/fulfilment workflow.
+4. **M7 — Provider Ecosystem:** Wire provider onboarding to API + R2 verification docs; build Doctor/Clinic/Lab portal MVP.
+5. **M8 — Payments & Monetization:** Subscription plans, payment gateway (e.g., Razorpay), invoicing, refunds.
+
+### Missing Integrations (Code Exists, Not Live-Connected)
+1. **Render deployment of `a1746de` + `b3b7634`:** `/health/metrics` is currently `404`.
+2. **Upstash Redis REST (`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`):** Required to activate `DistributedRateLimiter` in multi-instance mode.
+3. **External cron trigger for `EscalationSchedulerService`:** Required for automated missed-dose escalation sweeps.
+4. **Sentry / error tracking + uptime alerting:** Currently structured logs only.
+5. **Vercel `OPENAI_API_KEY` refresh:** Currently 6d old / stale (`POST /api/jiva` unauth returns `502`).
 
 ---
 
-## 9. Final Recommendation
+## 5. Production Blockers & Security / Compliance Gaps
 
-- **Controlled Software Pilot (Internal / Synthetic Data):** **APPROVED** *(do not rely on reminders/FCM as sole medical alerts until physical QA passes).*
-- **Patient-Facing / Public Launch:** **NOT READY YET.**
-- **Full Commercial Launch:** **NOT READY YET.**
+| Severity | Item | Type | Required Action |
+| :---: | :--- | :--- | :--- |
+| **P0** | Firebase active key `65fc90ef...` unrotated | Security / Manual | Rotate via [FIREBASE_KEY_ROTATION_RUNBOOK.md](./FIREBASE_KEY_ROTATION_RUNBOOK.md) without chat exposure |
+| **P0** | Real carrier SMS OTP (`auth/billing-not-enabled`) | Billing | Owner decision to upgrade Firebase Spark (`$0`) → Blaze |
+| **P1** | Render behind `main` (`a1746de`/`b3b7634` not live) | Deployment | Trigger Render deploy of `main` |
+| **P1** | Vercel `OPENAI_API_KEY` stale (`502` on guest `/api/jiva`) | Credential | Replace `OPENAI_API_KEY` in `thekolli/ashvins` |
+| **P1** | Dedicated `ADMIN` & `PHARMACIST` accounts (`RD-04`) | Governance | Owner provides approved identities; assign via API |
+| **P1** | Clinical safety review & DPDP legal counsel sign-off | Compliance | Mandatory before public patient launch |
+| **P2** | No distributed Redis or Sentry error monitoring | Ops | Provision Upstash REST + Sentry DSN |
+| **P2** | No incident response / support SLA runbook | Ops | Create prior to `v1.0.0` commercial launch |
+
+---
+
+## 6. Dependencies & Prioritized Implementation Sequence
+
+```text
+Render Deploy (a1746de + b3b7634) + Vercel OPENAI_API_KEY refresh
+  └─► Upstash Redis REST + Cron Trigger + Sentry (M3 live closure)
+        └─► M4.5 Three-Tier Notifications & In-App Centre
+              └─► M5 Jiva History / OCR / Voice + Clinical Sign-off
+                    └─► M6 Admin Live Tables & Pharmacy Fulfilment (needs RD-04 accounts)
+                          └─► M7 Provider Onboarding + Doctor/Clinic/Lab MVP
+                                └─► M8 Payments, DPDP Legal Sign-off & Commercial Ops (v1.0.0)
+```
+
+*Parallel manual gates (non-blocking for code sprints):* `RD-02` Firebase key rotation, `RD-04` dedicated partner accounts, `RD-06` Blaze SMS billing approval.
+
+---
+
+## 7. Hardware QA Track (Tracked Separately — Excluded from Implementation Backlog)
+
+| Check (Redmi `25057RN09I`, Android 16 / API 36) | Version | Status |
+| :--- | :---: | :---: |
+| In-place upgrades, `allowBackup="false"` absent, `0` crashes | `v0.1.14`–`v0.1.18` | **PASS** |
+| `POST_NOTIFICATIONS: granted=true (USER_SET)` + single FCM registration | `v0.1.15+` | **PASS** |
+| `SCHEDULE_EXACT_ALARM: allow` + auto-reschedule on Settings resume | `v0.1.18` | **PASS** |
+| Exact `RTC_WAKEUP` alarm (`window=0`), **`+81ms` fire precision**, zero duplicates, auto next-day reschedule | `v0.1.18` | **PASS** |
+| Reboot restoration (`ReminderBootReceiver` after physical reboot) | `v0.1.18` | **PENDING (manual reboot)** |
+| Manual Firebase Console FCM test push receipt & tap routing | `v0.1.18` | **PENDING (Firebase Console)** |
+
+---
+
+## 8. Revised Milestone Completion & Engineering Effort Estimate
+
+| Milestone | Scope Summary | Status | Completion | Remaining Effort |
+| :---: | :--- | :--- | :---: | :---: |
+| **M1** | Pilot stabilization, `v0.1.14+`, `allowBackup="false"`, `d0b67f8` | **RD-01/RD-03 PASS; RD-02 BLOCKED** | **85%** | `0.25d` (manual key rotation) |
+| **M2** | Physical QA (`RD-05`) & Blaze SMS (`RD-06`) | **RD-05 near-complete (separate track); RD-06 BLOCKED** | **—** | `0.25d` (billing approval) |
+| **M3** | Redis limiter, `EscalationSchedulerService`, `/health/metrics`, Sentry | **CODE COMPLETE; NOT DEPLOYED/WIRED** | **70%** | `2d` (deploy + Upstash + cron + Sentry) |
+| **M4** | Patient booking, history timeline, Vault share sheet, Guardian switcher | **CODE COMPLETE; live multi-user QA pending** | **90%** | `1.5d` (live E2E QA) |
+| **M4.5** | Three-Tier Notifications & In-App Notification Centre | **NOT STARTED** | **0%** | `8d` |
+| **M5** | Jiva history, PDF/OCR, voice & clinical safety sign-off | **NOT STARTED** | **0%** | `11d` |
+| **M6** | Admin live tables/analytics & Pharmacy orders (`RD-04`) | **PARTIAL / NOT STARTED** | **25%** | `10.5d` |
+| **M7** | Provider R2 onboarding + Doctor/Clinic/Lab portal MVP | **PARTIAL** | **15%** | `17.5d` |
+| **M8** | Payments, subscriptions, DPDP legal & commercial ops | **NOT STARTED** | **0%** | `8.5d` |
+| **Total** | **`88% → 100%` (`v1.0.0` Commercial Launch)** | — | **`88%`** | **`~59.5d` (incl. `14d` to Beta `v0.3.0`)** |

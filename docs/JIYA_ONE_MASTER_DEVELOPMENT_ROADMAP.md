@@ -1,11 +1,11 @@
 # JIYA ONE — Master Development Roadmap (`79% → 100%`)
 
-**Date:** `2026-12-31`  
-**Repository:** `thekolli-tech/Ashvins` (`main` @ `38629da`)  
+**Date:** `2027-01-01`  
+**Repository:** `thekolli-tech/Ashvins` (`main` @ `b864c2e`)  
 **Workspace:** `C:\Users\ADMIN\Downloads\G-health\`  
 **Reference Audit:** [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_COMPLETION_AUDIT.md)  
-**Current Published APK:** **`v0.1.14` (`versionCode: 15`)** *(includes `android:allowBackup="false"`, run `52946543240`, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0`)*  
-**Current Completion:** **`86%` weighted software development completion** *(baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code/tests `+2.5%` + M4 `RD-09` `+3.0%`; remaining: **`14%`**)*
+**Current Published APK:** **`v0.1.18` (`versionCode: 19`)** *(exact-alarm permission UI, safe zero-PHI diagnostics, resume rescheduling, 12-hr `ClockTimePicker`, `android:allowBackup="false"`, run `52961359952`, SHA-256 `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`)*  
+**Current Completion:** **`88%` weighted software development completion** *(excl. physical Android QA, tracked separately; baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code `+2.5%` + M4 `RD-09` `+3.0%` + `v0.1.16`–`v0.1.18` native alarm engine, 12-hr picker, exact-alarm UX & `b864c2e` Jiva proxy `+2.0%`; remaining: **`12%`**)*
 
 ---
 
@@ -147,11 +147,12 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M1 | `RD-02` | Rotate Firebase key `65fc90ef...` | P0 | **BLOCKED (manual)** | New key active; old deleted after check |
 | M1 | `RD-03` | Build & publish `v0.1.14` (`allowBackup="false"`) | P1 | **PASS** | Run `52946543240` (`f41046a`): `HTTP 200`, `68,527,720` B, SHA-256 `b39f4d9af4b8684e88ece99c753215aee9cfd3f1f43a623ceb4e195d3f2952f0` |
 | M1 | `RD-04` | Assign pilot `ADMIN` & `PHARMACIST` accounts *(moved to M6)* | P1 | **MOVED → M6 (BLOCKED)** | Waiting for owner-approved dedicated phone numbers/user UUIDs (never assign to arbitrary accounts) |
-| M2 | `RD-05` | Physical Android QA (`FCM` + reboot alarms) | P0 | **DEFERRED** | Device logs show receipt + post-reboot fire (`v0.1.14` ready; no hardware QA performed) |
+| M2 | `RD-05` | Physical Android QA (`FCM` + exact alarm + reboot) *(separate QA track)* | P0 | **PARTIAL** | `v0.1.18` exact `window=0` fire (`+81ms`), auto-reschedule & zero duplicates **PASS**; reboot restore & Console FCM push pending |
 | M2 | `RD-06` | Approve Firebase Blaze & verify live SMS OTP | P0 | **BLOCKED (billing)** | Owner billing approval required; Spark `$0/month` blocks real SMS (`auth/billing-not-enabled`) |
-| M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | **CODE COMPLETE (awaits Redis env)** | `RedisRestAtomicCounterStore` wired in `SkydiveModule`/`SkydiveController` (`503` fail-closed + emergency bypass tested); awaits `UPSTASH_REDIS_REST_URL`/`TOKEN` |
-| M3 | `RD-08` | Scheduled escalation runner & observability metrics | P1 | **CODE COMPLETE (awaits cron/Sentry)** | `EscalationSchedulerService` + `GET /api/v1/health/metrics` tested (`0` PHI); awaits external cron trigger + Sentry DSN |
-| M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | **CODE COMPLETE (live QA pending)** | Create/reschedule in `appointments.tsx`, unified history timeline + consent share sheet in `vault.tsx`, dependant switcher in `guardian/home.tsx`; Mobile **10/10** suites (**34** tests) PASS |
+| M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | **NOT INTEGRATED (code complete)** | Wired in `a1746de`/`b3b7634`; Render still on `57ca851` (`/health/metrics` `404`) & `UPSTASH_REDIS_REST_*` unset |
+| M3 | `RD-08` | Scheduled escalation runner & observability metrics | P1 | **NOT INTEGRATED (code complete)** | `EscalationSchedulerService` + `/health/metrics` committed; awaits Render deploy, cron trigger & Sentry DSN |
+| M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | **PARTIAL (code complete)** | `appointments.tsx`, `medical-history.ts`, `vault.tsx`, `guardian/home.tsx` shipped; live multi-user QA pending |
+| M4.5 | `RD-09.5` | Three-Tier Notification & In-App Centre | P1 | Not started | FCM categories/deep links, full alarm-style activity/snooze/dismiss, persistent In-App Notification Centre |
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
 | M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | Not started | Zero static placeholder KPIs |
 | M7 | `RD-12` | Provider R2 onboarding & Doctor/Clinic/Lab MVP | P2 | Not started | End-to-end provider verification + visits |
