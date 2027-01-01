@@ -32,8 +32,8 @@ Implemented in [payment-security.ts](file:///c:/Users/ADMIN/Downloads/G-health/a
 | Live R2 provider doc upload / download routes | **PARTIALLY COMPLETE** | Table `0007` + validator complete; REST presign route queued for Prompt 5 |
 | Production payment collection | **BLOCKED BY OWNER DEPENDENCY** | Requires Razorpay/gateway approval, pricing sign-off & legal/DPDP review |
 
-## 4. Final Certification Sync (Prompt 5 of 5)
-- **Authoritative Certification:** [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md)
-- **Live Status (`2027-01-01`):** Migration `0008_m8_commercial_payments.sql` verified live on `ghealth` (`subscriptions`, `payment_events`, `refund_requests`: `relrowsecurity=true`, `relforcerowsecurity=true`). All pricing plans remain `is_active = false`; zero live payment collection enabled.
-- **Remaining M8 / Commercial `v1.0.0` Scope:** Wire Razorpay sandbox/live adapter + webhook controller invoking `payment-security.ts` against `0008`; wire Admin, Pharmacy & Provider portal UI tabs + remaining order/provider REST routes (`0006`/`0007`); deploy `main` to Render & Vercel portals.
-- **Owner-only blockers:** Render cron secrets (`RD-07`), Vercel guest `OPENAI_API_KEY` (`RD-08`), Redmi `v0.1.19` QA (`RD-09`), `RD-02` key rotation, `RD-04` accounts, `RD-06` Blaze SMS, Razorpay credentials (`RD-10`), pricing approval (`RD-11`), DPDP & clinical sign-offs (`RD-12`).
+## 4. Final Commercial Launch Sync (`f173def`)
+- **Authoritative Report:** [JIYA_ONE_FINAL_COMMERCIAL_LAUNCH_CERTIFICATION.md](./JIYA_ONE_FINAL_COMMERCIAL_LAUNCH_CERTIFICATION.md)
+- **Live Render Status (`2027-01-01`):** Deployed **`dep-dcrk3bcs728c73d0akrg`** @ **`f173def`**. Verified live: `GET /payments/status` → `200 {"configured":false,"mode":"sandbox","livePaymentsEnabled":false}`, `GET /payments/plans` → `200 []`, unsigned webhook & auth routes → `401`.
+- **Implementation Complete:** `PaymentsModule`, `RazorpaySandboxAdapter` (fails closed `503`, blocks live mode unless `RAZORPAY_LIVE_APPROVED=true`), `PaymentsService` (HMAC raw-body verify, replay protection, inactive-plan block, backend entitlements, bounded refunds), `PaymentsController`, and `payments.service.spec.ts` (`4/4` PASS). API total: **`26/26` suites, `90/90` tests PASS**.
+- **Owner-only blockers:** `RD-10` (Razorpay sandbox/live credentials), `RD-11` (pricing approval before enabling `pricing_plans.is_active`), `RD-12` (DPDP/legal/clinical sign-offs).
