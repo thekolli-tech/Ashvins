@@ -65,10 +65,47 @@ export function isDuplicateFcmMessage(messageId?: string): boolean {
   return false;
 }
 
+export type NotificationTargetRoute =
+  | '/(patient)/today'
+  | '/(patient)/appointments'
+  | '/(patient)/medicines'
+  | '/(patient)/vault'
+  | '/(patient)/skydive'
+  | '/(patient)/help'
+  | '/(patient)/notifications'
+  | '/(guardian)/home';
+
+const ALLOWED_DEEP_LINKS = new Set<NotificationTargetRoute>([
+  '/(patient)/today',
+  '/(patient)/appointments',
+  '/(patient)/medicines',
+  '/(patient)/vault',
+  '/(patient)/skydive',
+  '/(patient)/help',
+  '/(patient)/notifications',
+  '/(guardian)/home',
+]);
+
 export function resolveNotificationTargetRoute(
   message: FcmRemoteMessage,
   userRole: string | undefined,
-): '/(patient)/today' | '/(guardian)/home' {
+): NotificationTargetRoute {
+  const deepLink = String(message.data?.deepLink ?? '').trim() as NotificationTargetRoute;
+  if (ALLOWED_DEEP_LINKS.has(deepLink)) {
+    return deepLink;
+  }
+
+  const category = String(message.data?.category ?? '').toLowerCase();
+  if (category === 'appointments') return '/(patient)/appointments';
+  if (category === 'pharmacy') return '/(patient)/medicines';
+  if (category === 'vault') return '/(patient)/vault';
+  if (category === 'jiva') return '/(patient)/skydive';
+  if (category === 'account') return '/(patient)/help';
+  if (category === 'guardian') return '/(guardian)/home';
+  if (category === 'care_alerts') {
+    return userRole === 'GUARDIAN' ? '/(guardian)/home' : '/(patient)/today';
+  }
+
   const type = String(message.data?.type ?? '').toLowerCase();
   if (type === 'escalation' || userRole === 'GUARDIAN') {
     return '/(guardian)/home';

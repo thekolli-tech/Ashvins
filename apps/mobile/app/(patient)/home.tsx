@@ -65,15 +65,24 @@ export default function PatientHomeScreen() {
       title={user?.fullName ? `Welcome, ${user.fullName}` : 'Welcome to Jiya One'}
       subtitle={t.home.greeting}
       rightAction={
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => setLocale((l) => (l === 'en' ? 'kn' : 'en'))}
-          style={[styles.langBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
-        >
-          <Text style={[styles.langText, { color: theme.text }]}>
-            {locale === 'en' ? 'ಕನ್ನಡ' : 'EN'}
-          </Text>
-        </Pressable>
+        <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/(patient)/notifications' as Parameters<typeof router.push>[0])}
+            style={[styles.langBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          >
+            <Text style={[styles.langText, { color: theme.text }]}>Inbox</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setLocale((l) => (l === 'en' ? 'kn' : 'en'))}
+            style={[styles.langBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
+          >
+            <Text style={[styles.langText, { color: theme.text }]}>
+              {locale === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+            </Text>
+          </Pressable>
+        </View>
       }
     >
       {/* Top Bento Row: Live Care Readiness + Jiva Presence */}

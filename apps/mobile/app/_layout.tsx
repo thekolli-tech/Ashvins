@@ -54,7 +54,7 @@ function RootNavigator() {
     const unsubOpen = subscribeFcmNotificationOpened((message) => {
       if (!isAuthenticated) return;
       const route = resolveNotificationTargetRoute(message, user?.roles[0]);
-      router.push(route);
+      router.push(route as Parameters<typeof router.push>[0]);
     });
     return () => {
       unsubFg();

@@ -32,6 +32,34 @@ object ReminderNotificationHelper {
                 }
                 manager.createNotificationChannel(channel)
             }
+            ensureCategoryChannels(manager)
+        }
+    }
+
+    /**
+     * Registers lock-screen-private Android notification channels for Tier 1 FCM categories.
+     * Completely separate from the offline medicine reminder channel (ghealth_reminders).
+     */
+    private fun ensureCategoryChannels(manager: NotificationManager) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+        val channels = listOf(
+            Triple("appointments", "Appointments", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple("guardian", "Family & Guardian", NotificationManager.IMPORTANCE_HIGH),
+            Triple("pharmacy", "Pharmacy & Refills", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple("vault", "Health Vault", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple("jiva", "Jiva Companion", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple("account", "Account & Security", NotificationManager.IMPORTANCE_DEFAULT),
+            Triple("care_alerts", "Care Alerts", NotificationManager.IMPORTANCE_HIGH),
+        )
+        for ((id, name, importance) in channels) {
+            if (manager.getNotificationChannel(id) == null) {
+                val ch = NotificationChannel(id, name, importance).apply {
+                    description = "Jiya One $name notifications (lock-screen private)"
+                    lockscreenVisibility = NotificationCompat.VISIBILITY_PRIVATE
+                    enableVibration(true)
+                }
+                manager.createNotificationChannel(ch)
+            }
         }
     }
 

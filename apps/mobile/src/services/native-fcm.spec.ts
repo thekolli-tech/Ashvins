@@ -67,6 +67,16 @@ describe('native-fcm helpers', () => {
     expect(mockRequest).not.toHaveBeenCalled();
   });
 
+  it('routes allowlisted deep links and categories safely while ignoring unsafe links', () => {
+    expect(resolveNotificationTargetRoute({ data: { deepLink: '/(patient)/vault' } }, 'PATIENT')).toBe('/(patient)/vault');
+    expect(resolveNotificationTargetRoute({ data: { category: 'appointments' } }, 'PATIENT')).toBe('/(patient)/appointments');
+    expect(resolveNotificationTargetRoute({ data: { category: 'pharmacy' } }, 'PATIENT')).toBe('/(patient)/medicines');
+    expect(resolveNotificationTargetRoute({ data: { category: 'guardian' } }, 'PATIENT')).toBe('/(guardian)/home');
+    expect(resolveNotificationTargetRoute({ data: { category: 'jiva' } }, 'PATIENT')).toBe('/(patient)/skydive');
+    expect(resolveNotificationTargetRoute({ data: { category: 'account' } }, 'PATIENT')).toBe('/(patient)/help');
+    expect(resolveNotificationTargetRoute({ data: { deepLink: 'https://evil.example' } }, 'PATIENT')).toBe('/(patient)/today');
+  });
+
   it('deduplicates simultaneous concurrent registrations with an in-flight guard', async () => {
     let resolveFn: () => void = () => undefined;
     const registerFn = jest.fn(
