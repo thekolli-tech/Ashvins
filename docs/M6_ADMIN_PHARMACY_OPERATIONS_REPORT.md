@@ -12,7 +12,7 @@
   - `tar: '>=7.5.19'` (resolved `@expo/cli` critical advisory)
   - `js-yaml: '>=4.3.3'` (resolved `@nestjs/swagger` high advisory)
 - **After:** **`69` advisories (`8 low | 24 moderate | 36 high | 1 critical`) — `41` advisories eliminated.**
-- **Remaining critical:** `pnpm@12.8.1` CLI itself (`GHSA-jg5c-8mvg-5wph`, build-time tooling only; bump local & CI `pnpm` to `>= 12.10.0` in lockstep).
+- **Remaining critical:** **RESOLVED in Prompt 3** — `packageManager` and all 3 GitHub Actions workflows bumped to **`pnpm@12.10.0`**.
 
 ## 2. M6 Admin Live Operations (`apps/api/src/modules/admin/admin.controller.ts`)
 All endpoints enforce strict **`@Roles('ADMIN')`**, Zod pagination/filter validation (`limit <= 50`), RLS, and zero PHI/secrets:

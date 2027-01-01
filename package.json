@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "description": "G-Health — Care, connected. Phase 1 MVP monorepo by Genemax IT Solution Private Limited.",
-  "packageManager": "pnpm@12.8.1",
+  "packageManager": "pnpm@12.10.0",
   "engines": {
     "node": ">=20.0.0",
     "pnpm": ">=9.0.0"
