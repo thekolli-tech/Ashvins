@@ -17,6 +17,12 @@ import {
   verifyWebhookSignature,
   type SubscriptionStatus,
 } from './payment-security';
+import {
+  calculateGstBreakdown,
+  DEFAULT_GST_RATE_PCT,
+  PARTNER_PRICING_CATEGORIES,
+  type PartnerPricingCategory,
+} from './partner-pricing';
 import { RazorpaySandboxAdapter } from './razorpay-sandbox.adapter';
 
 export interface PricingPlanView {
@@ -166,6 +172,58 @@ export class PaymentsService {
       sql`SELECT * FROM pricing_plans WHERE is_active = true ORDER BY amount_minor ASC`,
     );
     return getRows<RawPlanRow>(res).map(toPlanView);
+  }
+
+  /**
+   * Read-only public partner pricing catalog displaying INR base prices, separate GST
+   * breakdown, 7-day free trial, and exact inactive/payment-pending status.
+   */
+  async listPartnerPricingCatalog(partnerCategory?: PartnerPricingCategory) {
+    const db = this.dbService.getClient();
+    const res = await db.execute(
+      sql`
+        SELECT * FROM pricing_plans
+        WHERE plan_code IN (
+          'pharmacy-monthly','pharmacy-annual',
+          'clinic-monthly','clinic-annual',
+          'lab-monthly','lab-annual',
+          'hospital-monthly','hospital-annual'
+        )
+        ORDER BY amount_minor ASC, plan_code ASC
+      `,
+    );
+    const plans = getRows<RawPlanRow>(res)
+      .map((r) => {
+        const view = toPlanView(r);
+        const category = String(view.entitlements.partnerCategory ?? '');
+        const gst = calculateGstBreakdown(
+          view.amountMinor,
+          typeof view.entitlements.gstRatePct === 'number'
+            ? view.entitlements.gstRatePct
+            : DEFAULT_GST_RATE_PCT,
+        );
+        return {
+          ...view,
+          partnerCategory: category,
+          gst,
+          annualSavingsMinor:
+            typeof view.entitlements.annualSavingsMinor === 'number'
+              ? view.entitlements.annualSavingsMinor
+              : 0,
+          features: Array.isArray(view.entitlements.features)
+            ? (view.entitlements.features as string[])
+            : [],
+        };
+      })
+      .filter((p) => !partnerCategory || p.partnerCategory === partnerCategory);
+
+    return {
+      currency: 'INR' as const,
+      gstIncluded: false as const,
+      livePaymentsEnabled: false as const,
+      categories: PARTNER_PRICING_CATEGORIES,
+      plans,
+    };
   }
 
   async getMySubscription(user: AuthenticatedUser): Promise<SubscriptionView | null> {

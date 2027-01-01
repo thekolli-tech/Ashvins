@@ -20,7 +20,7 @@ import {
   subscribeFirebaseUser,
 } from './firebase-auth';
 
-type TabKey = 'overview' | 'orders' | 'refills' | 'inventory' | 'profile' | 'team' | 'auth';
+type TabKey = 'overview' | 'orders' | 'refills' | 'inventory' | 'profile' | 'pricing' | 'team' | 'auth';
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1';
 
@@ -90,6 +90,8 @@ export function App() {
   const [provDocs, setProvDocs] = useState<
     Record<string, Array<{ id: string; documentCategory: string; uploadStatus: string; mimeType: string }>>
   >({});
+  const [pricingCat, setPricingCat] = useState<'pharmacy' | 'clinic' | 'lab' | 'hospital'>('pharmacy');
+  const [pricingInterval, setPricingInterval] = useState<'monthly' | 'annual'>('monthly');
 
   // Add stock form
   const [medName, setMedName] = useState('');
@@ -392,6 +394,7 @@ export function App() {
     { key: 'refills', label: 'Refill Requests', icon: '↻' },
     { key: 'inventory', label: 'Inventory & Stock', icon: '▣' },
     { key: 'profile', label: 'Provider Onboarding', icon: '⌂' },
+    { key: 'pricing', label: 'Plans & Pricing', icon: '₹' },
     { key: 'team', label: 'Team & Roles', icon: '◎' },
     { key: 'auth', label: 'Auth Session', icon: '⚿' },
   ];
@@ -966,6 +969,161 @@ export function App() {
               </section>
             </div>
           )}
+
+          {tab === 'pricing' && (() => {
+            const CATALOG = {
+              pharmacy: {
+                label: 'Medical Store / Pharmacy',
+                monthly: 499,
+                annual: 4999,
+                savings: 989,
+                features: [
+                  'Inventory & stock status management',
+                  'Incoming refill requests',
+                  'Fulfilment order queue & tracking',
+                  'Immutable order audit history',
+                  'Role-isolated team access',
+                ],
+              },
+              clinic: {
+                label: 'Clinic',
+                monthly: 999,
+                annual: 9999,
+                savings: 1989,
+                features: [
+                  'Verified clinic profile & listing',
+                  'Private R2 verification documents',
+                  'Appointment coordination',
+                  'Authorized staff roles',
+                  'Consent-scoped patient sharing',
+                ],
+              },
+              lab: {
+                label: 'Diagnostic Lab',
+                monthly: 999,
+                annual: 9999,
+                savings: 1989,
+                features: [
+                  'Verified diagnostic lab profile',
+                  'Private R2 verification documents',
+                  'Report upload workflow',
+                  'Authorized lab staff access',
+                  'Consent-scoped patient sharing',
+                ],
+              },
+              hospital: {
+                label: 'Hospital',
+                monthly: 999,
+                annual: 9999,
+                savings: 1989,
+                features: [
+                  'Verified hospital organization profile',
+                  'Private R2 verification documents',
+                  'Multi-staff role management',
+                  'Consent-scoped Health Vault access',
+                  'Priority operational support',
+                ],
+              },
+            } as const;
+            const current = CATALOG[pricingCat];
+            const basePrice = pricingInterval === 'monthly' ? current.monthly : current.annual;
+            const gstAmount = Math.round(basePrice * 18) / 100;
+            const totalWithGst = basePrice + gstAmount;
+            return (
+              <div className="max-w-3xl space-y-6">
+                <div className={`rounded-2xl border p-6 shadow-sm space-y-5 ${surface}`}>
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-lg font-bold">Partner Plans &amp; Pricing</h2>
+                      <p className={`text-xs ${mutedText}`}>
+                        Every partner category includes a <strong>7-day free trial</strong>. No automatic charge after the trial ends.
+                      </p>
+                    </div>
+                    <div className={`inline-flex rounded-xl border p-1 ${surface}`}>
+                      <button
+                        type="button"
+                        onClick={() => setPricingInterval('monthly')}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                          pricingInterval === 'monthly' ? 'bg-pulse text-white' : mutedText
+                        }`}
+                      >
+                        Monthly
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPricingInterval('annual')}
+                        className={`rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                          pricingInterval === 'annual' ? 'bg-pulse text-white' : mutedText
+                        }`}
+                      >
+                        Annual (Save)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    {(['pharmacy', 'clinic', 'lab', 'hospital'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setPricingCat(cat)}
+                        className={`rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
+                          pricingCat === cat
+                            ? 'border-pulse bg-pulse-tint text-pulse-deep'
+                            : surface
+                        }`}
+                      >
+                        {CATALOG[cat].label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className={`rounded-2xl border p-6 space-y-4 ${dark ? 'border-[#2E3646] bg-[#101319]' : 'border-orange-200 bg-orange-50/40'}`}>
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div>
+                        <span className="inline-flex items-center rounded-full bg-emerald-100 px-3 py-1 text-[11px] font-bold text-emerald-800">
+                          7-Day Free Trial
+                        </span>
+                        <h3 className="mt-2 text-xl font-extrabold">{current.label}</h3>
+                        <p className={`text-xs ${mutedText}`}>
+                          Plan code: <code>{pricingCat}-{pricingInterval}</code>
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-3xl font-extrabold text-pulse">
+                          ₹{basePrice.toLocaleString('en-IN')}
+                          <span className={`text-sm font-medium ${mutedText}`}>
+                            /{pricingInterval === 'monthly' ? 'mo' : 'yr'}
+                          </span>
+                        </div>
+                        <div className={`mt-1 text-xs ${mutedText}`}>
+                          + 18% GST (₹{gstAmount.toFixed(2)}) = ₹{totalWithGst.toFixed(2)} total
+                        </div>
+                        {pricingInterval === 'annual' && (
+                          <div className="mt-1 inline-block rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800">
+                            Save ₹{current.savings.toLocaleString('en-IN')}/year vs monthly
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <ul className="grid gap-2 sm:grid-cols-2 text-xs">
+                      {current.features.map((feat) => (
+                        <li key={feat} className="flex items-center gap-2">
+                          <span className="font-bold text-emerald-600">✓</span>
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                      <strong>Payment Setup Pending:</strong> Plans are saved as inactive drafts (<code>is_active = false</code>). Live payment collection is not active yet. After a 7-day trial ends, paid-only entitlements pause safely without deleting your partner data or auto-charging your account.
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {tab === 'team' && (
             <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>

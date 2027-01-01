@@ -8,12 +8,14 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Req,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { z } from 'zod';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CurrentUser, Public, Roles } from '../auth/decorators';
+import { PARTNER_PRICING_CATEGORIES, type PartnerPricingCategory } from './partner-pricing';
 import { SUBSCRIPTION_STATUSES, type SubscriptionStatus } from './payment-security';
 import { PaymentsService } from './payments.service';
 
@@ -64,6 +66,23 @@ export class PaymentsController {
   @ApiOperation({ summary: 'List owner-approved active pricing plans (empty while inactive)' })
   listPlans() {
     return this.paymentsService.listActivePlans();
+  }
+
+  @Public()
+  @Get('partner-catalog')
+  @ApiOperation({ summary: 'Read-only partner pricing catalog (INR, GST separate, 7-day trial, inactive)' })
+  listPartnerCatalog(@Query('partnerCategory') partnerCategory?: string) {
+    const valid =
+      partnerCategory &&
+      (PARTNER_PRICING_CATEGORIES as readonly string[]).includes(partnerCategory)
+        ? (partnerCategory as PartnerPricingCategory)
+        : undefined;
+    if (partnerCategory && !valid) {
+      throw new BadRequestException(
+        `Invalid partnerCategory. Allowed: ${PARTNER_PRICING_CATEGORIES.join(', ')}.`,
+      );
+    }
+    return this.paymentsService.listPartnerPricingCatalog(valid);
   }
 
   @ApiBearerAuth()

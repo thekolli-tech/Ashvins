@@ -664,6 +664,23 @@ export default function OnboardingScreen() {
             </Pressable>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
+            <View
+              style={{
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: '#FDBA74',
+                backgroundColor: '#FFF7ED',
+                padding: 12,
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#9A3412' }}>
+                Pharmacy Plan · 7-Day Free Trial
+              </Text>
+              <Text style={{ fontSize: 12, lineHeight: 17, color: '#7C2D12' }}>
+                ₹499/month or ₹4,999/year (save ₹989/year). +18% GST calculated separately. No auto-charge after trial; payment setup pending.
+              </Text>
+            </View>
             <View style={styles.footer}>
               {renderPrimaryButton('Submit for verification', () => void handleSubmit())}
             </View>
@@ -756,6 +773,23 @@ export default function OnboardingScreen() {
             </Pressable>
 
             {error ? <Text style={styles.error}>{error}</Text> : null}
+            <View
+              style={{
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: '#FDBA74',
+                backgroundColor: '#FFF7ED',
+                padding: 12,
+                gap: 4,
+              }}
+            >
+              <Text style={{ fontSize: 13, fontWeight: '700', color: '#9A3412' }}>
+                Clinic, Lab & Hospital Plan · 7-Day Free Trial
+              </Text>
+              <Text style={{ fontSize: 12, lineHeight: 17, color: '#7C2D12' }}>
+                ₹999/month or ₹9,999/year (save ₹1,989/year). +18% GST calculated separately. No auto-charge after trial; payment setup pending.
+              </Text>
+            </View>
             <View style={styles.footer}>
               {renderPrimaryButton('Submit for verification', () => void handleSubmit())}
             </View>
