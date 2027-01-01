@@ -110,3 +110,34 @@ WHERE proname IN ('app_current_user_id', 'app_has_role');
    Confirm `rowsecurity = true` for all 3 tables.
 4. Reply **"0003 applied"** so Render can be deployed to `3576a37` and verified live (`/health/ready`, `/health/metrics`, authenticated `/notifications`, scheduler auth, worker execution).
 
+---
+
+## 5. Controlled Operational Activation & 4-Tier Final Classification (`2027-01-01`)
+
+### A. Live Rolled-Back M4.5 Pipeline Test (`ep-floral-block-brzj0x2l / ghealth` via `ghealth_app`)
+```text
+DISCOVERED_ALERTS: 1
+DELIVERY_CREATED: 1 | DUP_BLOCKED: true
+CLAIM_1: 1 | CONCURRENT_CLAIM_2: 0
+STATUS_AFTER_UPDATE: sent
+IN_APP_CREATED: 1 | IN_APP_DUP_BLOCKED: true
+USER_B_ISOLATION: {"alerts":0,"deliveries":0,"inApp":0}
+CONTROLLED_PIPELINE_DB_TEST: PASS
+POST_ROLLBACK_COUNTS: {"alerts":0,"deliveries":0,"in_app":0}
+```
+
+### B. Cron, Redis & Jiva Activation Decisions (Strict Least-Privilege)
+- **Recurring cron execution (`ESCALATION_CRON_SECRET` / `ESCALATION_WORKER_USER_ID`):** **NOT enabled** — `EscalationSchedulerController` currently uses `roles: ['ADMIN']`; per least-privilege policy, recurring sweeps remain fail-closed (`503`) until a dedicated `ESCALATION_WORKER` role + RLS policies are added.
+- **Redis (`UPSTASH_REDIS_REST_*`):** Not present in local `.env` or environment; live Render remains `rateLimiterMode: "in_memory_single_instance"`. No paid services purchased.
+- **Vercel guest Jiva (`OPENAI_API_KEY`):** Not present in local `.env`; Render's key is masked and cannot be extracted. Guest emergency guardrail (`108/112`) → **`200`**, authenticated web fallback to Render live (`b864c2e`), guest benign chat → **`502`**.
+- **Android Redmi `25057RN09I`:** Currently unplugged (`adb devices -l` empty). `v0.1.19` install, Notification Centre E2E, reboot restore, and live FCM push receipt remain pending.
+
+### C. Four-Tier Final Launch Classification
+
+| Tier | Classification | Evidence Summary |
+| :--- | :---: | :--- |
+| **1. Internal Synthetic-Data Pilot** | **`PASS`** | Migration `0003` applied, `CONTROLLED_PIPELINE_DB_TEST: PASS`, live RLS isolation `0/0/0`, Render `dep-dcrio6flot8c73f8eso0` live, R2 Vault E2E **PASS**, exact offline alarms (`+81ms`) **PASS**. |
+| **2. Full Controlled Pilot** | **`PARTIAL`** | Awaits Redmi `v0.1.19` install + reboot restore, live FCM push receipt, and dedicated least-privilege `ESCALATION_WORKER` role before enabling recurring cron. |
+| **3. Public Launch** | **`BLOCKED`** | Awaits `RD-02` Firebase key `65fc90ef...` rotation, `RD-06` Blaze SMS OTP billing, Vercel guest `OPENAI_API_KEY`, clinical & DPDP legal sign-off. |
+| **4. Commercial Launch** | **`NOT READY`** | Missing M6–M8 (Admin live tables, Pharmacy fulfilment, Provider portals, Payments/subscriptions, support SLAs). |
+
