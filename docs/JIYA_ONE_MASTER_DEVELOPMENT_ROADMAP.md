@@ -157,4 +157,4 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
 | M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | **IN PROGRESS (Backend + `0006` live)** | 5 Admin APIs + `pharmacy_orders` table (RLS-forced) + order state machine (`72/72` API tests PASS); UI wiring & order routes remain |
 | M7 | `RD-12` | Provider R2 onboarding & Doctor/Clinic/Lab MVP | P2 | Not started | End-to-end provider verification + visits |
-| M8 | `RD-13` | Payments, subscriptions, DPDP legal & launch ops | P2 | Not started | Live billing, invoices, legal sign-off |
+| M8 | `RD-13` | Payments, subscriptions, DPDP legal & launch ops | P2 | **IN PROGRESS (`0008` + security core live)** | `pricing_plans`, `subscriptions`, `payment_events`, `refund_requests` live (`FORCE RLS`); HMAC/state/refund core (`78/78` tests PASS); gateway adapter & legal sign-off remain |
