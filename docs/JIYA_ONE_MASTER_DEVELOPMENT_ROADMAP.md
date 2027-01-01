@@ -152,7 +152,7 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M3 | `RD-07` | Provision Redis & wire `DistributedRateLimiter` | P1 | **DEPLOYED (awaits Upstash env)** | Live on `dep-dcri6aavcj2c73f9h4m0` (`84c3414`); `rateLimiterMode: "in_memory_single_instance"` until `UPSTASH_REDIS_REST_*` set |
 | M3 | `RD-08` | Scheduled escalation runner & observability metrics | P1 | **DEPLOYED (awaits cron/Sentry env)** | `/health/metrics` `200`, `/internal/escalations/run` `503` fail-closed, `.github/workflows/uptime-monitor.yml` live; awaits `ESCALATION_CRON_SECRET` & `SENTRY_DSN` |
 | M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | **PARTIAL (code complete)** | `appointments.tsx`, `medical-history.ts`, `vault.tsx`, `guardian/home.tsx` shipped; live multi-user QA pending |
-| M4.5 | `RD-09.5` | Three-Tier Notification & In-App Centre | P1 | **IN PROGRESS (Step 1 schema ready)** | `0003_m4_5_notifications_foundation.sql` authored & validated (unique constraint, retry columns, forced RLS); awaits Neon apply + Step 2 API |
+| M4.5 | `RD-09.5` | Three-Tier Notification & In-App Centre | P1 | **IN PROGRESS (Steps 1–2 code complete)** | `0003` migration (**pending Neon apply**) + `NotificationOutboxService` + 7 `NotificationCentre` endpoints (`17/17` API suites, `56/56` tests PASS); Steps 3–5 pending |
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
 | M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | Not started | Zero static placeholder KPIs |
 | M7 | `RD-12` | Provider R2 onboarding & Doctor/Clinic/Lab MVP | P2 | Not started | End-to-end provider verification + visits |
