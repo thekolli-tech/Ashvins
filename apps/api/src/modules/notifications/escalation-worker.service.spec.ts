@@ -154,4 +154,45 @@ describe('EscalationWorkerService & safe FCM payloads', () => {
     expect(summary.retried).toBe(0);
     expect(summary.failed).toBe(1);
   });
+
+  it('runConnectedSweep orchestrates discover -> delivery record -> in-app -> push with failure isolation', async () => {
+    const discovered = [
+      { alertId: 'a-1', patientId: 'p-1', alertType: 'missed_dose', createdBy: ACTOR.id, createdAt: new Date() },
+      { alertId: 'a-2', patientId: 'p-2', alertType: 'missed_dose', createdBy: ACTOR.id, createdAt: new Date() },
+    ];
+    const tx = {
+      select: jest.fn().mockReturnValue({
+        from: jest.fn().mockReturnValue({
+          where: jest.fn().mockReturnValue({
+            limit: jest.fn().mockResolvedValueOnce(discovered).mockResolvedValueOnce([]),
+          }),
+        }),
+      }),
+    };
+    const fakeDb = { withRls: jest.fn(async (_ctx, fn) => fn(tx)) } as unknown as DatabaseService;
+    const fakeCareAlerts = { dispatchAlertPushIdempotent: jest.fn() } as unknown as CareAlertsService;
+    const fakeEscalation = {
+      recordEscalationDelivery: jest
+        .fn()
+        .mockResolvedValueOnce({ delivered: true, duplicate: false })
+        .mockRejectedValueOnce(new Error('transient db error')),
+    };
+    const fakeOutbox = {
+      enqueueInAppNotification: jest
+        .fn()
+        .mockResolvedValueOnce({ created: true, duplicate: false, suppressed: false, id: 'in-1' }),
+    };
+
+    const worker = new EscalationWorkerService(
+      fakeDb,
+      fakeCareAlerts,
+      fakeEscalation as never,
+      fakeOutbox as never,
+    );
+    const summary = await worker.runConnectedSweep(ACTOR, new Date('2027-01-01T10:00:00Z'), 25);
+    expect(summary.discoveredAlerts).toBe(2);
+    expect(summary.queuedDeliveries).toBe(1);
+    expect(summary.inAppCreated).toBe(1);
+    expect(summary.alertErrors).toBe(1);
+  });
 });

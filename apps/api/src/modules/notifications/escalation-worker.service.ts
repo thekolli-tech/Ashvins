@@ -12,11 +12,13 @@ import {
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { CareAlertsService } from '../care-alerts/care-alerts.service';
 import { DatabaseService } from '../database/database.service';
+import { EscalationService } from './escalation.service';
 import {
   classifyDeliveryError,
   computeNextRetryAt,
   isRetryableDeliveryError,
   MAX_DELIVERY_ATTEMPTS,
+  NotificationOutboxService,
 } from './notification-outbox.service';
 import { buildSafeCategoryPushPayload } from './notification-payload';
 
@@ -42,7 +44,19 @@ export interface DiscoveredAlertCandidate {
   alertId: string;
   patientId: string;
   alertType: string;
+  createdBy: string;
   createdAt: Date;
+}
+
+export interface ConnectedSweepSummary {
+  discoveredAlerts: number;
+  queuedDeliveries: number;
+  duplicateDeliveries: number;
+  inAppCreated: number;
+  inAppDuplicates: number;
+  inAppSuppressed: number;
+  alertErrors: number;
+  delivery: DeliveryWorkerBatchSummary;
 }
 
 /**
@@ -63,6 +77,8 @@ export class EscalationWorkerService {
   constructor(
     private readonly dbService: DatabaseService,
     @Optional() private readonly careAlertsService?: CareAlertsService,
+    @Optional() private readonly escalationService?: EscalationService,
+    @Optional() private readonly outboxService?: NotificationOutboxService,
   ) {}
 
   /**
@@ -82,6 +98,7 @@ export class EscalationWorkerService {
             alertId: careAlerts.id,
             patientId: careAlerts.patientId,
             alertType: careAlerts.alertType,
+            createdBy: careAlerts.createdBy,
             createdAt: careAlerts.createdAt,
           })
           .from(careAlerts)
@@ -89,6 +106,87 @@ export class EscalationWorkerService {
           .limit(safeLimit);
       },
     );
+  }
+
+  /**
+   * End-to-end connected escalation pipeline:
+   * 1. Discover eligible scheduled care alerts under RLS (excludes cancelled/resolved).
+   * 2. Ensure idempotent queued delivery records via EscalationService.
+   * 3. Enqueue corresponding idempotent Tier 3 in-app notifications via NotificationOutboxService.
+   * 4. Atomically claim and dispatch due push deliveries via processDuePushDeliveries().
+   * Returns aggregate non-PHI metrics only.
+   */
+  async runConnectedSweep(
+    actor: AuthenticatedUser,
+    now = new Date(),
+    limit = 25,
+  ): Promise<ConnectedSweepSummary> {
+    const safeLimit = Math.min(Math.max(1, limit), 100);
+    const alerts = await this.discoverEligibleCareAlerts(actor, safeLimit);
+
+    let queuedDeliveries = 0;
+    let duplicateDeliveries = 0;
+    let inAppCreated = 0;
+    let inAppDuplicates = 0;
+    let inAppSuppressed = 0;
+    let alertErrors = 0;
+
+    for (const alert of alerts) {
+      try {
+        if (this.escalationService) {
+          const escRes = await this.escalationService.recordEscalationDelivery(actor, {
+            patientId: alert.patientId,
+            alertId: alert.alertId,
+            recipientId: alert.createdBy,
+            channel: 'push',
+          });
+          if (escRes.duplicate) duplicateDeliveries += 1;
+          else if (escRes.delivered) queuedDeliveries += 1;
+        }
+
+        if (this.outboxService) {
+          const payload = buildSafeCategoryPushPayload({
+            category: 'care_alerts',
+            resourceType: 'care_alert',
+            resourceId: alert.alertId,
+            eventId: `care_alert:${alert.alertId}`,
+          });
+          const inAppRes = await this.outboxService.enqueueInAppNotification(
+            actor,
+            {
+              recipientId: alert.createdBy,
+              eventId: `care_alert:${alert.alertId}`,
+              category: 'care_alerts',
+              title: payload.title,
+              safeBody: payload.body,
+              resourceType: 'care_alert',
+              resourceId: alert.alertId,
+              deepLink: payload.data.deepLink,
+            },
+            now,
+          );
+          if (inAppRes.duplicate) inAppDuplicates += 1;
+          else if (inAppRes.suppressed) inAppSuppressed += 1;
+          else if (inAppRes.created) inAppCreated += 1;
+        }
+      } catch (err: unknown) {
+        alertErrors += 1;
+        const name = err instanceof Error ? err.name : 'UnknownError';
+        this.logger.warn(`Connected sweep alert error (error=${name})`);
+      }
+    }
+
+    const delivery = await this.processDuePushDeliveries(actor, now, safeLimit);
+    return {
+      discoveredAlerts: alerts.length,
+      queuedDeliveries,
+      duplicateDeliveries,
+      inAppCreated,
+      inAppDuplicates,
+      inAppSuppressed,
+      alertErrors,
+      delivery,
+    };
   }
 
   /**

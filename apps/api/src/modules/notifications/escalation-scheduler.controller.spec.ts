@@ -1,58 +1,84 @@
 import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { EscalationSchedulerController } from './escalation-scheduler.controller';
-import type { EscalationSchedulerService } from './escalation-scheduler.service';
+import type { EscalationWorkerService } from './escalation-worker.service';
 
-describe('EscalationSchedulerController', () => {
+describe('EscalationSchedulerController (connected pipeline)', () => {
   const originalSecret = process.env.ESCALATION_CRON_SECRET;
-  const mockScheduler = {
-    processDueEscalations: jest.fn(),
-  } as unknown as EscalationSchedulerService;
+  const originalWorkerId = process.env.ESCALATION_WORKER_USER_ID;
+  const mockWorker = {
+    runConnectedSweep: jest.fn(),
+  } as unknown as EscalationWorkerService;
 
   beforeEach(() => {
     jest.clearAllMocks();
     delete process.env.ESCALATION_CRON_SECRET;
+    delete process.env.ESCALATION_WORKER_USER_ID;
   });
 
   afterAll(() => {
-    if (originalSecret === undefined) {
-      delete process.env.ESCALATION_CRON_SECRET;
-    } else {
-      process.env.ESCALATION_CRON_SECRET = originalSecret;
-    }
+    if (originalSecret === undefined) delete process.env.ESCALATION_CRON_SECRET;
+    else process.env.ESCALATION_CRON_SECRET = originalSecret;
+    if (originalWorkerId === undefined) delete process.env.ESCALATION_WORKER_USER_ID;
+    else process.env.ESCALATION_WORKER_USER_ID = originalWorkerId;
   });
 
-  it('fails closed with 503 when ESCALATION_CRON_SECRET is unset', async () => {
-    const controller = new EscalationSchedulerController(mockScheduler);
+  it('fails closed with 503 when ESCALATION_CRON_SECRET or ESCALATION_WORKER_USER_ID is unset', async () => {
+    const controller = new EscalationSchedulerController(mockWorker);
     await expect(controller.runSweep('anything')).rejects.toThrow(ServiceUnavailableException);
-    expect(mockScheduler.processDueEscalations).not.toHaveBeenCalled();
+
+    process.env.ESCALATION_CRON_SECRET = 'test-cron-secret-value';
+    await expect(controller.runSweep('test-cron-secret-value')).rejects.toThrow(
+      ServiceUnavailableException,
+    );
+    expect(mockWorker.runConnectedSweep).not.toHaveBeenCalled();
   });
 
   it('rejects missing or invalid secret with 401', async () => {
     process.env.ESCALATION_CRON_SECRET = 'test-cron-secret-value';
-    const controller = new EscalationSchedulerController(mockScheduler);
+    process.env.ESCALATION_WORKER_USER_ID = '90000000-0000-4000-8000-000000000001';
+    const controller = new EscalationSchedulerController(mockWorker);
     await expect(controller.runSweep(undefined, undefined)).rejects.toThrow(UnauthorizedException);
     await expect(controller.runSweep('wrong-secret')).rejects.toThrow(UnauthorizedException);
     await expect(controller.runSweep(undefined, 'Bearer wrong')).rejects.toThrow(UnauthorizedException);
-    expect(mockScheduler.processDueEscalations).not.toHaveBeenCalled();
+    expect(mockWorker.runConnectedSweep).not.toHaveBeenCalled();
   });
 
-  it('executes sweep and returns non-PHI summary with valid x-cron-secret or Bearer', async () => {
+  it('invokes EscalationWorkerService.runConnectedSweep and returns aggregate non-PHI summary', async () => {
     process.env.ESCALATION_CRON_SECRET = 'test-cron-secret-value';
-    (mockScheduler.processDueEscalations as jest.Mock).mockResolvedValue({
-      evaluated: 0,
-      escalated: 0,
-      suppressedDuplicate: 0,
-      skippedNotDue: 0,
-      failed: 0,
+    process.env.ESCALATION_WORKER_USER_ID = '90000000-0000-4000-8000-000000000001';
+    (mockWorker.runConnectedSweep as jest.Mock).mockResolvedValue({
+      discoveredAlerts: 2,
+      queuedDeliveries: 1,
+      duplicateDeliveries: 1,
+      inAppCreated: 1,
+      inAppDuplicates: 1,
+      inAppSuppressed: 0,
+      alertErrors: 0,
+      delivery: {
+        claimed: 1,
+        sent: 1,
+        retried: 0,
+        failed: 0,
+        skipped: 0,
+        invalidTokens: 0,
+      },
     });
-    const controller = new EscalationSchedulerController(mockScheduler);
 
-    const r1 = await controller.runSweep('test-cron-secret-value');
-    expect(r1.ok).toBe(true);
-    expect(r1.summary.evaluated).toBe(0);
-
-    const r2 = await controller.runSweep(undefined, 'Bearer test-cron-secret-value');
-    expect(r2.ok).toBe(true);
-    expect(mockScheduler.processDueEscalations).toHaveBeenCalledTimes(2);
+    const controller = new EscalationSchedulerController(mockWorker);
+    const res = await controller.runSweep('test-cron-secret-value');
+    expect(res.ok).toBe(true);
+    expect(res.summary.discoveredAlerts).toBe(2);
+    expect(res.summary.queuedDeliveries).toBe(1);
+    expect(res.summary.inAppCreated).toBe(1);
+    expect(res.summary.delivery.sent).toBe(1);
+    expect(mockWorker.runConnectedSweep).toHaveBeenCalledTimes(1);
+    expect(mockWorker.runConnectedSweep).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: '90000000-0000-4000-8000-000000000001',
+        roles: ['ADMIN'],
+      }),
+      expect.any(Date),
+      25,
+    );
   });
 });
