@@ -98,9 +98,9 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -o pipefail
-          ./gradlew assembleRelease --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-release.log"
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace 2>&1 | tee "$GITHUB_WORKSPACE/android-gradle-release.log"
 
-      - name: Validate Release APK & generate SHA-256 checksum
+      - name: Validate Release APK & AAB & generate SHA-256 checksums
         if: success()
         id: validate_apk
         run: |
@@ -108,14 +108,23 @@ jobs:
           if [ ! -f "$APK" ]; then
             APK="$(find apps/mobile/android/app/build/outputs/apk/release -name '*.apk' | head -n 1)"
           fi
+          AAB="apps/mobile/android/app/build/outputs/bundle/release/app-release.aab"
+          if [ ! -f "$AAB" ]; then
+            AAB="$(find apps/mobile/android/app/build/outputs/bundle/release -name '*.aab' | head -n 1)"
+          fi
           if [ -z "$APK" ] || [ ! -f "$APK" ]; then
             echo "ERROR: Release APK not found"
+            exit 1
+          fi
+          if [ -z "$AAB" ] || [ ! -f "$AAB" ]; then
+            echo "ERROR: Release AAB not found"
             exit 1
           fi
           AAPT2="$(ls -d "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)"
           APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)"
           "$APKSIGNER" verify --print-certs "$APK" | tee "$GITHUB_WORKSPACE/apk-signature.txt"
           grep -q "CN=Jiya One" "$GITHUB_WORKSPACE/apk-signature.txt"
+          jarsigner -verify -verbose -certs "$AAB" | head -n 40 | tee "$GITHUB_WORKSPACE/aab-signature.txt"
           "$AAPT2" dump badging "$APK" | tee "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "package: name='com.genemax.ghealth'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
           grep -q "application-label:'Jiya One'" "$GITHUB_WORKSPACE/apk-release-badging.txt"
@@ -127,9 +136,15 @@ jobs:
           VERSION_NAME="$(grep -oE "versionName='[^']+'" "$GITHUB_WORKSPACE/apk-release-badging.txt" | head -n 1 | cut -d"'" -f2)"
           TAG="v${VERSION_NAME}"
           RELEASE_APK="jiya-one-${TAG}-build${VERSION_CODE}.apk"
+          RELEASE_AAB="jiya-one-${TAG}-build${VERSION_CODE}.aab"
           cp "$APK" "$GITHUB_WORKSPACE/$RELEASE_APK"
+          cp "$AAB" "$GITHUB_WORKSPACE/$RELEASE_AAB"
           SHA256="$(sha256sum "$GITHUB_WORKSPACE/$RELEASE_APK" | awk '{print $1}')"
-          echo "$SHA256  $RELEASE_APK" | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
+          AAB_SHA256="$(sha256sum "$GITHUB_WORKSPACE/$RELEASE_AAB" | awk '{print $1}')"
+          {
+            echo "$SHA256  $RELEASE_APK"
+            echo "$AAB_SHA256  $RELEASE_AAB"
+          } | tee "$GITHUB_WORKSPACE/SHA256SUMS.txt"
           APK_URL="https://github.com/${{ github.repository }}/releases/download/${TAG}/${RELEASE_APK}"
           cat > "$GITHUB_WORKSPACE/version-manifest.json" <<EOF
           {
@@ -147,21 +162,25 @@ jobs:
           echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
           echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
           echo "release_apk=${RELEASE_APK}" >> "$GITHUB_OUTPUT"
+          echo "release_aab=${RELEASE_AAB}" >> "$GITHUB_OUTPUT"
           echo "sha256=${SHA256}" >> "$GITHUB_OUTPUT"
+          echo "aab_sha256=${AAB_SHA256}" >> "$GITHUB_OUTPUT"
           echo "apk_url=${APK_URL}" >> "$GITHUB_OUTPUT"
-          echo "Release APK validation PASSED: ${RELEASE_APK} (${SHA256})"
+          echo "Release validation PASSED: ${RELEASE_APK} (${SHA256}) & ${RELEASE_AAB} (${AAB_SHA256})"
 
-      - name: Upload Jiya One Release APK & Checksum
+      - name: Upload Jiya One Release APK, AAB & Checksums
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: jiya-one-release-apk
+          name: jiya-one-release-artifacts
           path: |
-            apps/mobile/android/app/build/outputs/apk/release/*.apk
             ${{ steps.validate_apk.outputs.release_apk }}
+            ${{ steps.validate_apk.outputs.release_aab }}
             SHA256SUMS.txt
             version-manifest.json
             apk-release-badging.txt
+            apk-signature.txt
+            aab-signature.txt
           retention-days: 30
 
       - name: Publish GitHub Release & Manifest (HTTPS Distribution)
@@ -172,7 +191,9 @@ jobs:
           VERSION_NAME: ${{ steps.validate_apk.outputs.version_name }}
           VERSION_CODE: ${{ steps.validate_apk.outputs.version_code }}
           RELEASE_APK: ${{ steps.validate_apk.outputs.release_apk }}
+          RELEASE_AAB: ${{ steps.validate_apk.outputs.release_aab }}
           SHA256: ${{ steps.validate_apk.outputs.sha256 }}
+          AAB_SHA256: ${{ steps.validate_apk.outputs.aab_sha256 }}
           APK_URL: ${{ steps.validate_apk.outputs.apk_url }}
         run: |
           NOTES="## JIYA ONE ${TAG} (build ${VERSION_CODE})
@@ -180,12 +201,14 @@ jobs:
           - **Package:** \`com.genemax.ghealth\`
           - **Commit:** \`${{ github.sha }}\`
           - **APK SHA-256:** \`${SHA256}\`
+          - **AAB SHA-256 (Google Play):** \`${AAB_SHA256}\`
           - **Direct APK URL:** ${APK_URL}
           - **Latest Manifest URL:** https://github.com/${{ github.repository }}/releases/latest/download/version-manifest.json
           "
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               "$GITHUB_WORKSPACE/$RELEASE_APK" \
+              "$GITHUB_WORKSPACE/$RELEASE_AAB" \
               "$GITHUB_WORKSPACE/version-manifest.json" \
               "$GITHUB_WORKSPACE/SHA256SUMS.txt" \
               --clobber
@@ -193,6 +216,7 @@ jobs:
           else
             gh release create "$TAG" \
               "$GITHUB_WORKSPACE/$RELEASE_APK" \
+              "$GITHUB_WORKSPACE/$RELEASE_AAB" \
               "$GITHUB_WORKSPACE/version-manifest.json" \
               "$GITHUB_WORKSPACE/SHA256SUMS.txt" \
               --target "${{ github.sha }}" \
