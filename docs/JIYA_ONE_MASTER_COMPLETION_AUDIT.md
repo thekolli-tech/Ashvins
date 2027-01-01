@@ -15,7 +15,7 @@
 
 ---
 
-**Gate Report:** See [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) for the formal 10-gate (`PASS`/`PARTIAL`/`BLOCKED`/`FAIL`) release sign-off, migration `0003` owner checklist, and manual Redmi `v0.1.19` QA steps.
+**Gate Report:** See [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) and [COMMERCIAL_LAUNCH_READINESS_REPORT.md](./COMMERCIAL_LAUNCH_READINESS_REPORT.md) for the formal 10-gate status, live Neon `0003`–`0005` verification, and M6–M8 commercial launch backlog.
 
 ---
 

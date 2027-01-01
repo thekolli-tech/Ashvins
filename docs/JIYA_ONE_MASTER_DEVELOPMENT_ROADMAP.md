@@ -5,7 +5,7 @@
 **Workspace:** `C:\Users\ADMIN\Downloads\G-health\`  
 **Reference Audit:** [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_COMPLETION_AUDIT.md)  
 **Current Published APK:** **`v0.1.18` (`versionCode: 19`)** *(exact-alarm permission UI, safe zero-PHI diagnostics, resume rescheduling, 12-hr `ClockTimePicker`, `android:allowBackup="false"`, run `52961359952`, SHA-256 `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`)*  
-**Release Gate:** [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) *(formal 10-gate `PASS`/`PARTIAL`/`BLOCKED`/`FAIL` status as of `2027-01-01`)*  
+**Release Gate:** [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) · **Commercial Report:** [COMMERCIAL_LAUNCH_READINESS_REPORT.md](./COMMERCIAL_LAUNCH_READINESS_REPORT.md)  
 **Current Completion:** **`88%` weighted software development completion** *(excl. physical Android QA, tracked separately; baseline `79%` + M1 `RD-01`/`RD-03` `+1.5%` + M3 code `+2.5%` + M4 `RD-09` `+3.0%` + `v0.1.16`–`v0.1.18` native alarm engine, 12-hr picker, exact-alarm UX & `b864c2e` Jiva proxy `+2.0%`; remaining: **`12%`**)*
 
 ---
