@@ -1,21 +1,23 @@
 # JIYA ONE — External Tester Release Guide
 
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva · **Owner:** Genemax IT Solution Private Limited  
-**Package:** `com.genemax.ghealth` · **Version:** `0.1.18` (`versionCode: 19`)  
+**Package:** `com.genemax.ghealth` · **Version:** `0.1.19` (`versionCode: 20`)  
 **Backend API:** `https://jiya-one-api.onrender.com/api/v1`
 
 ---
 
-## Current Downloadable Build (v0.1.18 — Exact-Alarm Permission UI, Safe Diagnostics & Resume Rescheduling)
-- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.18 (`make_latest: true`, tag `v0.1.18`)
-- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.18/jiya-one-v0.1.18-build19.apk (`68,540,608` bytes)
+## Current Downloadable Build (v0.1.19 — M4.5 FCM Category Channels, Deep Links & Notification Centre UI)
+- **Latest Release:** https://github.com/thekolli-tech/Ashvins/releases/tag/v0.1.19 (`make_latest: true`, tag `v0.1.19`)
+- **Direct APK URL (HTTPS, public, unauthenticated):** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.19/jiya-one-v0.1.19-build20.apk (`68,546,704` bytes)
 - **Latest Manifest URL (HTTPS, stable):** https://github.com/thekolli-tech/Ashvins/releases/latest/download/version-manifest.json
-- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.18/SHA256SUMS.txt
-- **Workflow Run:** `52961359952` (`18edc24`)
-- **SHA-256:** `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`
-- **Signing Status:** **V2 Production-Signed** (verified via in-place `adb install -r` upgrade over `v0.1.17` on Redmi `25057RN09I` / Android 16 without clearing data; `ALLOW_BACKUP` absent, `POST_NOTIFICATIONS: granted=true (USER_SET)` preserved, `APP_PID: 19396`, `0` crashes, existing `PendingIntentRecord{f7228f2}` preserved).
-- **What's Changed in v0.1.18:** Added `rescheduleAllReminders()` and zero-PHI `getReminderDiagnostics()` to `ReminderEngineModule.kt`, `SecurityException` fallback & `isAlarmRegistered()` to `ReminderScheduler.kt`, shared `rescheduleAllActive()` in `ReminderBootReceiver.kt`, safe `resolveActivity` check for `ACTION_REQUEST_SCHEDULE_EXACT_ALARM`, and **Enable precise reminders** UI + `AppState` resume rescheduling in `medicines.tsx` (`12/12` Jest suites, `52/52` tests passing).
-- **Hardware Firing Evidence (`RD-05`):** On Redmi `25057RN09I`, the `v0.1.17` alarm (`17:35:00 IST`) fired cleanly once (`1 wakes, 1 alarms`, zero duplicates) and automatically rescheduled tomorrow's `2027-01-01 17:35:00 IST` alarm. `RD-05` remains **`PARTIAL`** pending exact-alarm permission toggle + exact-alarm fire + reboot restoration test.
+- **Checksum URL:** https://github.com/thekolli-tech/Ashvins/releases/download/v0.1.19/SHA256SUMS.txt
+- **Workflow Run:** `53086855480` (`22d9ce0`)
+- **SHA-256:** `2ac0c6ed840e8c95754e37b63ecaba31c5c46a20473ca302d823fe5451c94741`
+- **Signing Status:** **V2 Production-Signed** (SHA-256 verified match against `version-manifest.json`).
+- **What's Changed in v0.1.19:** Added 7 lock-screen-private Android FCM notification channels (`appointments`, `guardian`, `pharmacy`, `vault`, `jiva`, `account`, `care_alerts`) in `ReminderNotificationHelper.kt` (offline `ghealth_reminders` channel untouched), allowlisted deep-link routing in `native-fcm.ts`, `notifications-api.ts`, and Mobile In-App Notification Centre screen (`/(patient)/notifications` with unread count, mark read/all, archive, category filters, preferences & quiet hours).
+- **Important Rollback Procedure:** To roll back an installed Android device without losing data, install the prior signed APK (`v0.1.18` `SHA-256: 892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`) only via release history; for backend rollback on Render, redeploy prior live deploy **`dep-dcrialajnfac738sc220`** (`99f2857`).
+- **Migration Dependency:** Notification Centre API endpoints require additive migration **`0003_m4_5_notifications_foundation.sql`** on Neon before live backend traffic serves them.
+- **Hardware Status (`RD-05`):** On Redmi `25057RN09I` (`v0.1.18`), exact `window=0` firing (`+81ms` precision), auto next-day reschedule, `POST_NOTIFICATIONS`, and zero duplicates **PASS**. Reboot restoration & Firebase Console FCM push receipt remain pending.
 - **Updater Status:** Native Android module `JiyaApkUpdater` (`ApkUpdaterModule.kt` + `FileProvider`) streams HTTPS APK updates directly inside JIYA ONE with live progress, retry on interruption, SHA-256 verification, `PackageManager` package/version/signature validation, and 6-hour foreground throttling. Android still requests standard user approval via the system package installer.
 - **Backend Status:** All 4 Render dependencies are live on **`dep-dcr1nrlckfvc73avjon0` (`1e1df64`)** (`database: "connected"`, `firebase: "configured"`, `r2Storage: "configured"`, `jivaOpenAi: "configured"`). Live CORS `GET` & `OPTIONS` verified for both Vercel portal origins.
 - **Web Portals (Firebase Phone OTP + strict RBAC, GitHub auto-deploy disconnected to prevent Expo overwrite):**
