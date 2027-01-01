@@ -42,4 +42,4 @@
 - **Authoritative Report:** [JIYA_ONE_ENGINEERING_CLOSURE_REPORT.md](./JIYA_ONE_ENGINEERING_CLOSURE_REPORT.md)
 - **Live Render Status (`2027-01-01`):** Deployed **`dep-dcrji2vb9u1s73ao5qeg`** @ **`89fdf23`**. Verified `HTTP 401` (unauth rejected) on `/providers/mine` and `/providers/admin/all`.
 - **Implementation Complete:** Full M7 Provider Ecosystem REST API (`providers.controller.ts` / `.service.ts` reusing private `R2StorageService`, `4/4` unit tests), Admin verification `Docs` viewer + signed download URLs.
-- **Remaining:** Publish updated Admin static build to Vercel; build dedicated Doctor/Clinic/Lab frontend portal when scheduled.
+- **Remaining:** Assign dedicated `ADMIN` / Provider test accounts (`RD-04`) for live E2E review verification. The **`Provider Onboarding`** tab (register, SHA-256 private R2 doc upload, submit/resubmit) is **LIVE** at `jiya-one-pharmacy.vercel.app` (`dpl_8pAgsn27D33swp62nv7XKL5Fwpem`) — see [JIYA_ONE_FRONTEND_DEPLOYMENT_AND_E2E_REPORT.md](./JIYA_ONE_FRONTEND_DEPLOYMENT_AND_E2E_REPORT.md).
