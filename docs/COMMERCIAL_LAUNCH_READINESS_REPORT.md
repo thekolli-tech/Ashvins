@@ -1,10 +1,12 @@
 # JIYA ONE — Commercial Launch Readiness Report (Prompt 1 of 5)
 
+**Final Certification:** See [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md) for the Prompt 5 of 5 21-point matrix, independent live verification (`9/9` migrations `0000`–`0008`, `30` tables, `FORCE RLS`), Owner-Dependency Register (`RD-02`–`RD-12`), and Go/No-Go decisions.
+
 **Report Date:** `2027-01-01`  
-**Repository:** `thekolli-tech/Ashvins` (`main` @ `d46da87`)  
+**Repository:** `thekolli-tech/Ashvins` (`main` @ `e54fbc1`)  
 **Product:** JIYA ONE (*Care, connected.*) · **Company:** Genemax IT Solution Private Limited  
-**Live Backend:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcrj3eivcj2c73fcmirg`** @ `196f09a`)  
-**Production Neon DB:** **`ep-floral-block-brzj0x2l / ghealth`** (**6/6 migrations applied**, **24 tables**, **49 RLS policies**, **63 indexes**, **43 FKs**, **`0` sensitive tables without RLS**)  
+**Live Backend:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcrj3eivcj2c73fcmirg`** @ `196f09a` — `7cbd169`/`ee5ec3d`/`e54fbc1` not yet deployed to Render)  
+**Production Neon DB:** **`ep-floral-block-brzj0x2l / ghealth`** (**9/9 migrations applied: `0000`–`0008`**, **`30` tables**, **`FORCE RLS` verified live on all 8 new sensitive tables**)  
 **Android Release:** **`v0.1.19` (`versionCode: 20`)** — SHA-256 `2ac0c6ed840e8c95754e37b63ecaba31c5c46a20473ca302d823fe5451c94741`
 
 ---

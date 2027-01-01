@@ -15,7 +15,7 @@
 
 ---
 
-**Gate Report:** See [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) and [COMMERCIAL_LAUNCH_READINESS_REPORT.md](./COMMERCIAL_LAUNCH_READINESS_REPORT.md) for the formal 10-gate status, live Neon `0003`–`0005` verification, and M6–M8 commercial launch backlog.
+**Gate Report:** See [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md), [COMMERCIAL_LAUNCH_READINESS_REPORT.md](./COMMERCIAL_LAUNCH_READINESS_REPORT.md), and [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md) (Prompt 5 of 5 authoritative certification: **`main` @ `e54fbc1`**, **`9/9` Neon migrations `0000`–`0008`**, **`30` tables**, Render live **`dep-dcrj3eivcj2c73fcmirg` @ `196f09a`**, APK **`v0.1.19` / `versionCode: 20`**, `pnpm@12.10.0` `0` critical advisories).
 
 ---
 

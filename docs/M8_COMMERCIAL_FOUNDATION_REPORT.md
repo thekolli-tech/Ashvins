@@ -32,8 +32,8 @@ Implemented in [payment-security.ts](file:///c:/Users/ADMIN/Downloads/G-health/a
 | Live R2 provider doc upload / download routes | **PARTIALLY COMPLETE** | Table `0007` + validator complete; REST presign route queued for Prompt 5 |
 | Production payment collection | **BLOCKED BY OWNER DEPENDENCY** | Requires Razorpay/gateway approval, pricing sign-off & legal/DPDP review |
 
-## 4. Exact Scope for Prompt 5 of 5 (Final Release Integration)
-1. Wire Razorpay sandbox adapter + webhook controller invoking `payment-security.ts` against `0008`.
-2. Wire Admin, Pharmacy & Provider portal UI tabs + remaining order/provider REST controller routes (`0006`/`0007`).
-3. Deploy final verified `main` to Render & Vercel portals and run full end-to-end smoke suite.
-4. Close remaining owner-only items (Render cron secrets, Vercel guest `OPENAI_API_KEY`, Redmi `v0.1.19` install/reboot QA, `RD-02`, `RD-04`, `RD-06`, DPDP & clinical sign-offs).
+## 4. Final Certification Sync (Prompt 5 of 5)
+- **Authoritative Certification:** [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md)
+- **Live Status (`2027-01-01`):** Migration `0008_m8_commercial_payments.sql` verified live on `ghealth` (`subscriptions`, `payment_events`, `refund_requests`: `relrowsecurity=true`, `relforcerowsecurity=true`). All pricing plans remain `is_active = false`; zero live payment collection enabled.
+- **Remaining M8 / Commercial `v1.0.0` Scope:** Wire Razorpay sandbox/live adapter + webhook controller invoking `payment-security.ts` against `0008`; wire Admin, Pharmacy & Provider portal UI tabs + remaining order/provider REST routes (`0006`/`0007`); deploy `main` to Render & Vercel portals.
+- **Owner-only blockers:** Render cron secrets (`RD-07`), Vercel guest `OPENAI_API_KEY` (`RD-08`), Redmi `v0.1.19` QA (`RD-09`), `RD-02` key rotation, `RD-04` accounts, `RD-06` Blaze SMS, Razorpay credentials (`RD-10`), pricing approval (`RD-11`), DPDP & clinical sign-offs (`RD-12`).

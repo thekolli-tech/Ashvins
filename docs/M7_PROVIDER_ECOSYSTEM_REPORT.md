@@ -38,8 +38,8 @@
 | Admin / Pharmacy / Provider Portal UI tabs | **PARTIALLY COMPLETE** | Existing Vite portals live (`HTTP 200`); new operational tabs queued for Prompt 4 |
 | M8 Payments / Subscriptions / Commercial 1.0 | **NOT STARTED** | Primary scope of Prompt 4 of 5 |
 
-## 4. Exact Scope for Prompt 4 of 5
-1. Wire **Admin**, **Pharmacy**, and **Provider** Vite portal tabs to the live M6/M7 APIs (Users, Audit, Tickets, Analytics, Order Queue, Provider Verification).
-2. Add **Pharmacy Order** and **Provider Onboarding / R2 Doc** REST controller routes backed by `0006`/`0007`.
-3. Implement **M8 Payments & Commercial Foundation** (pricing plans, payment gateway abstraction, webhook signature validation, replay protection, subscription lifecycle, refunds, immutable audit trails).
-4. **Owner-only dependencies carried forward:** Render cron secrets, Vercel guest `OPENAI_API_KEY`, Redmi `v0.1.19` QA, `RD-02` key rotation, `RD-04` dedicated `ADMIN`/`PHARMACIST` accounts, `RD-06` Blaze SMS billing.
+## 4. Final Certification Sync (Prompt 5 of 5)
+- **Authoritative Certification:** [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md)
+- **Live Status (`2027-01-01`):** Migration `0007_m7_provider_ecosystem.sql` verified live on `ghealth` (`provider_verification_documents`: `relrowsecurity=true`, `relforcerowsecurity=true`). `pnpm@12.10.0` + overrides eliminated critical advisories (`110` → `68`, `0` critical).
+- **Remaining M7 Scope:** Wire Admin, Pharmacy & Provider Vite portal tabs to live M6/M7 APIs; add Pharmacy Order and Provider Onboarding / R2 Doc REST controller routes backed by `0006`/`0007`.
+- **Owner-only dependencies carried forward:** Render cron secrets, Vercel guest `OPENAI_API_KEY`, Redmi `v0.1.19` QA, `RD-02` key rotation, `RD-04` dedicated `ADMIN`/`PHARMACIST` accounts, `RD-06` Blaze SMS billing.

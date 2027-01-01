@@ -35,9 +35,8 @@ All endpoints enforce strict **`@Roles('ADMIN')`**, Zod pagination/filter valida
 - `@g-health/api`: `tsc` **PASS**, `eslint src` **PASS**, Jest **`21/21` suites, `72/72` tests PASS**, `tsc -p tsconfig.build.json` **PASS**.
 - Neon `0006_m6_pharmacy_orders.sql`: **`APPLIED_OK`**, `relrowsecurity=true`, `relforcerowsecurity=true`, 3 policies verified.
 
-## 5. Remaining Scope for Prompt 3 (M7 + UI Wiring)
-- Wire Admin & Pharmacy Vite portals (`apps/admin`, `apps/pharmacy`) directly to the new live endpoints (Users, Audit, Tickets, Analytics, Orders queue/transitions).
-- Add REST controller routes in `PartnersController` invoking `pharmacy-order-state.ts` against `pharmacy_orders` table.
-- Upgrade `pnpm` to `>= 12.10.0` in lockstep with `.github/workflows/android-release.yml`.
-- Build **M7 Provider Ecosystem** (Doctor/Clinic/Hospital/Lab onboarding + R2 verification docs + portal MVP).
+## 5. Final Certification Sync (Prompt 5 of 5)
+- **Authoritative Certification:** [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md)
+- **Live Status (`2027-01-01`):** Migration `0006_m6_pharmacy_orders.sql` verified live on `ghealth` (`relrowsecurity=true`, `relforcerowsecurity=true`). Live Render (`dep-dcrj3eivcj2c73fcmirg` @ `196f09a`) returns `HTTP 404` on `GET /api/v1/admin/users`, confirming `7cbd169` has not yet been deployed to Render.
+- **Remaining M6 Scope:** Deploy `main` (`e54fbc1`) to Render; wire Admin & Pharmacy Vite portals (`apps/admin`, `apps/pharmacy`) directly to the new live endpoints; add REST controller routes in `PartnersController` invoking `pharmacy-order-state.ts` against `pharmacy_orders`.
 - **External owner dependencies unchanged:** Render cron secrets, Vercel guest `OPENAI_API_KEY`, Redmi `v0.1.19` QA, `RD-02` key rotation, `RD-04` dedicated `ADMIN`/`PHARMACIST` accounts, `RD-06` Blaze SMS billing.
