@@ -64,3 +64,48 @@ WHERE tablename IN ('in_app_notifications', 'notification_preferences', 'notific
 4. Open **Home → Inbox** → verify graceful error/empty state (or live inbox after `0003` apply & Render deploy).
 5. Reboot phone → after unlock, run `adb shell dumpsys alarm` to confirm `ReminderBootReceiver` restored exact `window=0` alarms with zero duplicates.
 6. Send one Firebase Console test message → verify lock-screen privacy (`Jiya One` generic text) and tap deep-link routing.
+
+---
+
+## 4. Production Migration & Worker Pre-Flight Audit (`3576a37`)
+
+### A. Database Identity Check (`BLOCKED — Owner Confirmation Required`)
+- Connected Neon MCP org (`org-holy-field-15578338`) contains **only** unrelated projects: `vahni-bharata` (`empty-math-96941340`) and `property studio` (`red-snow-09697750`). **Neither is JIYA ONE; both remain untouched.**
+- No JIYA ONE Neon project ID is committed in repository docs (by design — `DATABASE_URL` and `MIGRATION_DATABASE_URL` live solely in the owner's Render/Neon console).
+- **Result:** Migration `0003` was **NOT** executed against any database.
+
+### B. Duplicate & RLS Pre-Check Queries (Run Read-Only on JIYA ONE Neon First)
+```sql
+-- 1. Confirm zero duplicate delivery rows before adding unique index
+SELECT alert_id, recipient_id, channel, COUNT(*) AS cnt
+FROM notification_deliveries
+GROUP BY alert_id, recipient_id, channel
+HAVING COUNT(*) > 1;
+
+-- 2. Confirm existing RLS helper functions required by migration 0003 exist
+SELECT proname FROM pg_proc
+WHERE proname IN ('app_current_user_id', 'app_has_role');
+```
+
+### C. `ESCALATION_WORKER_USER_ID` & `runConnectedSweep()` Security Audit
+- **Current role:** `EscalationSchedulerController` constructs `workerActor` with `roles: ['ADMIN']`.
+  - **Finding (Hardening Opportunity):** Works cleanly with existing `FORCE ROW LEVEL SECURITY` policies on `care_alerts`, `notification_deliveries` (`INSERT`/`UPDATE`), and `in_app_notifications` (`INSERT`), **but** is broader than a dedicated least-privilege `ESCALATION_WORKER` role. Track dedicated role scoping for post-pilot hardening.
+- **Recipient privacy:** `in_app_notifications_select` is strictly `recipient_id = app_current_user_id()`. The worker **cannot** read patients' in-app notifications.
+- **In-app deduplication guarantee:** Because the worker cannot `SELECT` other users' `in_app_notifications`, deduplication is **enforced by PostgreSQL's partial unique index `in_app_notifications_recipient_event_uq` + `ON CONFLICT DO NOTHING`**, not solely by the pre-check query.
+- **Delivery claiming & retries:** `processDuePushDeliveries()` claims atomically via `WHERE id = ... AND delivery_status = 'queued' AND attempt_count = N`. Definite failures (`NETWORK_ERROR`, `UPSTREAM_5XX`) retry with bounded backoff (`0 → +2m → +10m → +30m → failed`); `TIMEOUT_AMBIGUOUS` and `INVALID_TOKEN` terminate immediately to prevent duplicate FCM sends.
+- **Transaction boundaries:** Each alert's delivery insert and in-app notification insert run in separate `withRls()` transactions; partial transient errors are isolated and safely retried on the next sweep.
+
+### D. Exact Owner Actions Required Before Deploying `3576a37`
+1. Open **JIYA ONE's** Neon console (not `vahni-bharata` or `property studio`) and run the two read-only pre-check queries above.
+2. Confirm `0` duplicate rows and both helper functions exist, then execute:
+   ```bash
+   MIGRATION_DATABASE_URL="<jiya-one-ghealth_migrator-url>" pnpm --filter @g-health/database db:migrate --confirm-production
+   ```
+3. Run post-migration verification:
+   ```sql
+   SELECT tablename, rowsecurity FROM pg_tables
+   WHERE tablename IN ('in_app_notifications', 'notification_preferences', 'notification_deliveries');
+   ```
+   Confirm `rowsecurity = true` for all 3 tables.
+4. Reply **"0003 applied"** so Render can be deployed to `3576a37` and verified live (`/health/ready`, `/health/metrics`, authenticated `/notifications`, scheduler auth, worker execution).
+
