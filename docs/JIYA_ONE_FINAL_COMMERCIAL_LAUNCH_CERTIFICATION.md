@@ -16,7 +16,7 @@
 | **Admin Portal (Vercel)** | `https://jiya-one-admin.vercel.app` | **`dpl_CDGdVMrVT7dkV2e9tWKcbZ6FS46E`** | `e3598d5` (`index-DxkK9Q7g.js`) | **`READY`** |
 | **Pharmacy & Provider Portal (Vercel)** | `https://jiya-one-pharmacy.vercel.app` | **`dpl_8pAgsn27D33swp62nv7XKL5Fwpem`** | `e3598d5` (`index-snrGfgDl.js`) | **`READY`** |
 | **Patient / Guardian Web (Vercel)** | `https://ashvins-sand.vercel.app` | *(existing prod deploy)* | `HTTP 200` | **`READY`** |
-| **Signed Android APK** | GitHub Release `v0.1.19` | `v0.1.19` (`versionCode: 20`) | SHA-256 `2ac0c6ed840e8c95754e37b63ecaba31c5c46a20473ca302d823fe5451c94741` | **Published** *(Redmi `25057RN09I` unplugged; last HW-verified is `v0.1.18`)* |
+| **Signed Android APK** | GitHub Release `v0.1.20` | **`v0.1.20` (`versionCode: 21`)** | SHA-256 **`1549280a1e3b494095ff58f68de1ef4aae21d9bc9a9eb363ca784c564a69bf8f`** | **Published (`53099834450`, `68,547,612` B)** *(clean mandatory `UpdatePrompt.tsx`; Redmi `RD-09` excluded/pending)* |
 
 ---
 
