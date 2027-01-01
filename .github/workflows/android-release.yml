@@ -2,6 +2,9 @@ name: Android Release APK (Linux)
 
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 
 permissions:
   contents: write
@@ -136,7 +139,7 @@ jobs:
             "minSupportedVersionCode": 1,
             "apkUrl": "${APK_URL}",
             "sha256": "${SHA256}",
-            "releaseNotes": "JIYA ONE ${TAG} (build ${VERSION_CODE}) — production-signed Firebase-enabled release (${{ github.sha }})",
+            "releaseNotes": "Performance improvements and updates.",
             "publishedAt": "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
           }
           EOF
