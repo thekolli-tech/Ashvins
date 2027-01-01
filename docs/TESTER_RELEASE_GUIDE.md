@@ -28,6 +28,7 @@
   2. Sign in with `+91 70130 10045` / `123456` (complete reCAPTCHA if prompted). Expected: **wrong-role rejection** (`Access denied. This portal requires the ADMIN role.`) and remains signed out.
   3. Repeat on https://jiya-one-pharmacy.vercel.app → **Auth Session**. Expected: **wrong-role rejection** (`Access denied. This portal requires the PHARMACIST role.`) and remains signed out.
   4. Once an `ADMIN` / `PHARMACIST` account is assigned via `POST /api/v1/admin/users/:userId/roles`, verify login, page refresh persistence, and **Sign out**.
+- **Release Gate Report:** [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) (10-gate status, migration `0003` owner checklist, manual Redmi `v0.1.19` QA steps).
 - **Tester Docs:** Follow [TESTING_CHECKLIST.md](./TESTING_CHECKLIST.md) and review [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md).
 
 ## Installation Instructions (Android 10+)

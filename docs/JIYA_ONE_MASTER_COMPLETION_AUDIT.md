@@ -15,6 +15,10 @@
 
 ---
 
+**Gate Report:** See [PILOT_RELEASE_GATE_REPORT.md](./PILOT_RELEASE_GATE_REPORT.md) for the formal 10-gate (`PASS`/`PARTIAL`/`BLOCKED`/`FAIL`) release sign-off, migration `0003` owner checklist, and manual Redmi `v0.1.19` QA steps.
+
+---
+
 ## 1. Executive Summary
 
 - **Weighted Software Completion (Implementation Backlog, excl. hardware QA):** **`88%`** *(up from `79%` baseline on `2026-12-31` and `86%` post-M4; reflects `v0.1.16` `ReminderEngineModule`, `v0.1.17` 12-hr `ClockTimePicker`, `v0.1.18` exact-alarm permission UI & diagnostics, and `b864c2e` Jiva proxy fallback)*
