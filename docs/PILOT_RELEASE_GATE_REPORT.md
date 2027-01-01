@@ -127,7 +127,14 @@ POST_ROLLBACK_COUNTS: {"alerts":0,"deliveries":0,"in_app":0}
 ```
 
 ### B. Cron, Redis & Jiva Activation Decisions (Strict Least-Privilege)
-- **Recurring cron execution (`ESCALATION_CRON_SECRET` / `ESCALATION_WORKER_USER_ID`):** **NOT enabled** — `EscalationSchedulerController` currently uses `roles: ['ADMIN']`; per least-privilege policy, recurring sweeps remain fail-closed (`503`) until a dedicated `ESCALATION_WORKER` role + RLS policies are added.
+- **Recurring cron execution (`ESCALATION_CRON_SECRET` / `ESCALATION_WORKER_USER_ID`):** Least-privilege **`ESCALATION_WORKER`** role is now **APPLIED & LIVE-RLS-VERIFIED** via migration **`0004_escalation_worker_role.sql`** on `ep-floral-block-brzj0x2l / ghealth` (zero `ADMIN` privileges; zero read access to `in_app_notifications`, `patient_profiles`, `medicine_plans`, `health_documents`, `appointments`, `notification_preferences`):
+  ```text
+  WORKER_ALLOWED: {"disc":1,"delCreated":1,"delDupBlocked":true,"claim1":1,"claim2":0,"inAppInserted":1,"inAppDupBlocked":true}
+  WORKER_DENIED_PHI_READS: {"inAppSelect":0,"patientProfiles":0,"medicinePlans":0,"healthDocuments":0,"appointments":0,"notificationPreferences":0}
+  LEAST_PRIVILEGE_WORKER_TEST: PASS
+  POST_ROLLBACK_COUNTS: {"alerts":0,"deliveries":0,"in_app":0}
+  ```
+  Recurring cron stays fail-closed (`503`) until `ESCALATION_CRON_SECRET` + dedicated `ESCALATION_WORKER_USER_ID` are set in Render.
 - **Redis (`UPSTASH_REDIS_REST_*`):** Not present in local `.env` or environment; live Render remains `rateLimiterMode: "in_memory_single_instance"`. No paid services purchased.
 - **Vercel guest Jiva (`OPENAI_API_KEY`):** Not present in local `.env`; Render's key is masked and cannot be extracted. Guest emergency guardrail (`108/112`) → **`200`**, authenticated web fallback to Render live (`b864c2e`), guest benign chat → **`502`**.
 - **Android Redmi `25057RN09I`:** Currently unplugged (`adb devices -l` empty). `v0.1.19` install, Notification Centre E2E, reboot restore, and live FCM push receipt remain pending.

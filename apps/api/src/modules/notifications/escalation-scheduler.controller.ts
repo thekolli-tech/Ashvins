@@ -66,7 +66,7 @@ export class EscalationSchedulerController {
       phone: '',
       email: null,
       status: 'active',
-      roles: ['ADMIN'],
+      roles: ['ESCALATION_WORKER'],
       onboardingCompleted: true,
       patientProfileId: null,
     };

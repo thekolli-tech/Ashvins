@@ -75,7 +75,7 @@ describe('EscalationSchedulerController (connected pipeline)', () => {
     expect(mockWorker.runConnectedSweep).toHaveBeenCalledWith(
       expect.objectContaining({
         id: '90000000-0000-4000-8000-000000000001',
-        roles: ['ADMIN'],
+        roles: ['ESCALATION_WORKER'],
       }),
       expect.any(Date),
       25,

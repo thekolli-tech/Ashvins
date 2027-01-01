@@ -14,6 +14,7 @@ export const rlsSessionContextSchema = z.object({
       'LAB_STAFF',
       'ADMIN',
       'SUPPORT_AGENT',
+      'ESCALATION_WORKER',
     ]),
   ),
   partnerIds: z.array(z.string().uuid()).default([]),

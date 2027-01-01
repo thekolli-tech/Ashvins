@@ -179,7 +179,10 @@ export class NotificationOutboxService {
           }
         }
 
-        if (input.eventId) {
+        const isWorkerOnly =
+          actor.roles.includes('ESCALATION_WORKER') && !actor.roles.includes('ADMIN');
+
+        if (input.eventId && !isWorkerOnly) {
           const [existing] = await tx
             .select({ id: inAppNotifications.id })
             .from(inAppNotifications)
@@ -193,6 +196,25 @@ export class NotificationOutboxService {
           if (existing) {
             return { created: false, duplicate: true, suppressed: false, id: existing.id };
           }
+        }
+
+        if (isWorkerOnly) {
+          // INSERT-only RLS policy: never use RETURNING (PostgreSQL enforces SELECT RLS on RETURNING).
+          const res = await tx
+            .insert(inAppNotifications)
+            .values({
+              recipientId: input.recipientId,
+              eventId: input.eventId ?? null,
+              category: input.category,
+              title: input.title.slice(0, 120),
+              safeBody: input.safeBody.slice(0, 300),
+              resourceType: input.resourceType ?? null,
+              resourceId: input.resourceId ?? null,
+              deepLink: input.deepLink ?? null,
+            })
+            .onConflictDoNothing();
+          const created = (res as { rowCount?: number | null }).rowCount === 1;
+          return { created, duplicate: !created, suppressed: false, id: null };
         }
 
         const inserted = await tx

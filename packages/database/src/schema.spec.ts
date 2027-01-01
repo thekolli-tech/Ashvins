@@ -189,4 +189,26 @@ describe('@g-health/database schema & SQL migration integrity', () => {
     expect(m45Sql).toContain('recipient_id = app_current_user_id()');
     expect(m45Sql).toContain('user_id = app_current_user_id()');
   });
+
+  it('validates least-privilege ESCALATION_WORKER migration (0004) scopes strictly without ADMIN or PHI reads', () => {
+    const workerSql = fs.readFileSync(
+      path.join(pkgRoot, 'migrations', '0004_escalation_worker_role.sql'),
+      'utf8',
+    );
+    expect(workerSql).not.toMatch(/\bDROP TABLE\b/i);
+    expect(workerSql).not.toMatch(/\bTRUNCATE\b/i);
+    expect(workerSql).not.toMatch(/ON DELETE cascade/i);
+    expect(workerSql).toContain("app_has_role('ESCALATION_WORKER')");
+    expect(workerSql).toContain('care_alerts_worker_select');
+    expect(workerSql).toContain('notification_deliveries_worker_select');
+    expect(workerSql).toContain('notification_deliveries_worker_insert');
+    expect(workerSql).toContain('notification_deliveries_worker_update');
+    expect(workerSql).toContain('in_app_notifications_worker_insert');
+    // Must NEVER grant worker SELECT on in_app_notifications or any medical/profile tables.
+    expect(workerSql).not.toContain('in_app_notifications_worker_select');
+    expect(workerSql).not.toContain('CREATE POLICY patient_profiles_worker');
+    expect(workerSql).not.toContain('CREATE POLICY health_documents_worker');
+    expect(workerSql).not.toContain('CREATE POLICY medicine_plans_worker');
+    expect(workerSql).not.toContain('CREATE POLICY appointments_worker');
+  });
 });

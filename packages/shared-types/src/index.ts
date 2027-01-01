@@ -11,7 +11,8 @@ export type UserRole =
   | 'HOSPITAL_STAFF'
   | 'LAB_STAFF'
   | 'ADMIN'
-  | 'SUPPORT_AGENT';
+  | 'SUPPORT_AGENT'
+  | 'ESCALATION_WORKER';
 
 export type AssignableSelfRole = 'PATIENT' | 'GUARDIAN';
 
