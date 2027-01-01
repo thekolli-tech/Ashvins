@@ -5,7 +5,7 @@
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
 **Current Published APK:** **`v0.1.18` (`versionCode: 19`)** (run `52961359952`, commit `18edc24`, SHA-256 `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`)  
-**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy `dep-dcr2n168bjmc73anbs20` @ `57ca851` — **`a1746de`/`b3b7634` NOT yet deployed**, confirmed by `/health/metrics` → `404`)  
+**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy **`dep-dcri6aavcj2c73f9h4m0`** @ **`84c3414`** — live `2027-01-01`, `/health/ready` `200`, `/health/metrics` `200`, `/internal/escalations/run` `503` fail-closed)  
 **Live Web Apps (all `HTTP 200`):**
 - Patient / Guardian Web: `https://ashvins-sand.vercel.app` (`POST /api/jiva` unauth guest → **`HTTP 502`** because Vercel `OPENAI_API_KEY` is 6d old / stale)
 - Admin Portal: `https://jiya-one-admin.vercel.app` (isolated Vite static deploy, GitHub auto-deploy disconnected)
@@ -30,7 +30,7 @@
 
 | Service | Source-Code Status | Live Production Config | Independent Live Verification | Gap / Action |
 | :--- | :--- | :--- | :--- | :--- |
-| **Render API** (`jiya-one-api`) | Complete (`main` @ `b864c2e`) | Running `dep-dcr2n168bjmc73anbs20` (`57ca851`) | `/health/ready` → `200`; `/legal/privacy` & `/terms` → `200`; **`/health/metrics` → `404`** | Redeploy `main` (`a1746de`, `b3b7634`) to Render |
+| **Render API** (`jiya-one-api`) | Complete (`main` @ `84c3414`) | Live deploy **`dep-dcri6aavcj2c73f9h4m0`** (`84c3414`) | `/health/ready` → `200`; `/health/metrics` → **`200`**; `/internal/escalations/run` → **`503`** (fail-closed); `/skydive/query` unauth/invalid → `401`; `/legal/*` → `200` | Up-to-date |
 | **Vercel — Patient Web** (`ashvins-sand`) | Complete (`api/jiva.ts` fixed in `b864c2e`) | `HTTP 200`; `EXPO_PUBLIC_FIREBASE_API_KEY` (18h ago), **`OPENAI_API_KEY` (6d ago — stale)** | `GET /` → `200`; unauth `POST /api/jiva` → **`502`** | Replace stale `OPENAI_API_KEY` in Vercel project `thekolli/ashvins` |
 | **Vercel — Admin Portal** | Complete (pilot UI) | Isolated Vite static deploy (GitHub auto-deploy disconnected) | `GET /` → `200`; wrong-role RBAC rejection verbatim **PASS** | Assign dedicated `ADMIN` account (`RD-04`) |
 | **Vercel — Pharmacy Portal** | Complete (pilot UI) | Isolated Vite static deploy (GitHub auto-deploy disconnected) | `GET /` → `200`; wrong-role RBAC rejection verbatim **PASS** | Assign dedicated `PHARMACIST` account (`RD-04`) |
@@ -164,7 +164,7 @@ Render Deploy (a1746de + b3b7634) + Vercel OPENAI_API_KEY refresh
 | :---: | :--- | :--- | :---: | :---: |
 | **M1** | Pilot stabilization, `v0.1.14+`, `allowBackup="false"`, `d0b67f8` | **RD-01/RD-03 PASS; RD-02 BLOCKED** | **85%** | `0.25d` (manual key rotation) |
 | **M2** | Physical QA (`RD-05`) & Blaze SMS (`RD-06`) | **RD-05 near-complete (separate track); RD-06 BLOCKED** | **—** | `0.25d` (billing approval) |
-| **M3** | Redis limiter, `EscalationSchedulerService`, `/health/metrics`, Sentry | **CODE COMPLETE; NOT DEPLOYED/WIRED** | **70%** | `2d` (deploy + Upstash + cron + Sentry) |
+| **M3** | Redis limiter, `EscalationSchedulerService`, cron endpoint, `/health/metrics`, uptime monitor | **DEPLOYED (`dep-dcri6aavcj2c73f9h4m0`); awaits optional env vars** | **85%** | `1d` (set `UPSTASH_REDIS_REST_*`, `ESCALATION_CRON_SECRET`, `SENTRY_DSN`) |
 | **M4** | Patient booking, history timeline, Vault share sheet, Guardian switcher | **CODE COMPLETE; live multi-user QA pending** | **90%** | `1.5d` (live E2E QA) |
 | **M4.5** | Three-Tier Notifications & In-App Notification Centre | **NOT STARTED** | **0%** | `8d` |
 | **M5** | Jiva history, PDF/OCR, voice & clinical safety sign-off | **NOT STARTED** | **0%** | `11d` |
