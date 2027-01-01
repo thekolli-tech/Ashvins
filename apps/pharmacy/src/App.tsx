@@ -20,7 +20,7 @@ import {
   subscribeFirebaseUser,
 } from './firebase-auth';
 
-type TabKey = 'overview' | 'refills' | 'inventory' | 'profile' | 'team' | 'auth';
+type TabKey = 'overview' | 'orders' | 'refills' | 'inventory' | 'profile' | 'team' | 'auth';
 
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? 'https://jiya-one-api.onrender.com/api/v1';
 
@@ -43,6 +43,20 @@ export function App() {
   const [partnerId, setPartnerId] = useState('');
   const [stock, setStock] = useState<StockRecordView[]>([]);
   const [refills, setRefills] = useState<RefillRequestView[]>([]);
+  const [orders, setOrders] = useState<
+    Array<{
+      id: string;
+      medicineSummary: string;
+      quantity: number;
+      stockReserved: boolean;
+      status: string;
+      statusReason: string | null;
+      createdAt: string;
+    }>
+  >([]);
+  const [orderHistory, setOrderHistory] = useState<
+    Record<string, Array<{ id: string; action: string; timestamp: string }>>
+  >({});
   const [dataError, setDataError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -174,15 +188,18 @@ export function App() {
     setLoading(true);
     setDataError(null);
     try {
-      const [s, r] = await Promise.all([
+      const [s, r, o] = await Promise.all([
         client.listPartnerStock(partnerId.trim()),
         client.listPartnerRefills(partnerId.trim()),
+        client.listPharmacyOrders(partnerId.trim()),
       ]);
       setStock(s);
       setRefills(r);
+      setOrders(o);
     } catch (err: unknown) {
       setStock([]);
       setRefills([]);
+      setOrders([]);
       setDataError(
         err instanceof Error
           ? err.message
@@ -223,8 +240,30 @@ export function App() {
     }
   };
 
+  const handleOrderStatus = async (orderId: string, nextStatus: string) => {
+    setDataError(null);
+    try {
+      const reason =
+        nextStatus === 'REJECTED' ? 'Unable to fulfil order from current stock.' : undefined;
+      await client.transitionPharmacyOrderStatus(partnerId.trim(), orderId, nextStatus, reason);
+      await loadPartnerData();
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Order transition rejected.');
+    }
+  };
+
+  const handleLoadOrderHistory = async (orderId: string) => {
+    try {
+      const events = await client.getPharmacyOrderHistory(partnerId.trim(), orderId);
+      setOrderHistory((prev) => ({ ...prev, [orderId]: events }));
+    } catch (err: unknown) {
+      setDataError(err instanceof Error ? err.message : 'Unable to load order history.');
+    }
+  };
+
   const navItems: Array<{ key: TabKey; label: string; icon: string }> = [
     { key: 'overview', label: 'Overview', icon: '▦' },
+    { key: 'orders', label: 'Fulfilment Orders', icon: '▤' },
     { key: 'refills', label: 'Refill Requests', icon: '↻' },
     { key: 'inventory', label: 'Inventory & Stock', icon: '▣' },
     { key: 'profile', label: 'Store Profile', icon: '⌂' },
@@ -412,6 +451,112 @@ export function App() {
                   </div>
                 </section>
               </div>
+            </div>
+          )}
+
+          {tab === 'orders' && (
+            <div className={`overflow-hidden rounded-2xl border shadow-sm ${surface}`}>
+              <table className="w-full text-left text-sm">
+                <thead className={`border-b text-xs uppercase ${mutedText}`}>
+                  <tr>
+                    <th className="px-5 py-3.5">Summary</th>
+                    <th className="px-5 py-3.5">Qty</th>
+                    <th className="px-5 py-3.5">Status</th>
+                    <th className="px-5 py-3.5">Reserved</th>
+                    <th className="px-5 py-3.5 text-right">Workflow Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className={`px-5 py-10 text-center ${mutedText}`}>
+                        No fulfilment orders loaded. Authenticate in <strong>Auth Session</strong> and enter your Partner UUID.
+                      </td>
+                    </tr>
+                  ) : (
+                    orders.map((o) => (
+                      <tr key={o.id} className="border-t border-inherit">
+                        <td className="px-5 py-3.5 font-semibold">
+                          <div>{o.medicineSummary}</div>
+                          {(orderHistory[o.id] ?? []).length > 0 && (
+                            <div className={`mt-1 text-[11px] font-normal ${mutedText}`}>
+                              {(orderHistory[o.id] ?? [])
+                                .map((h) => `${h.action} (${h.timestamp.slice(0, 16)})`)
+                                .join(' · ')}
+                            </div>
+                          )}
+                        </td>
+                        <td className="px-5 py-3.5">{o.quantity}</td>
+                        <td className="px-5 py-3.5 font-bold">{o.status}</td>
+                        <td className="px-5 py-3.5">{o.stockReserved ? 'Yes' : 'No'}</td>
+                        <td className="px-5 py-3.5 text-right space-x-1.5">
+                          <button
+                            type="button"
+                            onClick={() => void handleLoadOrderHistory(o.id)}
+                            className="rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-semibold"
+                          >
+                            History
+                          </button>
+                          {o.status === 'PENDING' && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => void handleOrderStatus(o.id, 'ACCEPTED')}
+                                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white"
+                              >
+                                Accept
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleOrderStatus(o.id, 'REJECTED')}
+                                className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-semibold text-white"
+                              >
+                                Reject
+                              </button>
+                            </>
+                          )}
+                          {o.status === 'ACCEPTED' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderStatus(o.id, 'PREPARING')}
+                              className="rounded-lg bg-pulse px-2.5 py-1 text-xs font-semibold text-white"
+                            >
+                              Prepare
+                            </button>
+                          )}
+                          {o.status === 'PREPARING' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderStatus(o.id, 'READY')}
+                              className="rounded-lg bg-sky-600 px-2.5 py-1 text-xs font-semibold text-white"
+                            >
+                              Ready
+                            </button>
+                          )}
+                          {o.status === 'READY' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderStatus(o.id, 'DISPATCHED')}
+                              className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-semibold text-white"
+                            >
+                              Dispatch
+                            </button>
+                          )}
+                          {o.status === 'DISPATCHED' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleOrderStatus(o.id, 'DELIVERED')}
+                              className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white"
+                            >
+                              Delivered
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           )}
 

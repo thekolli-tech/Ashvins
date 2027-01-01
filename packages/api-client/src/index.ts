@@ -470,4 +470,208 @@ export class GHealthApiClient {
       body: JSON.stringify({ verificationStatus, ...(reason ? { reason } : {}) }),
     });
   }
+
+  // ---- M6 Admin Live Ops ----
+
+  getAdminAnalyticsOverview(): Promise<{
+    timestamp: string;
+    totalUsers: number;
+    verifiedPartners: number;
+    pendingPartners: number;
+    openSupportTickets: number;
+    totalMedicinePlans: number;
+    totalAppointments: number;
+    totalHealthDocuments: number;
+    totalAuditEvents: number;
+    activeDevices: number;
+  }> {
+    return this.request('/admin/analytics/overview');
+  }
+
+  listAdminUsers(params?: { limit?: number; offset?: number; status?: string; search?: string }): Promise<{
+    items: Array<{
+      id: string;
+      fullName: string | null;
+      phone: string;
+      email: string | null;
+      status: string;
+      roles: string[];
+      createdAt: string;
+      updatedAt: string;
+    }>;
+    total: number;
+    limit: number;
+    offset: number;
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.offset) qs.set('offset', String(params.offset));
+    if (params?.status) qs.set('status', params.status);
+    if (params?.search) qs.set('search', params.search);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request(`/admin/users${suffix}`);
+  }
+
+  listAdminAuditEvents(params?: { limit?: number; offset?: number; action?: string; resourceType?: string }): Promise<{
+    items: Array<{
+      id: string;
+      actorId: string | null;
+      action: string;
+      resourceType: string;
+      resourceId: string | null;
+      timestamp: string;
+      metadata: Record<string, unknown>;
+    }>;
+    total: number;
+    limit: number;
+    offset: number;
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.offset) qs.set('offset', String(params.offset));
+    if (params?.action) qs.set('action', params.action);
+    if (params?.resourceType) qs.set('resourceType', params.resourceType);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request(`/admin/audit-events${suffix}`);
+  }
+
+  listAdminSupportTickets(params?: { limit?: number; offset?: number; status?: string; category?: string }): Promise<{
+    items: Array<{
+      id: string;
+      createdBy: string;
+      category: string;
+      description: string;
+      status: string;
+      assignedTo: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+    total: number;
+    limit: number;
+    offset: number;
+  }> {
+    const qs = new URLSearchParams();
+    if (params?.limit) qs.set('limit', String(params.limit));
+    if (params?.offset) qs.set('offset', String(params.offset));
+    if (params?.status) qs.set('status', params.status);
+    if (params?.category) qs.set('category', params.category);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return this.request(`/admin/support-tickets${suffix}`);
+  }
+
+  updateAdminSupportTicket(
+    id: string,
+    body: { status: 'open' | 'in_progress' | 'waiting_user' | 'resolved' | 'closed'; assignedTo?: string | null; note?: string },
+  ): Promise<{ id: string; status: string; assignedTo: string | null; updatedAt: string }> {
+    return this.request(`/admin/support-tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  }
+
+  // ---- M6 Pharmacy Orders ----
+
+  listPharmacyOrders(
+    partnerId: string,
+    status?: string,
+  ): Promise<
+    Array<{
+      id: string;
+      partnerId: string;
+      patientId: string;
+      refillRequestId: string | null;
+      prescriptionId: string | null;
+      idempotencyKey: string;
+      medicineSummary: string;
+      quantity: number;
+      stockReserved: boolean;
+      status: string;
+      statusReason: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>
+  > {
+    const qs = status ? `?status=${encodeURIComponent(status)}` : '';
+    return this.request(`/partners/${partnerId}/orders${qs}`);
+  }
+
+  transitionPharmacyOrderStatus(
+    partnerId: string,
+    orderId: string,
+    status: string,
+    reason?: string,
+  ): Promise<{
+    id: string;
+    status: string;
+    stockReserved: boolean;
+    statusReason: string | null;
+    updatedAt: string;
+  }> {
+    return this.request(`/partners/${partnerId}/orders/${orderId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, ...(reason ? { reason } : {}) }),
+    });
+  }
+
+  getPharmacyOrderHistory(
+    partnerId: string,
+    orderId: string,
+  ): Promise<Array<{ id: string; actorId: string | null; action: string; timestamp: string; metadata: Record<string, unknown> }>> {
+    return this.request(`/partners/${partnerId}/orders/${orderId}/history`);
+  }
+
+  // ---- M7 Provider Ecosystem ----
+
+  listAdminProviders(): Promise<
+    Array<{
+      id: string;
+      name: string;
+      displayName: string | null;
+      partnerType: string;
+      registrationNumber: string;
+      verificationStatus: string;
+      lifecycleStatus: string;
+      contactPhone: string | null;
+      contactEmail: string | null;
+      city: string | null;
+      state: string | null;
+      rejectionReason: string | null;
+      createdAt: string;
+      updatedAt: string;
+    }>
+  > {
+    return this.request('/providers/admin/all');
+  }
+
+  reviewAdminProvider(
+    partnerId: string,
+    targetStatus: 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED',
+    reason?: string,
+  ): Promise<{ id: string; lifecycleStatus: string; verificationStatus: string; rejectionReason: string | null }> {
+    return this.request(`/providers/${partnerId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ targetStatus, ...(reason ? { reason } : {}) }),
+    });
+  }
+
+  listProviderDocuments(partnerId: string): Promise<
+    Array<{
+      id: string;
+      partnerId: string;
+      documentCategory: string;
+      mimeType: string;
+      fileSize: number;
+      uploadStatus: string;
+      createdAt: string;
+    }>
+  > {
+    return this.request(`/providers/${partnerId}/documents`);
+  }
+
+  getProviderDocumentDownloadUrl(
+    partnerId: string,
+    docId: string,
+  ): Promise<{ url: string; expiresInSeconds: number }> {
+    return this.request(`/providers/${partnerId}/documents/${docId}/download-url`);
+  }
 }

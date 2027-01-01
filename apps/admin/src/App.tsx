@@ -58,6 +58,43 @@ export function App() {
   const [search, setSearch] = useState('');
   const [actionMessage, setActionMessage] = useState<string | null>(null);
 
+  // Live M6 Admin ops state
+  const [analytics, setAnalytics] = useState<{
+    timestamp: string;
+    totalUsers: number;
+    verifiedPartners: number;
+    pendingPartners: number;
+    openSupportTickets: number;
+    totalMedicinePlans: number;
+    totalAppointments: number;
+    totalHealthDocuments: number;
+    totalAuditEvents: number;
+    activeDevices: number;
+  } | null>(null);
+  const [usersList, setUsersList] = useState<
+    Array<{ id: string; fullName: string | null; phone: string; status: string; roles: string[]; createdAt: string }>
+  >([]);
+  const [usersTotal, setUsersTotal] = useState(0);
+  const [usersLoading, setUsersLoading] = useState(false);
+  const [usersSearch, setUsersSearch] = useState('');
+  const [usersError, setUsersError] = useState<string | null>(null);
+
+  const [ticketsList, setTicketsList] = useState<
+    Array<{ id: string; category: string; description: string; status: string; createdAt: string }>
+  >([]);
+  const [ticketsLoading, setTicketsLoading] = useState(false);
+  const [ticketsError, setTicketsError] = useState<string | null>(null);
+
+  const [auditList, setAuditList] = useState<
+    Array<{ id: string; actorId: string | null; action: string; resourceType: string; resourceId: string | null; timestamp: string }>
+  >([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+
+  const [providerDocs, setProviderDocs] = useState<
+    Record<string, Array<{ id: string; documentCategory: string; mimeType: string; fileSize: number; uploadStatus: string }>>
+  >({});
+
   const handleUnauthorized = useCallback(async () => {
     await signOutPortal().catch(() => undefined);
     setSessionUser(null);
@@ -201,6 +238,96 @@ export function App() {
     }
   };
 
+  const loadAnalytics = useCallback(async () => {
+    try {
+      const data = await client.getAdminAnalyticsOverview();
+      setAnalytics(data);
+    } catch {
+      // Analytics loads once signed in with ADMIN role
+    }
+  }, [client]);
+
+  const loadUsers = useCallback(async () => {
+    setUsersLoading(true);
+    setUsersError(null);
+    try {
+      const res = await client.listAdminUsers({
+        limit: 25,
+        ...(usersSearch.trim() ? { search: usersSearch.trim() } : {}),
+      });
+      setUsersList(res.items);
+      setUsersTotal(res.total);
+    } catch (err: unknown) {
+      setUsersError(err instanceof Error ? err.message : 'Unable to load users.');
+    } finally {
+      setUsersLoading(false);
+    }
+  }, [client, usersSearch]);
+
+  const loadTickets = useCallback(async () => {
+    setTicketsLoading(true);
+    setTicketsError(null);
+    try {
+      const res = await client.listAdminSupportTickets({ limit: 25 });
+      setTicketsList(res.items);
+    } catch (err: unknown) {
+      setTicketsError(err instanceof Error ? err.message : 'Unable to load support tickets.');
+    } finally {
+      setTicketsLoading(false);
+    }
+  }, [client]);
+
+  const handleTicketStatus = async (
+    ticketId: string,
+    status: 'open' | 'in_progress' | 'waiting_user' | 'resolved' | 'closed',
+  ) => {
+    try {
+      await client.updateAdminSupportTicket(ticketId, { status });
+      await loadTickets();
+    } catch (err: unknown) {
+      setTicketsError(err instanceof Error ? err.message : 'Ticket update failed.');
+    }
+  };
+
+  const loadAudit = useCallback(async () => {
+    setAuditLoading(true);
+    setAuditError(null);
+    try {
+      const res = await client.listAdminAuditEvents({ limit: 25 });
+      setAuditList(res.items);
+    } catch (err: unknown) {
+      setAuditError(err instanceof Error ? err.message : 'Unable to load audit ledger.');
+    } finally {
+      setAuditLoading(false);
+    }
+  }, [client]);
+
+  const loadProviderDocs = async (partnerId: string) => {
+    try {
+      const docs = await client.listProviderDocuments(partnerId);
+      setProviderDocs((prev) => ({ ...prev, [partnerId]: docs }));
+    } catch (err: unknown) {
+      setPartnersError(err instanceof Error ? err.message : 'Unable to load provider documents.');
+    }
+  };
+
+  const handleOpenDoc = async (partnerId: string, docId: string) => {
+    try {
+      const signed = await client.getProviderDocumentDownloadUrl(partnerId, docId);
+      window.open(signed.url, '_blank', 'noopener,noreferrer');
+    } catch (err: unknown) {
+      setPartnersError(err instanceof Error ? err.message : 'Unable to open signed document URL.');
+    }
+  };
+
+  useEffect(() => {
+    if (!sessionUser) return;
+    if (page === 'dashboard') void loadAnalytics();
+    if (page === 'users') void loadUsers();
+    if (page === 'tickets') void loadTickets();
+    if (page === 'audit') void loadAudit();
+  }, [sessionUser, page, loadAnalytics, loadUsers, loadTickets, loadAudit]);
+
   const navItems: Array<{ key: AdminPage; label: string; icon: string }> = [
     { key: 'dashboard', label: 'Dashboard', icon: '▦' },
     { key: 'partners', label: 'Partner Verification', icon: '✚' },
@@ -321,10 +448,26 @@ export function App() {
               {/* KPI Row */}
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 {[
-                  { label: 'Database Tables', value: '21', sub: 'Neon PostgreSQL 18' },
-                  { label: 'RLS Protected Tables', value: '17', sub: 'ENABLE + FORCE RLS' },
-                  { label: 'Active RLS Policies', value: '36', sub: 'Default-deny enforced' },
-                  { label: 'OpenAPI Endpoints', value: '38', sub: 'Swagger at /api/v1/docs' },
+                  {
+                    label: 'Registered Users',
+                    value: analytics ? String(analytics.totalUsers) : '—',
+                    sub: sessionUser ? 'Live aggregate (no PHI)' : 'Sign in for live KPIs',
+                  },
+                  {
+                    label: 'Verified Partners',
+                    value: analytics ? String(analytics.verifiedPartners) : '—',
+                    sub: analytics ? `${analytics.pendingPartners} pending review` : 'Admin approval required',
+                  },
+                  {
+                    label: 'Open Support Tickets',
+                    value: analytics ? String(analytics.openSupportTickets) : '—',
+                    sub: analytics ? `${analytics.activeDevices} active devices` : 'RLS queue',
+                  },
+                  {
+                    label: 'Audit Events',
+                    value: analytics ? String(analytics.totalAuditEvents) : '—',
+                    sub: analytics ? `${analytics.totalHealthDocuments} vault docs` : 'Immutable ledger',
+                  },
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
@@ -576,6 +719,13 @@ export function App() {
                           <td className="px-5 py-3.5 text-right space-x-2">
                             <button
                               type="button"
+                              onClick={() => void loadProviderDocs(p.id)}
+                              className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-semibold"
+                            >
+                              Docs
+                            </button>
+                            <button
+                              type="button"
                               onClick={() => void handleVerify(p.id, 'verified')}
                               className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
                             >
@@ -595,6 +745,20 @@ export function App() {
                             >
                               Suspend
                             </button>
+                            {(providerDocs[p.id] ?? []).length > 0 && (
+                              <div className="mt-2 flex flex-wrap justify-end gap-1.5">
+                                {(providerDocs[p.id] ?? []).map((doc) => (
+                                  <button
+                                    key={doc.id}
+                                    type="button"
+                                    onClick={() => void handleOpenDoc(p.id, doc.id)}
+                                    className="rounded bg-pulse-tint px-2 py-0.5 text-[11px] font-semibold text-pulse-deep underline"
+                                  >
+                                    {doc.documentCategory} ({doc.uploadStatus})
+                                  </button>
+                                ))}
+                              </div>
+                            )}
                           </td>
                         </tr>
                       ))
@@ -606,36 +770,209 @@ export function App() {
           )}
 
           {page === 'users' && (
-            <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
-              <h2 className="text-base font-bold">Server-Controlled Role Management</h2>
-              <p className={`mt-2 text-sm ${mutedText}`}>
-                Connected to <code>POST /api/v1/admin/users/:userId/roles</code>. Users can never
-                self-assign <strong>ADMIN</strong>, <strong>SUPPORT_AGENT</strong>, or partner
-                roles. Every role change is transactional and immutably audited.
-              </p>
+            <section className={`rounded-2xl border p-6 shadow-sm space-y-4 ${surface}`}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold">Users &amp; Roles ({usersTotal})</h2>
+                  <p className={`text-xs ${mutedText}`}>
+                    Live from <code>GET /api/v1/admin/users</code> (ADMIN-only, paginated, zero PHI).
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <input
+                    value={usersSearch}
+                    onChange={(e) => setUsersSearch(e.target.value)}
+                    placeholder="Search name or phone"
+                    className={`rounded-xl border px-3 py-1.5 text-xs ${surface}`}
+                  />
+                  <button
+                    type="button"
+                    disabled={!sessionUser || usersLoading}
+                    onClick={() => void loadUsers()}
+                    className="rounded-xl bg-pulse px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                  >
+                    {usersLoading ? 'Loading…' : 'Refresh'}
+                  </button>
+                </div>
+              </div>
+              {usersError && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  {usersError}
+                </p>
+              )}
+              <table className="w-full text-left text-xs">
+                <thead className={`border-b uppercase ${mutedText}`}>
+                  <tr>
+                    <th className="py-2 pr-3">Name</th>
+                    <th className="py-2 pr-3">Phone</th>
+                    <th className="py-2 pr-3">Roles</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!sessionUser ? (
+                    <tr>
+                      <td colSpan={5} className={`py-8 text-center ${mutedText}`}>
+                        Sign in via Partner Verification tab to query live users.
+                      </td>
+                    </tr>
+                  ) : usersList.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className={`py-8 text-center ${mutedText}`}>
+                        {usersLoading ? 'Loading users…' : 'No matching users found.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    usersList.map((u) => (
+                      <tr key={u.id} className="border-t border-inherit">
+                        <td className="py-2.5 pr-3 font-semibold">{u.fullName ?? '—'}</td>
+                        <td className="py-2.5 pr-3 font-mono">{u.phone}</td>
+                        <td className="py-2.5 pr-3">{u.roles.join(', ') || '—'}</td>
+                        <td className="py-2.5 pr-3 capitalize">{u.status}</td>
+                        <td className="py-2.5">{u.createdAt.slice(0, 10)}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </section>
           )}
 
           {page === 'tickets' && (
-            <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
-              <h2 className="text-base font-bold">Support Ticket Queue</h2>
-              <p className={`mt-2 text-sm ${mutedText}`}>
-                Support agents are restricted by PostgreSQL RLS strictly to{' '}
-                <code>support_tickets</code>. They do <strong>not</strong> receive automatic access
-                to patient health records, documents, or medicine plans.
-              </p>
+            <section className={`rounded-2xl border p-6 shadow-sm space-y-4 ${surface}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold">Support Ticket Queue</h2>
+                  <p className={`text-xs ${mutedText}`}>
+                    Live from <code>GET /api/v1/admin/support-tickets</code> with audited status updates.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!sessionUser || ticketsLoading}
+                  onClick={() => void loadTickets()}
+                  className="rounded-xl bg-pulse px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {ticketsLoading ? 'Loading…' : 'Refresh'}
+                </button>
+              </div>
+              {ticketsError && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  {ticketsError}
+                </p>
+              )}
+              <table className="w-full text-left text-xs">
+                <thead className={`border-b uppercase ${mutedText}`}>
+                  <tr>
+                    <th className="py-2 pr-3">Category</th>
+                    <th className="py-2 pr-3">Description</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Update</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!sessionUser ? (
+                    <tr>
+                      <td colSpan={4} className={`py-8 text-center ${mutedText}`}>
+                        Sign in via Partner Verification tab to manage support tickets.
+                      </td>
+                    </tr>
+                  ) : ticketsList.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className={`py-8 text-center ${mutedText}`}>
+                        {ticketsLoading ? 'Loading tickets…' : 'No support tickets in queue.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    ticketsList.map((tk) => (
+                      <tr key={tk.id} className="border-t border-inherit">
+                        <td className="py-2.5 pr-3 font-semibold">{tk.category}</td>
+                        <td className="py-2.5 pr-3">{tk.description}</td>
+                        <td className="py-2.5 pr-3 capitalize">{tk.status}</td>
+                        <td className="py-2.5">
+                          <select
+                            value={tk.status}
+                            onChange={(e) =>
+                              void handleTicketStatus(
+                                tk.id,
+                                e.target.value as 'open' | 'in_progress' | 'waiting_user' | 'resolved' | 'closed',
+                              )
+                            }
+                            className={`rounded-lg border px-2 py-1 text-xs ${surface}`}
+                          >
+                            <option value="open">Open</option>
+                            <option value="in_progress">In Progress</option>
+                            <option value="waiting_user">Waiting User</option>
+                            <option value="resolved">Resolved</option>
+                            <option value="closed">Closed</option>
+                          </select>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </section>
           )}
 
           {page === 'audit' && (
-            <section className={`rounded-2xl border p-6 shadow-sm ${surface}`}>
-              <h2 className="text-base font-bold">Append-Only Audit & Consent Ledger</h2>
-              <p className={`mt-2 text-sm ${mutedText}`}>
-                Protected by three independent layers: revoked UPDATE/DELETE grants on{' '}
-                <code>ghealth_app</code>, Forced RLS with no mutation policies, and{' '}
-                <code>prevent_audit_modification()</code> triggers on both{' '}
-                <code>audit_events</code> and <code>consent_events</code>.
-              </p>
+            <section className={`rounded-2xl border p-6 shadow-sm space-y-4 ${surface}`}>
+              <div className="flex items-center justify-between">
+                <div>
+                  <h2 className="text-base font-bold">Append-Only Audit Ledger</h2>
+                  <p className={`text-xs ${mutedText}`}>
+                    Live from <code>GET /api/v1/admin/audit-events</code> (secrets redacted automatically).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={!sessionUser || auditLoading}
+                  onClick={() => void loadAudit()}
+                  className="rounded-xl bg-pulse px-4 py-1.5 text-xs font-bold text-white disabled:opacity-50"
+                >
+                  {auditLoading ? 'Loading…' : 'Refresh'}
+                </button>
+              </div>
+              {auditError && (
+                <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                  {auditError}
+                </p>
+              )}
+              <table className="w-full text-left text-xs">
+                <thead className={`border-b uppercase ${mutedText}`}>
+                  <tr>
+                    <th className="py-2 pr-3">Timestamp</th>
+                    <th className="py-2 pr-3">Action</th>
+                    <th className="py-2 pr-3">Resource</th>
+                    <th className="py-2">Actor</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {!sessionUser ? (
+                    <tr>
+                      <td colSpan={4} className={`py-8 text-center ${mutedText}`}>
+                        Sign in via Partner Verification tab to view audit events.
+                      </td>
+                    </tr>
+                  ) : auditList.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className={`py-8 text-center ${mutedText}`}>
+                        {auditLoading ? 'Loading audit events…' : 'No audit events recorded.'}
+                      </td>
+                    </tr>
+                  ) : (
+                    auditList.map((ev) => (
+                      <tr key={ev.id} className="border-t border-inherit">
+                        <td className="py-2.5 pr-3 font-mono">{ev.timestamp.slice(0, 19).replace('T', ' ')}</td>
+                        <td className="py-2.5 pr-3 font-semibold">{ev.action}</td>
+                        <td className="py-2.5 pr-3">{ev.resourceType}</td>
+                        <td className="py-2.5 font-mono">{ev.actorId ? ev.actorId.slice(0, 8) : 'system'}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </section>
           )}
 
