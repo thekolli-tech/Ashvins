@@ -27,3 +27,8 @@ export const PHASE1_TABLE_NAMES = [
   'audit_events',
   'app_devices',
 ] as const;
+
+export const M45_NOTIFICATION_TABLE_NAMES = [
+  'in_app_notifications',
+  'notification_preferences',
+] as const;

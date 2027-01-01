@@ -41,7 +41,7 @@
 
 ## 4. Implementation Sequence & Dependencies
 
-1. **Step 1 (`1.5d`):** Additive Drizzle migration (`notification_deliveries` unique constraint + retry columns, `in_app_notifications`, `notification_preferences`) + RLS policies + unit/integration tests.
+1. **Step 1 (`1.5d`) — `SCHEMA & MIGRATION COMPLETE (awaits Neon apply)`:** Additive Drizzle schema (`packages/database/src/schema/reminders.ts`), migration [`0003_m4_5_notifications_foundation.sql`](../packages/database/migrations/0003_m4_5_notifications_foundation.sql) (unique `(alert_id, recipient_id, channel)`, retry columns, `notification_deliveries_update` RLS policy, `in_app_notifications`, `notification_preferences` with forced recipient-only RLS), and `schema.spec.ts` validation (`6/6` PASS). **Not yet executed against production Neon DB** — apply via `MIGRATION_DATABASE_URL=... pnpm --filter @g-health/database db:migrate --confirm-production`.
 2. **Step 2 (`2d`):** Backend `NotificationOutboxService` + `NotificationCentreController` (`GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id`, `GET/PUT /notifications/preferences`).
 3. **Step 3 (`1.5d`):** Wire DB-backed candidate discovery into `EscalationSchedulerController` (tenant-safe per-patient RLS iteration, non-PHI summary).
 4. **Step 4 (`1.5d`):** Android notification channels (`NotificationChannel` setup per category), deep-link routing on tap, and FCM foreground/background alignment in `native-fcm.ts` (without touching `ReminderEngineModule`).

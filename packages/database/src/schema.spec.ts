@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { getTableName } from 'drizzle-orm';
 import {
+  M45_NOTIFICATION_TABLE_NAMES,
   PHASE1_TABLE_NAMES,
   appDevices,
   appointments,
@@ -13,8 +14,10 @@ import {
   dailyCheckins,
   guardianLinks,
   healthDocuments,
+  inAppNotifications,
   medicinePlans,
   notificationDeliveries,
+  notificationPreferences,
   partnerMembers,
   partners,
   patientProfiles,
@@ -155,5 +158,35 @@ describe('@g-health/database schema & SQL migration integrity', () => {
         roles: ['PATIENT'],
       }).success,
     ).toBe(true);
+  });
+
+  it('validates additive M4.5 notification foundation migration (0003) and strict RLS', () => {
+    const m45Sql = fs.readFileSync(
+      path.join(pkgRoot, 'migrations', '0003_m4_5_notifications_foundation.sql'),
+      'utf8',
+    );
+    expect([getTableName(inAppNotifications), getTableName(notificationPreferences)].sort()).toEqual(
+      [...M45_NOTIFICATION_TABLE_NAMES].sort(),
+    );
+
+    // Strictly additive: no destructive DDL or cascading deletes.
+    expect(m45Sql).not.toMatch(/\bDROP TABLE\b/i);
+    expect(m45Sql).not.toMatch(/\bTRUNCATE\b/i);
+    expect(m45Sql).not.toMatch(/ON DELETE cascade/i);
+
+    // Duplicate prevention & retry safety constraints.
+    expect(m45Sql).toContain('notification_deliveries_alert_recipient_channel_uq');
+    expect(m45Sql).toContain('notification_deliveries_attempt_count_chk');
+    expect(m45Sql).toContain('in_app_notifications_recipient_event_uq');
+    expect(m45Sql).toContain('in_app_notifications_category_chk');
+
+    // Strict recipient-only RLS forced on new tables + update policy on deliveries.
+    for (const table of ['in_app_notifications', 'notification_preferences']) {
+      expect(m45Sql).toContain(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY;`);
+      expect(m45Sql).toContain(`ALTER TABLE ${table} FORCE ROW LEVEL SECURITY;`);
+    }
+    expect(m45Sql).toContain('CREATE POLICY notification_deliveries_update ON notification_deliveries');
+    expect(m45Sql).toContain('recipient_id = app_current_user_id()');
+    expect(m45Sql).toContain('user_id = app_current_user_id()');
   });
 });

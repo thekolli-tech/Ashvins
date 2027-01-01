@@ -1,7 +1,9 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   index,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -54,11 +56,23 @@ export const notificationDeliveries = pgTable(
       .references(() => users.id, { onDelete: 'restrict' }),
     channel: varchar('channel', { length: 30 }).notNull(),
     deliveryStatus: varchar('delivery_status', { length: 30 }).notNull().default('queued'),
+    eventId: varchar('event_id', { length: 128 }),
+    attemptCount: integer('attempt_count').notNull().default(0),
+    nextRetryAt: timestamp('next_retry_at', { withTimezone: true }),
+    lastErrorCode: varchar('last_error_code', { length: 64 }),
+    queuedAt: timestamp('queued_at', { withTimezone: true }).notNull().defaultNow(),
     attemptedAt: timestamp('attempted_at', { withTimezone: true }).notNull().defaultNow(),
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
+    uniqueIndex('notification_deliveries_alert_recipient_channel_uq').on(
+      t.alertId,
+      t.recipientId,
+      t.channel,
+    ),
     index('notification_deliveries_alert_recipient_idx').on(t.alertId, t.recipientId),
+    index('notification_deliveries_retry_idx').on(t.deliveryStatus, t.nextRetryAt),
     check(
       'notification_deliveries_channel_chk',
       sql`${t.channel} IN ('local_alarm', 'push', 'in_app', 'sms', 'whatsapp')`,
@@ -67,7 +81,67 @@ export const notificationDeliveries = pgTable(
       'notification_deliveries_status_chk',
       sql`${t.deliveryStatus} IN ('queued', 'sent', 'delivered', 'failed', 'suppressed')`,
     ),
+    check('notification_deliveries_attempt_count_chk', sql`${t.attemptCount} >= 0`),
   ],
+);
+
+/**
+ * 22. in_app_notifications — Tier 3 persistent recipient-scoped notification inbox.
+ * Contains ONLY generic preview-safe text (zero PHI / medicine names / dosages).
+ */
+export const inAppNotifications = pgTable(
+  'in_app_notifications',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    eventId: varchar('event_id', { length: 128 }),
+    category: varchar('category', { length: 32 }).notNull(),
+    title: varchar('title', { length: 120 }).notNull(),
+    safeBody: varchar('safe_body', { length: 300 }).notNull(),
+    resourceType: varchar('resource_type', { length: 64 }),
+    resourceId: varchar('resource_id', { length: 128 }),
+    deepLink: varchar('deep_link', { length: 255 }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+    archivedAt: timestamp('archived_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index('in_app_notifications_recipient_created_idx').on(t.recipientId, t.createdAt),
+    index('in_app_notifications_recipient_unread_idx').on(t.recipientId, t.readAt),
+    check(
+      'in_app_notifications_category_chk',
+      sql`${t.category} IN ('appointments', 'guardian', 'pharmacy', 'vault', 'jiva', 'account', 'care_alerts')`,
+    ),
+  ],
+);
+
+/**
+ * 23. notification_preferences — per-user category, channel, and quiet-hours settings.
+ * Offline medicine alarms (Tier 2) are never suppressed by quiet hours.
+ */
+export const notificationPreferences = pgTable(
+  'notification_preferences',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'restrict' }),
+    appointmentsEnabled: boolean('appointments_enabled').notNull().default(true),
+    guardianEnabled: boolean('guardian_enabled').notNull().default(true),
+    pharmacyEnabled: boolean('pharmacy_enabled').notNull().default(true),
+    vaultEnabled: boolean('vault_enabled').notNull().default(true),
+    jivaEnabled: boolean('jiva_enabled').notNull().default(true),
+    accountEnabled: boolean('account_enabled').notNull().default(true),
+    careAlertsEnabled: boolean('care_alerts_enabled').notNull().default(true),
+    pushEnabled: boolean('push_enabled').notNull().default(true),
+    inAppEnabled: boolean('in_app_enabled').notNull().default(true),
+    quietHoursStart: varchar('quiet_hours_start', { length: 5 }),
+    quietHoursEnd: varchar('quiet_hours_end', { length: 5 }),
+    timezone: varchar('timezone', { length: 64 }).notNull().default('Asia/Kolkata'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
 );
 
 /**

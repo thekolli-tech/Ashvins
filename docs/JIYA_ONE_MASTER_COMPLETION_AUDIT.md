@@ -77,7 +77,7 @@ Legend: **COMPLETE** (implemented & verified) · **PARTIAL** (implementation inc
 | 6. Meds & Care | 12-Hour `ClockTimePicker` & Multi-Time UI | Yes (`a30c4fe`) | Yes (`v0.1.17+`) | Yes | **COMPLETE** | `1–12` hr, `00–59` min, `AM/PM`, multi-time daily scheduling |
 | 6. Meds & Care | `EscalationService` → `CareAlertsService` | Yes | Yes | Unit/Int | **COMPLETE** | Idempotent dispatch + integration tests |
 | 6. Meds & Care | `EscalationSchedulerService` + Cron Trigger | Yes (`a1746de`) | **No** | Unit only | **NOT INTEGRATED** | Render not redeployed; no external cron trigger configured |
-| 6. Meds & Care | Three-Tier Notifications & In-App Centre (`M4.5`) | No | No | No | **NOT STARTED** | Scoped in roadmap; awaiting start after `RD-05` reboot QA |
+| 6. Meds & Care | Three-Tier Notifications & In-App Centre (`M4.5`) | Step 1 schema only | **No** | Unit only | **PARTIAL** | Migration `0003_m4_5_notifications_foundation.sql` authored & validated (`6/6`); **not yet applied to Neon**; API/UI pending |
 | **7. Admin Portal** | Firebase Phone OTP + `ADMIN` RBAC | Yes | Yes | Yes | **COMPLETE** | Live verbatim wrong-role rejection **PASS** |
 | 7. Admin Portal | Partner Verification Workflow | Yes | Yes | Unit only | **COMPLETE** | API + UI wired; needs dedicated `ADMIN` account |
 | 7. Admin Portal | Users, Tickets & Audit Log Live Tables | No | No | No | **PARTIAL** | Current `App.tsx` lacks live paginated tables |
