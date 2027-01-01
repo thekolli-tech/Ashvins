@@ -1,0 +1,30 @@
+# JIYA ONE — Full Autonomous Production Closure Report
+
+**Date:** `2027-01-01`  
+**Repository:** `thekolli-tech/Ashvins` (`main`)  
+**Strictly Excluded (Untouched):** Razorpay / payment functionality, Firebase OTP/SMS verification, Firebase service-account key rotation, Firebase Blaze billing, live payments.
+
+---
+
+## 1. Completed & Live-Verified Autonomous Work
+
+| Area | Verification Result | Exact Evidence |
+| :--- | :---: | :--- |
+| **Jiva AI Guest & Safety Guardrails (`ashvins-sand.vercel.app`)** | **LIVE PASS** | Deployed `ashvins-5n9fo2j3j-thekolli.vercel.app` (`f0ed63a`): `BENIGN` → **`HTTP 200`** (`fallback_unavailable`, no raw `502`), `EMERGENCY` → **`HTTP 200`** (`safetyRefusal: true`, `108/112`), `DIAGNOSIS` → **`HTTP 200`** (`safetyRefusal: true`), `DOSAGE` → **`HTTP 200`** (`safetyRefusal: true`). |
+| **Live `FORCE RLS` Cross-User & Worker Isolation (`ep-floral-block-brzj0x2l / ghealth`)** | **LIVE PASS** | Strictly rolled-back transaction (`0` rows persisted): `USER_A_ORDER_ROWS: 1`, `USER_A_DOC_ROWS: 1`, `USER_B_ORDER_ROWS: 0`, `USER_B_DOC_ROWS: 0`, `WORKER_PATIENT_ROWS: 0`, `WORKER_ORDER_ROWS: 0`, `WORKER_DOC_ROWS: 0`, **`RLS_ISOLATION_PASS: true`**. |
+| **Mandatory Clean In-App Update (`v0.1.20` / `versionCode: 21`)** | **TAGGED & PUSHED** | Bumped `app.json`, `build.gradle`, and `UpdatePrompt.tsx` (`c8f4645`: no `Later`, no technical clutter, silent SHA-256 verification) and pushed tag `v0.1.20` to trigger `.github/workflows/android-release.yml`. |
+| **Render Backend API (`jiya-one-api`)** | **LIVE** | Deploy **`dep-dcrk3bcs728c73d0akrg`** (`f173def`, `/health/ready` `HTTP 200`, `12/12` M6/M7 negative-auth checks `HTTP 401`, `/internal/escalations/run` `HTTP 503` fail-closed). |
+| **Admin Portal (`jiya-one-admin.vercel.app`)** | **LIVE (`READY`)** | **`dpl_CDGdVMrVT7dkV2e9tWKcbZ6FS46E`** (Firebase config verified in served JS). |
+| **Pharmacy & Provider Portal (`jiya-one-pharmacy.vercel.app`)** | **LIVE (`READY`)** | **`dpl_8pAgsn27D33swp62nv7XKL5Fwpem`** (Firebase config + `Fulfilment Orders` + `Provider Onboarding` verified in served JS). |
+| **DPDP & Clinical Readiness Docs** | **COMPLETE** | [DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md](./DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md) & [PRODUCTION_INCIDENT_RUNBOOK.md](./PRODUCTION_INCIDENT_RUNBOOK.md) (isolated Neon child-branch restore drill & `RD-07` env names). |
+| **Automated Test Suites & Dependency Audit** | **PASS** | API **`26/26` (`90/90`)**, Mobile **`12/12` (`53/53`)**, Admin & Pharmacy `vite build` + `eslint` **PASS**, `pnpm audit --prod --audit-level=critical` exit **`0`** (`0` critical). |
+
+---
+
+## 2. Genuine External Blockers Only (No Manual Coding Remaining)
+1. **`RD-04` (Owner Identity Provisioning — Excluded OTP Path):** `0` active `ADMIN` rows exist in `ghealth`; live authenticated portal E2E requires owner-approved dedicated `ADMIN`, `PHARMACIST`, and `PROVIDER` identities.
+2. **`RD-07` (Render Masked Secrets):** `ESCALATION_CRON_SECRET`, `ESCALATION_WORKER_USER_ID`, and optional `UPSTASH_REDIS_REST_*` / `SENTRY_DSN` are unset (endpoint fails closed with `HTTP 503`).
+3. **`RD-08` (Vercel `OPENAI_API_KEY` Refresh):** Refreshing the stale key in `thekolli/ashvins` upgrades guest benign replies from `fallback_unavailable` (`HTTP 200`) to live OpenAI inference.
+4. **`RD-09` (Physical Hardware):** Redmi `25057RN09I` is unplugged (`adb devices -l` empty). Physical verification of `v0.1.20` (`UpdatePrompt`, reboot alarm restore, live FCM receipt) is **`NOT VERIFIED`**.
+5. **`RD-12` (External Legal / Clinical Sign-Off):** Requires qualified counsel (DPDP Act 2023) and clinical advisor signatures.
+6. **Excluded by Instruction:** Razorpay / payments (`RD-10`, `RD-11`) and Firebase OTP / key rotation / Blaze billing (`RD-02`, `RD-06`).
