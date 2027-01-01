@@ -5,7 +5,7 @@
 **Company:** Genemax IT Solution Private Limited  
 **Product:** JIYA ONE (*Care, connected.*) · **AI Companion:** Jiva  
 **Current Published APK:** **`v0.1.18` (`versionCode: 19`)** (run `52961359952`, commit `18edc24`, SHA-256 `892cf0fd3f08c178e45b892b93c18e68c2c47682f06aa2a712d4ffe6ac7f4556`)  
-**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy **`dep-dcri6aavcj2c73f9h4m0`** @ **`84c3414`** — live `2027-01-01`, `/health/ready` `200`, `/health/metrics` `200`, `/internal/escalations/run` `503` fail-closed)  
+**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (deploy **`dep-dcrio6flot8c73f8eso0`** @ **`7e85df4`** — live `2027-01-01`, migration `0003` applied & RLS-verified on `ep-floral-block-brzj0x2l/ghealth`, `/health/ready` `200`, `/health/metrics` `200`, `/notifications*` `401`, `/internal/escalations/run` `503` fail-closed)  
 **Live Web Apps (all `HTTP 200`):**
 - Patient / Guardian Web: `https://ashvins-sand.vercel.app` (`POST /api/jiva` unauth guest → **`HTTP 502`** because Vercel `OPENAI_API_KEY` is 6d old / stale)
 - Admin Portal: `https://jiya-one-admin.vercel.app` (isolated Vite static deploy, GitHub auto-deploy disconnected)
@@ -81,7 +81,7 @@ Legend: **COMPLETE** (implemented & verified) · **PARTIAL** (implementation inc
 | 6. Meds & Care | 12-Hour `ClockTimePicker` & Multi-Time UI | Yes (`a30c4fe`) | Yes (`v0.1.17+`) | Yes | **COMPLETE** | `1–12` hr, `00–59` min, `AM/PM`, multi-time daily scheduling |
 | 6. Meds & Care | `EscalationService` → `CareAlertsService` | Yes | Yes | Unit/Int | **COMPLETE** | Idempotent dispatch + integration tests |
 | 6. Meds & Care | `EscalationSchedulerService` + Cron Trigger | Yes (`a1746de`) | **No** | Unit only | **NOT INTEGRATED** | Render not redeployed; no external cron trigger configured |
-| 6. Meds & Care | Three-Tier Notifications & In-App Centre (`M4.5`) | Steps 1–6 code complete | **No** | Unit (`61` API / `53` Mobile) | **PARTIAL** | Controller→Worker→Outbox→FCM pipeline connected (empty-array gap closed); **awaiting Neon `0003` apply**, `ESCALATION_WORKER_USER_ID`, Render deploy & live FCM receipt |
+| 6. Meds & Care | Three-Tier Notifications & In-App Centre (`M4.5`) | Steps 1–6 live | **Yes (`0003` + Render)** | Unit (`61` API / `53` Mobile) + **Live RLS PASS** | **PARTIAL** | `0003` applied on `ghealth` & Render **`dep-dcrio6flot8c73f8eso0`** live; awaiting `ESCALATION_CRON_SECRET` + `ESCALATION_WORKER_USER_ID`, Redmi `v0.1.19` install & live FCM push receipt |
 | **7. Admin Portal** | Firebase Phone OTP + `ADMIN` RBAC | Yes | Yes | Yes | **COMPLETE** | Live verbatim wrong-role rejection **PASS** |
 | 7. Admin Portal | Partner Verification Workflow | Yes | Yes | Unit only | **COMPLETE** | API + UI wired; needs dedicated `ADMIN` account |
 | 7. Admin Portal | Users, Tickets & Audit Log Live Tables | No | No | No | **PARTIAL** | Current `App.tsx` lacks live paginated tables |
