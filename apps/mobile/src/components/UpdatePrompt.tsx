@@ -18,7 +18,6 @@ type DownloadPhase = 'idle' | 'downloading' | 'ready' | 'permission_required' | 
 export function UpdatePrompt() {
   const { theme } = useTheme();
   const [result, setResult] = useState<UpdateCheckResult | null>(null);
-  const [dismissedVersionCode, setDismissedVersionCode] = useState<number | null>(null);
   const [phase, setPhase] = useState<DownloadPhase>('idle');
   const [progressPct, setProgressPct] = useState(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -59,8 +58,6 @@ export function UpdatePrompt() {
 
   if (!result || !result.manifest) return null;
   const manifest = result.manifest;
-  const isMandatory = result.status === 'mandatory_update';
-  if (!isMandatory && dismissedVersionCode === manifest.versionCode) return null;
 
   const handleDownloadAndInstall = async () => {
     if (!isNativeApkUpdaterAvailable()) {
@@ -108,23 +105,20 @@ export function UpdatePrompt() {
           ? 'Open installer'
           : phase === 'error'
             ? 'Retry update'
-            : 'Download update';
+            : 'Update now';
 
   return (
     <Modal
       visible
       transparent
       animationType="fade"
-      onRequestClose={() => !isMandatory && setDismissedVersionCode(manifest.versionCode)}
+      onRequestClose={() => undefined}
     >
       <View style={styles.backdrop}>
         <View style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.border }]}>
-          <Text style={[styles.title, { color: theme.text }]}>
-            {isMandatory ? 'Update required' : 'Update available'}
-          </Text>
+          <Text style={[styles.title, { color: theme.text }]}>Update required</Text>
           <Text style={[styles.body, { color: theme.textSecondary }]}>
-            Jiya One {manifest.versionName} (build {manifest.versionCode}) is available.
-            {manifest.releaseNotes ? `\n\n${manifest.releaseNotes}` : ''}
+            A new version of Jiya One ({manifest.versionName}) is available. Please install the update to continue using the app.
           </Text>
 
           {phase === 'downloading' ? (
@@ -143,13 +137,6 @@ export function UpdatePrompt() {
             <Text style={[styles.note, { color: '#DC2626' }]}>{errorMessage}</Text>
           ) : null}
 
-          <Text style={[styles.meta, { color: theme.textMuted }]}>
-            SHA-256 verified inside app: {manifest.sha256.slice(0, 16)}…
-          </Text>
-          <Text style={[styles.note, { color: theme.textMuted }]}>
-            Android may ask for system installation approval after the update is verified.
-          </Text>
-
           <Pressable
             accessibilityRole="button"
             disabled={phase === 'downloading'}
@@ -158,16 +145,6 @@ export function UpdatePrompt() {
           >
             <Text style={styles.primaryText}>{buttonLabel}</Text>
           </Pressable>
-
-          {!isMandatory && phase !== 'downloading' ? (
-            <Pressable
-              accessibilityRole="button"
-              style={styles.laterBtn}
-              onPress={() => setDismissedVersionCode(manifest.versionCode)}
-            >
-              <Text style={[styles.laterText, { color: theme.textSecondary }]}>Later</Text>
-            </Pressable>
-          ) : null}
         </View>
       </View>
     </Modal>
@@ -203,7 +180,6 @@ const styles = StyleSheet.create({
     backgroundColor: brandColors.pulseOrange,
     borderRadius: 999,
   },
-  meta: { fontFamily: fontFamilies.sans, fontSize: 12 },
   note: { fontFamily: fontFamilies.sans, fontSize: 12.5, lineHeight: 18 },
   primaryBtn: {
     marginTop: 8,
@@ -215,6 +191,4 @@ const styles = StyleSheet.create({
   },
   primaryBtnDisabled: { opacity: 0.7 },
   primaryText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontSize: 15.5, fontWeight: '600' },
-  laterBtn: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  laterText: { fontFamily: fontFamilies.display, fontSize: 14, fontWeight: '600' },
 });
