@@ -187,8 +187,17 @@ export default async function handler(
       if ((upstream.status === 401 || upstream.status === 403) && (await proxyToBackend())) {
         return;
       }
+      if (upstream.status === 401 || upstream.status === 403) {
+        return json(res, 200, {
+          answer:
+            "I'm Jiva, your Jiya One care companion. Live guest AI replies are temporarily unavailable while our key is refreshed. You can sign in to use full Jiva assistance, explore exact medicine reminders, Health Vault, and Family check-ins. In any medical emergency, please call 108 or 112 immediately.",
+          mood: 'reassuring',
+          safetyRefusal: false,
+          source: 'fallback_unavailable',
+        });
+      }
       return json(res, 502, {
-        error: `Unable to reach OpenAI right now (HTTP ${upstream.status}). Please check your API key and try again.`,
+        error: `Unable to reach OpenAI right now (HTTP ${upstream.status}). Please try again later.`,
       });
     }
 

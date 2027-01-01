@@ -21,7 +21,20 @@
 - **Vercel Portals:** Vercel Dashboard → `jiya-one-admin` / `jiya-one-pharmacy` / `ashvins` → Deployments → **Promote to Production** on prior `READY` deployment.
 - **Database:** All migrations `0000`–`0008` are strictly additive. Never run destructive `DROP TABLE` against production `ghealth`.
 
-## 4. DPDP Act 2023 & Clinical Governance Checklist (Requires Qualified Legal / Clinical Sign-Off)
+## 4. Safe Isolated Database Restore Drill (Never Against Production!)
+1. In **Neon Console** (`ep-floral-block-brzj0x2l`), create a **temporary child branch** from `main` (point-in-time restore test).
+2. Run read-only integrity checks on the child branch (`count(*)` on `users`, `patient_profiles`, `pharmacy_orders`, `health_documents`, and verify `FORCE RLS` flags).
+3. Delete the temporary child branch immediately after verification. **Never run destructive restore commands on production `ghealth`.**
+
+## 5. Escalation Scheduler & Monitoring Configuration (`RD-07` Exact Render Env Names)
+Set these **masked** environment variables in Render Dashboard → `jiya-one-api` → Environment (never commit values):
+- `ESCALATION_CRON_SECRET` — cryptographically random 32+ byte secret.
+- `ESCALATION_WORKER_USER_ID` — UUID of the existing non-login `ESCALATION_WORKER` row in `ghealth`.
+- *(Optional)* `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — upgrades `rateLimiterMode` from `in_memory_single_instance` to distributed atomic `/multi-exec`.
+- *(Optional)* `SENTRY_DSN` — enables structured exception reporting (`sentryConfigured: true`).
+
+## 6. DPDP Act 2023 & Clinical Governance Checklist (Requires Qualified Legal / Clinical Sign-Off)
+See full checklist in [DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md](./DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md).
 - Privacy notice & consent withdrawal flows (implemented in app; **awaiting counsel sign-off**).
 - Data minimization & private R2 storage with short-lived presigned URLs (implemented; **awaiting DPO review**).
 - Data-subject access / deletion procedure & retention schedule (**awaiting legal review**).

@@ -41,11 +41,11 @@
 | **M7 Provider Ecosystem & R2 Docs** | **COMPLETE & DEPLOYED** | `0007` (`FORCE RLS`), private `R2StorageService` presign/complete/download, `Provider Onboarding` tab live at `jiya-one-pharmacy.vercel.app`; live E2E blocked on `RD-04` |
 | **M8 Payments & Razorpay Sandbox** | **CODE COMPLETE / SANDBOX UNCONFIGURED** | `0008` (`FORCE RLS`), `PaymentsModule` + `RazorpaySandboxAdapter` + HMAC webhook receiver live at `/api/v1/payments/*`: `status` → `200 {"configured":false,"mode":"sandbox","livePaymentsEnabled":false}`, `plans` → `200 []`, unsigned webhook & auth routes → `401` |
 | **Patient / Guardian / Health Vault** | **COMPLETE** | Prior live OTP + session + private R2 `PUT/GET/SHA-256/DELETE` + cross-user isolation **PASS** |
-| **Jiva AI (`108/112` safety)** | **PARTIAL (`RD-08`)** | Render `jivaOpenAi: "configured"`; Vercel guest emergency → `HTTP 200`; Vercel guest benign → `HTTP 502` (stale key) |
-| **Android Release & Exact Alarms** | **HW QA PENDING (`RD-09`)** | `v0.1.18` HW-verified on Redmi `25057RN09I` (`window=0`, `+81ms`). `v0.1.19` published; device currently unplugged (`NOT VERIFIED`) |
+| **Jiva AI (`108/112` safety)** | **PARTIAL (`RD-08`)** | Render `jivaOpenAi: "configured"`; Vercel guest emergency → `HTTP 200`; `api/jiva.ts` now returns a safe `fallback_unavailable` (`HTTP 200`) instead of raw `502` when guest OpenAI key returns `401`/`403` (key refresh still pending `RD-08`). |
+| **Android Release & Exact Alarms** | **HW QA PENDING (`RD-09`)** | `v0.1.18` HW-verified on Redmi `25057RN09I` (`window=0`, `+81ms`). `v0.1.19` published; mandatory clean `UpdatePrompt.tsx` committed (`c8f4645`) for `v0.1.20`. Device unplugged (`NOT VERIFIED`). |
 | **Database & RLS (`ghealth`)** | **COMPLETE & VERIFIED** | `9/9` migrations (`0000`–`0008`), `30` tables, `FORCE RLS` on all 8 new sensitive tables, `ESCALATION_WORKER` non-login active row |
 | **Dependency Security** | **COMPLETE (`0` critical)** | `pnpm@12.10.0` + `tar`/`js-yaml` overrides: `pnpm audit --prod --audit-level=critical` exit **`0`** (`68` total: `8 low | 24 mod | 36 high | 0 critical`) |
-| **Incident Runbook & DPDP Prep** | **DOCUMENTED** | [PRODUCTION_INCIDENT_RUNBOOK.md](./PRODUCTION_INCIDENT_RUNBOOK.md); legal/clinical certification pending **`RD-12`** |
+| **Incident Runbook & DPDP Prep** | **DOCUMENTED** | [PRODUCTION_INCIDENT_RUNBOOK.md](./PRODUCTION_INCIDENT_RUNBOOK.md) (incl. isolated Neon child-branch restore drill & `RD-07` env spec) + [DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md](./DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md); legal/clinical certification pending **`RD-12`** |
 
 ---
 
