@@ -211,4 +211,17 @@ describe('@g-health/database schema & SQL migration integrity', () => {
     expect(workerSql).not.toContain('CREATE POLICY medicine_plans_worker');
     expect(workerSql).not.toContain('CREATE POLICY appointments_worker');
   });
+
+  it('validates migration 0005 provisions single non-login ESCALATION_WORKER identity only', () => {
+    const provSql = fs.readFileSync(
+      path.join(pkgRoot, 'migrations', '0005_provision_escalation_worker_identity.sql'),
+      'utf8',
+    );
+    expect(provSql).not.toMatch(/\bDROP TABLE\b/i);
+    expect(provSql).not.toMatch(/\bTRUNCATE\b/i);
+    expect(provSql).toContain("'internal-escalation-worker'");
+    expect(provSql).toContain("'system-escalation-worker'");
+    expect(provSql).toContain("SELECT id, 'ESCALATION_WORKER', 'active'");
+    expect(provSql).not.toContain("SELECT id, 'ADMIN', 'active'");
+  });
 });

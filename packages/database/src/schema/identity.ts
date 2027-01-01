@@ -53,7 +53,7 @@ export const userRoles = pgTable(
     index('user_roles_user_id_idx').on(t.userId),
     check(
       'user_roles_role_chk',
-      sql`${t.role} IN ('PATIENT', 'GUARDIAN', 'PHARMACIST', 'DOCTOR', 'CLINIC_STAFF', 'HOSPITAL_STAFF', 'LAB_STAFF', 'ADMIN', 'SUPPORT_AGENT')`,
+      sql`${t.role} IN ('PATIENT', 'GUARDIAN', 'PHARMACIST', 'DOCTOR', 'CLINIC_STAFF', 'HOSPITAL_STAFF', 'LAB_STAFF', 'ADMIN', 'SUPPORT_AGENT', 'ESCALATION_WORKER')`,
     ),
     check('user_roles_status_chk', sql`${t.status} IN ('active', 'revoked')`),
   ],

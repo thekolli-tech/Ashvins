@@ -135,6 +135,10 @@ POST_ROLLBACK_COUNTS: {"alerts":0,"deliveries":0,"in_app":0}
   POST_ROLLBACK_COUNTS: {"alerts":0,"deliveries":0,"in_app":0}
   ```
   Recurring cron stays fail-closed (`503`) until `ESCALATION_CRON_SECRET` + dedicated `ESCALATION_WORKER_USER_ID` are set in Render.
+  - **Worker Identity Provisioned (`0005_provision_escalation_worker_identity.sql` — APPLIED & LIVE-VERIFIED):**
+    - `users` row provisioned: `firebase_uid = 'internal-escalation-worker'`, `phone = 'system-escalation-worker'` (non-E.164 reserved sentinel; `users.phone` is `NOT NULL`), `email = NULL`, `status = 'active'`.
+    - `user_roles`: **strictly `["ESCALATION_WORKER"]`** (`user_roles_role_chk` widened additively; zero `ADMIN`, `PATIENT`, `GUARDIAN`, or `PHARMACIST` roles).
+    - Rolled-back live `ghealth_app` audit-FK + least-privilege test: **`CONTROLLED_SWEEP_OK: {"disc":1,"del":1,"claim1":1,"claim2":0,"inApp":1,"auditIns":1}`**, **`WORKER_DENIED_PHI_READS` all `0`**, **`FULL_WORKER_IDENTITY_VERIFICATION: PASS`**.
 - **Redis (`UPSTASH_REDIS_REST_*`):** Not present in local `.env` or environment; live Render remains `rateLimiterMode: "in_memory_single_instance"`. No paid services purchased.
 - **Vercel guest Jiva (`OPENAI_API_KEY`):** Not present in local `.env`; Render's key is masked and cannot be extracted. Guest emergency guardrail (`108/112`) → **`200`**, authenticated web fallback to Render live (`b864c2e`), guest benign chat → **`502`**.
 - **Android Redmi `25057RN09I`:** Currently unplugged (`adb devices -l` empty). `v0.1.19` install, Notification Centre E2E, reboot restore, and live FCM push receipt remain pending.
