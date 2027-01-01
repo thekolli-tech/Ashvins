@@ -72,7 +72,7 @@ describe('DistributedRateLimiter', () => {
     });
   });
 
-  it('RedisRestAtomicCounterStore calls atomic /pipeline INCR+PEXPIRE+PTTL', async () => {
+  it('RedisRestAtomicCounterStore calls atomic /multi-exec INCR+PEXPIRE+PTTL', async () => {
     const fetchMock = jest.fn().mockResolvedValue({
       ok: true,
       json: async () => [{ result: 3 }, { result: 0 }, { result: 42_000 }],
@@ -86,7 +86,7 @@ describe('DistributedRateLimiter', () => {
     const out = await store.incrementWithTtl('jiva:rl:u1', 60_000);
     expect(out).toEqual({ count: 3, ttlMs: 42_000 });
     expect(fetchMock).toHaveBeenCalledWith(
-      'https://example-redis.upstash.io/pipeline',
+      'https://example-redis.upstash.io/multi-exec',
       expect.objectContaining({ method: 'POST' }),
     );
   });

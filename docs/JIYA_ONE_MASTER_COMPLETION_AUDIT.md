@@ -38,7 +38,7 @@
 | **Firebase Auth** (`jiya-one`) | Complete (Web + Native) | Spark `$0/month`; `+91 70130 10045` test number | `/health/ready` `firebase: "configured"`; live OTP **PASS** | **Blocked:** Rotate key `65fc90ef...` (`RD-02`); Blaze billing for real SMS (`RD-06`) |
 | **Cloudflare R2** (`jiya-one-private-documents`) | Complete | Least-privilege `Object Read & Write` token | `/health/ready` `r2Storage: "configured"`; prior E2E `PUT/GET/SHA/DELETE` + cross-user isolation **PASS** | No blocker |
 | **FCM (Push Notifications)** | Complete (`native-fcm.ts` + `CareAlertsService`) | Configured via Firebase | Device registration `hasPushToken: true` verified | Console test push receipt tracked under Hardware QA |
-| **Redis (Upstash REST)** | Complete (`RedisRestAtomicCounterStore` wired) | **Not provisioned** (`UPSTASH_REDIS_REST_*` unset) | Not active on Render | Provision Upstash REST env vars + redeploy Render |
+| **Redis (Upstash REST)** | Complete (`/multi-exec` atomic `INCR`+`PEXPIRE NX`+`PTTL`) | **Not provisioned** (`UPSTASH_REDIS_REST_*` unset) | Not active on Render (`in_memory_single_instance`) | Provision free-tier Upstash REST env vars + redeploy Render |
 | **OpenAI (Jiva AI)** | Complete (`OpenAiSkydiveProvider` + `api/jiva.ts`) | Live on Render; **stale on Vercel** (`6d ago`) | Render `jivaOpenAi: "configured"` + prior E2E `201`; Vercel `/api/jiva` unauth **`502`** | Rotate/update Vercel `OPENAI_API_KEY` |
 
 ---

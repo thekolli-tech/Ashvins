@@ -1,0 +1,62 @@
+# JIYA ONE — M4.5 Three-Tier Notification & Alarm Architecture Plan
+
+**Date:** `2027-01-01`  
+**Baseline:** `main` @ `57474ad` · Render `dep-dcri6aavcj2c73f9h4m0` · Android `v0.1.18` (`versionCode: 19`)  
+**Prerequisite:** Existing offline Kotlin medicine alarms (`ReminderEngineModule` + `ReminderStore` + `AlarmManager`, verified `window=0` and `+81ms` precision on Redmi `25057RN09I`) **must remain completely independent of FCM and internet connectivity**.
+
+---
+
+## 1. Three Strictly Separated Tiers
+
+| Tier | Responsibility | Transport / Storage | Independence Guarantee |
+| :--- | :--- | :--- | :--- |
+| **Tier 1: Normal App Notifications** | Appointments, Guardian alerts, Pharmacy refills, Health Vault shares, Jiva updates, Account notices, Care alerts | NestJS → Persistent Outbox → FCM → Android Notification Channels (`appointments`, `guardian`, `pharmacy`, `vault`, `jiva`, `account`, `care_alerts`) | Bounded retry + dead-letter; lock-screen-safe copy; zero PHI |
+| **Tier 2: Offline Alarm-Style Medicine Reminders** | Daily/one-shot medicine reminders with exact `RTC_WAKEUP` timing, snooze/dismiss actions, sound/vibration settings, reboot recovery | Native Kotlin (`AlarmManager` + `ReminderStore` `SharedPreferences` + dedicated `medicine_alarms` channel + optional Android 14+ full-screen intent) | **100% offline; zero dependency on FCM, Redis, or Render** |
+| **Tier 3: In-App Notification Centre** | Persistent inbox, unread badge, category filter, mark read / mark all read, archive/delete, deep links, quiet hours & category preferences | Postgres (`in_app_notifications` + `notification_preferences`, RLS-scoped) + authenticated REST API + mobile/web Inbox screen | Shared `event_id` deduplication across Tiers 1 & 3 |
+
+---
+
+## 2. Database Schema & Migrations (Additive, Non-Destructive)
+
+1. **`notification_deliveries` hardening** (existing table in `packages/database/src/schema/reminders.ts`):
+   - Add unique index `notification_deliveries_alert_recipient_channel_uq` on `(alert_id, recipient_id, channel)` to prevent concurrent duplicate `queued` inserts.
+   - Add nullable retry metadata: `attempt_count`, `next_retry_at`, `last_error_code`, `event_id` (unique per logical event).
+2. **`in_app_notifications`** (new table, RLS strictly by `recipient_id = current_user_id`):
+   - `id`, `recipient_id`, `event_id`, `category`, `title`, `safe_body`, `deep_link`, `read_at`, `archived_at`, `created_at`.
+   - Zero PHI stored in lock-screen-visible payloads.
+3. **`notification_preferences`** (new table, RLS by `user_id = current_user_id`):
+   - Per-category toggles (`appointments`, `guardian`, `pharmacy`, `vault`, `jiva`, `account`, `care_alerts`), `quiet_hours_start`, `quiet_hours_end`, `timezone`, `sound_enabled`, `vibration_enabled`.
+
+---
+
+## 3. Bounded Retry & Outbox Design
+
+- **Claiming:** Worker (`POST /api/v1/internal/escalations/run`, guarded by `ESCALATION_CRON_SECRET`) selects due `queued`/`retryable` rows in small batches (`LIMIT 50`).
+- **Backoff schedule:** `attempt 1` → immediate · `attempt 2` → `+2m` · `attempt 3` → `+10m` · `attempt 4` → `+30m` · terminal **`failed`** (no infinite retry storms).
+- **Per-item isolation:** Each row runs inside a `try/catch`; errors log `error.name` / code only (no PHI, no FCM tokens).
+- **Invalid FCM tokens:** Reuse `CareAlertsService`'s existing revocation (`pushToken = null`, `revokedAt = now`).
+- **Quiet hours:** Non-urgent categories defer to end of quiet window; **urgent care alerts** and **Tier 2 offline medicine alarms** are never suppressed by quiet hours.
+
+---
+
+## 4. Implementation Sequence & Dependencies
+
+1. **Step 1 (`1.5d`):** Additive Drizzle migration (`notification_deliveries` unique constraint + retry columns, `in_app_notifications`, `notification_preferences`) + RLS policies + unit/integration tests.
+2. **Step 2 (`2d`):** Backend `NotificationOutboxService` + `NotificationCentreController` (`GET /notifications`, `GET /notifications/unread-count`, `POST /notifications/:id/read`, `POST /notifications/read-all`, `DELETE /notifications/:id`, `GET/PUT /notifications/preferences`).
+3. **Step 3 (`1.5d`):** Wire DB-backed candidate discovery into `EscalationSchedulerController` (tenant-safe per-patient RLS iteration, non-PHI summary).
+4. **Step 4 (`1.5d`):** Android notification channels (`NotificationChannel` setup per category), deep-link routing on tap, and FCM foreground/background alignment in `native-fcm.ts` (without touching `ReminderEngineModule`).
+5. **Step 5 (`1.5d`):** Mobile In-App Notification Centre screen + unread bell badge + category/quiet-hours settings UI + Jest tests + next APK release.
+
+**Total M4.5 Effort:** **`~8 engineering days`** (follows existing roadmap estimate).
+
+---
+
+## 5. Exact Environment Variable Reference (No Secrets Committed)
+
+| Variable | Where to Set | Required / Optional | Purpose |
+| :--- | :--- | :---: | :--- |
+| `OPENAI_API_KEY` | **Vercel** (`thekolli/ashvins`, Production) | **Required for guest web Jiva** | Replace 6-day-old stale key with active `jiya-one-api` key so unauth guest chat returns `200` (auth web already falls back to Render) |
+| `UPSTASH_REDIS_REST_URL` | **Render** (`jiya-one-api`) | Optional (free tier) | Activates `RedisRestAtomicCounterStore` (`rateLimiterMode: "redis_distributed"`) |
+| `UPSTASH_REDIS_REST_TOKEN` | **Render** (`jiya-one-api`) | Optional (free tier) | Bearer token for Upstash REST endpoint |
+| `ESCALATION_CRON_SECRET` | **Render** + **GitHub Actions Secret** | Optional until M4.5 cron active | Authenticates `POST /api/v1/internal/escalations/run` (`503` fail-closed while unset) |
+| `SENTRY_DSN` | **Render** (`jiya-one-api`) | Optional | Enables error tracking flag in `/health/metrics` (`sentryConfigured: true`) |

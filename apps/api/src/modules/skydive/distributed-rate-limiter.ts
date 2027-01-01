@@ -68,7 +68,7 @@ export class DistributedRateLimiter {
 
 /**
  * Dependency-free Upstash-compatible Redis REST atomic counter store.
- * Executes INCR + PEXPIRE (only on count=1) + PTTL via /pipeline.
+ * Executes INCR + PEXPIRE (only on NX) + PTTL inside an atomic /multi-exec transaction.
  * Activated only when UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set.
  */
 export class RedisRestAtomicCounterStore implements AtomicCounterStore {
@@ -80,7 +80,7 @@ export class RedisRestAtomicCounterStore implements AtomicCounterStore {
 
   async incrementWithTtl(key: string, windowMs: number): Promise<{ count: number; ttlMs: number }> {
     const baseUrl = this.restUrl.replace(/\/+$/, '');
-    const res = await this.fetchFn(`${baseUrl}/pipeline`, {
+    const res = await this.fetchFn(`${baseUrl}/multi-exec`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${this.restToken}`,
@@ -99,7 +99,7 @@ export class RedisRestAtomicCounterStore implements AtomicCounterStore {
 
     const payload = (await res.json()) as Array<{ result?: number; error?: string }>;
     if (!Array.isArray(payload) || payload.length < 3 || payload.some((entry) => Boolean(entry?.error))) {
-      throw new Error('Redis REST pipeline returned an error entry.');
+      throw new Error('Redis REST multi-exec transaction returned an error entry.');
     }
     const count = Number(payload[0]?.result);
     const ttlMs = Number(payload[2]?.result);
