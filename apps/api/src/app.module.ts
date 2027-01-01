@@ -21,6 +21,7 @@ import { NotificationsModule } from './modules/notifications/notifications.modul
 import { SkydiveModule } from './modules/skydive/skydive.module';
 import { AdminModule } from './modules/admin/admin.module';
 import { PartnersModule } from './modules/partners/partners.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { PartnersModule } from './modules/partners/partners.module';
     SkydiveModule,
     AdminModule,
     PartnersModule,
+    PaymentsModule,
   ],
   controllers: [HealthController, LegalController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
