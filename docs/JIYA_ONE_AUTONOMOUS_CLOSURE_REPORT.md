@@ -28,6 +28,7 @@
 - **Live `RD-07` Probe:** `POST /api/v1/internal/escalations/run` with invalid header → **`HTTP 503`** (fail-closed while env vars unset).
 - **Dependency Audit High-Severity Triage (`0` critical):** `multer` (unused — uploads use direct R2 presigned PUT), `lodash` (via `@nestjs/swagger`), `drizzle-orm` (parameterized `sql` tagged templates only — no dynamic identifiers), `@xmldom/xmldom` (build-time Expo CLI only).
 - **Android Emulator:** `NO_EMULATOR_INSTALLED` on host machine (physical Redmi QA `RD-09` excluded/pending).
+- **Controlled Pilot Playbook (Sprint 3):** [JIYA_ONE_CONTROLLED_PILOT_PLAYBOOK.md](./JIYA_ONE_CONTROLLED_PILOT_PLAYBOOK.md) — role minimum-permission matrix, synthetic pilot test plan, operating guides (Admin/Pharmacist/Provider/Onboarding), privacy-minimized metrics, and `RD-07` Render + GitHub Secrets checklist.
 - **Operational Readiness Assessment:**
   - **Internal synthetic-data pilot:** **GO**
   - **Controlled real-user pilot:** **CONDITIONAL GO** *(pending `RD-07` Render+GitHub cron secrets & `RD-04` dedicated identities)*
