@@ -3,8 +3,8 @@
 **Gate Date:** `2027-01-01`  
 **Repository:** `thekolli-tech/Ashvins` (`main` @ `4d1750f`; implementation commit `22d9ce0`)  
 **Android Release Candidate:** **`v0.1.19` (`versionCode: 20`)** — SHA-256 `2ac0c6ed840e8c95754e37b63ecaba31c5c46a20473ca302d823fe5451c94741`  
-**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcritp142hec73ak1fn0`** @ `da1b12b` — least-privilege `ESCALATION_WORKER` role + M4.5 connected pipeline + all 7 Notification Centre endpoints)  
-**Production Neon DB:** **`ep-floral-block-brzj0x2l` / `ghealth`** (**Migrations `0003` & `0004` APPLIED & LIVE-RLS-VERIFIED**)
+**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcrj3eivcj2c73fcmirg`** @ `196f09a` — least-privilege `ESCALATION_WORKER` role + interactive login block + M4.5 connected pipeline + all 7 Notification Centre endpoints)  
+**Production Neon DB:** **`ep-floral-block-brzj0x2l` / `ghealth`** (**Migrations `0003`, `0004`, `0005` APPLIED & LIVE-RLS-VERIFIED**)
 
 ---
 
