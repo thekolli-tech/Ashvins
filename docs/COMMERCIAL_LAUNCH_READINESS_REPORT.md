@@ -49,8 +49,8 @@
 
 | Milestone | Scope Remaining | Est. Effort | Prompt Target |
 | :--- | :--- | :---: | :---: |
-| **Hardening Patch** | Upgrade `pnpm >= 12.10.0`, override `tar >= 7.5.19` & `js-yaml >= 4.3.3` | `0.5d` | Prompt 2 |
-| **M6 — Admin & Pharmacy Ops** | Live Admin tables (users, tickets, audit logs, analytics); Pharmacy order/fulfilment flow & prescription handoff | `10.5d` | Prompt 2 |
+| **Hardening Patch** | **`tar`/`js-yaml` DONE (`110 → 69` advisories)**; `pnpm >= 12.10.0` bump remains | `0.1d` | Prompt 3 |
+| **M6 — Admin & Pharmacy Ops** | **Backend LIVE (`0006` + 5 Admin APIs + order state machine, `72/72` tests)**; UI tabs & order routes remain | `3d` | Prompt 3 |
 | **M7 — Provider Ecosystem** | Provider onboarding API + R2 verification docs; Doctor/Clinic/Hospital/Lab portal MVP; diagnostic report upload flow | `17.5d` | Prompt 3 |
 | **M8 — Payments & Commercial 1.0** | Plans, Razorpay/payment gateway, webhook signature verification, replay protection, subscriptions, refunds, partner commissions, revenue reporting, support SLAs, DPDP legal sign-off | `8.5d+` | Prompt 4 |
 

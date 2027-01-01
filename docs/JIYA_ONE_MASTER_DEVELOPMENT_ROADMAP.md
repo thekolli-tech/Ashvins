@@ -155,6 +155,6 @@ Baseline preserved from [JIYA_ONE_MASTER_COMPLETION_AUDIT.md](./JIYA_ONE_MASTER_
 | M4 | `RD-09` | Patient booking, history, share & Guardian switcher | P1 | **PARTIAL (code complete)** | `appointments.tsx`, `medical-history.ts`, `vault.tsx`, `guardian/home.tsx` shipped; live multi-user QA pending |
 | M4.5 | `RD-09.5` | Three-Tier Notification & In-App Centre | P1 | **LIVE ON RENDER (migration `0003` applied & RLS PASS)** | `ep-floral-block-brzj0x2l/ghealth` migrated, `dep-dcrio6flot8c73f8eso0` live (`7e85df4`), live RLS isolation **PASS**; awaits cron env vars, Redmi `v0.1.19` & FCM test push |
 | M5 | `RD-10` | Jiva history, document Q&A, voice & clinical sign-off | P2 | Not started | RLS-scoped history + signed clinical review |
-| M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | Not started | Zero static placeholder KPIs |
+| M6 | `RD-11` | Admin live tables/analytics & Pharmacy orders | P2 | **IN PROGRESS (Backend + `0006` live)** | 5 Admin APIs + `pharmacy_orders` table (RLS-forced) + order state machine (`72/72` API tests PASS); UI wiring & order routes remain |
 | M7 | `RD-12` | Provider R2 onboarding & Doctor/Clinic/Lab MVP | P2 | Not started | End-to-end provider verification + visits |
 | M8 | `RD-13` | Payments, subscriptions, DPDP legal & launch ops | P2 | Not started | Live billing, invoices, legal sign-off |
