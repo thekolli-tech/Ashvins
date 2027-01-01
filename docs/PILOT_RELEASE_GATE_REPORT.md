@@ -3,8 +3,8 @@
 **Gate Date:** `2027-01-01`  
 **Repository:** `thekolli-tech/Ashvins` (`main` @ `4d1750f`; implementation commit `22d9ce0`)  
 **Android Release Candidate:** **`v0.1.19` (`versionCode: 20`)** — SHA-256 `2ac0c6ed840e8c95754e37b63ecaba31c5c46a20473ca302d823fe5451c94741`  
-**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcrio6flot8c73f8eso0`** @ `7e85df4` — includes `3576a37` M4.5 connected pipeline + all 7 Notification Centre endpoints)  
-**Production Neon DB:** **`ep-floral-block-brzj0x2l` / `ghealth`** (**Migration `0003` APPLIED & LIVE-RLS-VERIFIED**)
+**Live Render API:** `https://jiya-one-api.onrender.com/api/v1` (**`dep-dcritp142hec73ak1fn0`** @ `da1b12b` — least-privilege `ESCALATION_WORKER` role + M4.5 connected pipeline + all 7 Notification Centre endpoints)  
+**Production Neon DB:** **`ep-floral-block-brzj0x2l` / `ghealth`** (**Migrations `0003` & `0004` APPLIED & LIVE-RLS-VERIFIED**)
 
 ---
 
@@ -14,8 +14,8 @@
 | :---: | :--- | :---: | :--- |
 | 1 | **Code implementation** | **PASS** | M4.5 Steps 1–5 + M3 hardening + `v0.1.19` all committed (`22d9ce0`). API `18/18` (`60` tests), Mobile `12/12` (`53` tests), DB `schema.spec.ts` `6/6`, all `tsc`/`eslint`/`build` green. |
 | 2 | **Production database readiness** | **PASS** | Identified real JIYA ONE Neon DB **`ep-floral-block-brzj0x2l` / `ghealth`** (`ghealth_migrator`). Pre-check: `0` dupes, all 3 RLS helpers present. Applied **`0003_m4_5_notifications_foundation.sql`** atomically (`_ghealth_migrations` updated). Verified `rls_enabled=true, rls_forced=true` on all 3 tables, 5 indexes, 9 policies, `users: 23` preserved. Live rolled-back `ghealth_app` RLS test: **`PASS`** (`USER_B` `0/0/0`). |
-| 3 | **Backend deployment readiness** | **PASS** | Render **`dep-dcrio6flot8c73f8eso0`** (`7e85df4`, incl. `3576a37`) is **Live** (`1m 58s`): `/health/ready` `200`, `/health/metrics` `200`, `/notifications*` `401` (unauth/invalid), `/internal/escalations/run` `503` fail-closed, `/skydive/query` `401`. |
-| 4 | **Notification delivery readiness** | **PARTIAL** | All 6 M4.5 layers + DB migration `0003` + Render deployment **`dep-dcrio6flot8c73f8eso0`** are **live**. Remaining: set `ESCALATION_CRON_SECRET` + `ESCALATION_WORKER_USER_ID` (post-pilot: replace `ADMIN` worker role with dedicated `ESCALATION_WORKER` role), verify live authenticated `/notifications` + FCM Console push receipt. |
+| 3 | **Backend deployment readiness** | **PASS** | Render **`dep-dcritp142hec73ak1fn0`** (`da1b12b`) is **Live** (`1m 54s`): `/health/ready` `200`, `/health/metrics` `200`, `/notifications*` `401`, `/internal/escalations/run` `503` fail-closed, `/skydive/query` `401`. |
+| 4 | **Notification delivery readiness** | **PARTIAL** | All 6 M4.5 layers + migrations **`0003`/`0004`** + Render **`dep-dcritp142hec73ak1fn0`** are **live** and least-privilege RLS-verified. Remaining: provision dedicated non-login `users` row (`audit_events.actor_id` FK), set `ESCALATION_CRON_SECRET` + `ESCALATION_WORKER_USER_ID` in Render, run live HTTP sweep, and verify FCM push receipt on Redmi. |
 | 5 | **Jiva readiness** | **PARTIAL** | Render `jivaOpenAi: "configured"` + prior live `201` emergency/benign **PASS**. Vercel guest emergency guardrail (`108/112`) → **`200`**. Authenticated web chat falls back to Render (`b864c2e`). **Guest general chat returns `502`** (6d-old stale Vercel `OPENAI_API_KEY`). |
 | 6 | **Android physical QA** | **PARTIAL** | Redmi `25057RN09I` verified `v0.1.18`: in-place upgrades, `allowBackup="false"`, `POST_NOTIFICATIONS: granted=true`, single FCM token, `SCHEDULE_EXACT_ALARM: allow`, exact `window=0` firing (**`+81ms`**), auto next-day reschedule, `0` crashes. **Device currently unplugged:** `v0.1.19` install, reboot restoration, Notification Centre E2E, and Console FCM push receipt remain pending. |
 | 7 | **Security and privacy** | **PARTIAL** | Zero secrets/PHI in repo or logs; RLS forced on new tables; allowlisted deep links; `allowBackup="false"`. **Open:** Firebase key `65fc90ef...` manual rotation (`RD-02`). |
