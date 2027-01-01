@@ -11,6 +11,9 @@ import { AuditService } from '../audit/audit.service';
 import { DatabaseService } from '../database/database.service';
 import type { AuthenticatedUser, FirebaseVerifiedIdentity } from './auth.types';
 
+const RESERVED_WORKER_UID = 'internal-escalation-worker';
+const RESERVED_WORKER_PHONE = 'system-escalation-worker';
+
 @Injectable()
 export class AuthService {
   constructor(
@@ -28,6 +31,14 @@ export class AuthService {
     identity: FirebaseVerifiedIdentity,
     requestedRole?: AssignableSelfRole,
   ): Promise<AuthSessionResponse> {
+    // Defense in depth: internal service identities can NEVER authenticate interactively.
+    if (
+      identity.uid === RESERVED_WORKER_UID ||
+      identity.phoneNumber === RESERVED_WORKER_PHONE
+    ) {
+      throw new ForbiddenException('Internal service identities cannot authenticate interactively.');
+    }
+
     const db = this.dbService.getClient();
     const initialRole: AssignableSelfRole = requestedRole === 'GUARDIAN' ? 'GUARDIAN' : 'PATIENT';
 
@@ -92,6 +103,10 @@ export class AuthService {
       const activeRoles = roleRows
         .filter((r) => r.status === 'active')
         .map((r) => r.role as UserRole);
+
+      if (activeRoles.includes('ESCALATION_WORKER')) {
+        throw new ForbiddenException('Internal service identities cannot authenticate interactively.');
+      }
 
       // Set transaction-local RLS context before reading patient_profiles or writing audit_events
       await tx.execute(sql`SELECT set_config('app.user_id', ${userRow.id}, true)`);
