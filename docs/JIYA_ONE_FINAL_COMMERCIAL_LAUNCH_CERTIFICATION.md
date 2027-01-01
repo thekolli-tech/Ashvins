@@ -1,5 +1,7 @@
 # JIYA ONE — Final Commercial Launch Certification
 
+**Definitive Project Closure Report:** [JIYA_ONE_FINAL_PROJECT_CLOSURE_REPORT.md](./JIYA_ONE_FINAL_PROJECT_CLOSURE_REPORT.md) (**Engineering: COMPLETE** · **Controlled Real-User Pilot: CONDITIONAL GO** · **Public Commercial Launch: NO-GO**).
+
 **Certification Date:** `2027-01-01`  
 **Product:** **JIYA ONE** (*Care, connected.*) · **AI Companion:** **Jiva**  
 **Company:** Genemax IT Solution Private Limited  
