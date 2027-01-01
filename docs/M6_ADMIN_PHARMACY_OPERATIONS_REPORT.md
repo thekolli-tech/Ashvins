@@ -35,8 +35,8 @@ All endpoints enforce strict **`@Roles('ADMIN')`**, Zod pagination/filter valida
 - `@g-health/api`: `tsc` **PASS**, `eslint src` **PASS**, Jest **`21/21` suites, `72/72` tests PASS**, `tsc -p tsconfig.build.json` **PASS**.
 - Neon `0006_m6_pharmacy_orders.sql`: **`APPLIED_OK`**, `relrowsecurity=true`, `relforcerowsecurity=true`, 3 policies verified.
 
-## 5. Final Certification Sync (Prompt 5 of 5)
-- **Authoritative Certification:** [JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md](./JIYA_ONE_FINAL_RELEASE_CERTIFICATION.md)
-- **Live Status (`2027-01-01`):** Migration `0006_m6_pharmacy_orders.sql` verified live on `ghealth` (`relrowsecurity=true`, `relforcerowsecurity=true`). Live Render (`dep-dcrj3eivcj2c73fcmirg` @ `196f09a`) returns `HTTP 404` on `GET /api/v1/admin/users`, confirming `7cbd169` has not yet been deployed to Render.
-- **Remaining M6 Scope:** Deploy `main` (`e54fbc1`) to Render; wire Admin & Pharmacy Vite portals (`apps/admin`, `apps/pharmacy`) directly to the new live endpoints; add REST controller routes in `PartnersController` invoking `pharmacy-order-state.ts` against `pharmacy_orders`.
-- **External owner dependencies unchanged:** Render cron secrets, Vercel guest `OPENAI_API_KEY`, Redmi `v0.1.19` QA, `RD-02` key rotation, `RD-04` dedicated `ADMIN`/`PHARMACIST` accounts, `RD-06` Blaze SMS billing.
+## 5. Final Engineering Closure Sync (`89fdf23`)
+- **Authoritative Report:** [JIYA_ONE_ENGINEERING_CLOSURE_REPORT.md](./JIYA_ONE_ENGINEERING_CLOSURE_REPORT.md)
+- **Live Render Status (`2027-01-01`):** Deployed **`dep-dcrji2vb9u1s73ao5qeg`** @ **`89fdf23`**. Verified `HTTP 401` (unauth rejected) on `/admin/users`, `/admin/audit-events`, `/admin/support-tickets`, `/admin/analytics/overview`, and `/partners/:id/orders`.
+- **Implementation Complete:** Full Pharmacy Orders REST API (`pharmacy-orders.controller.ts` / `.service.ts`, `4/4` unit tests), typed `api-client` methods, and live Admin + Pharmacy Vite UI wiring (`vite build` + `eslint src` **PASS**). API total: **`25/25` suites, `86/86` tests PASS**.
+- **Remaining:** Publish updated Admin/Pharmacy static builds to Vercel; assign dedicated `ADMIN`/`PHARMACIST` accounts (`RD-04`) for live authenticated portal QA.
