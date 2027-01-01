@@ -27,11 +27,12 @@
 3. Delete the temporary child branch immediately after verification. **Never run destructive restore commands on production `ghealth`.**
 
 ## 5. Escalation Scheduler & Monitoring Configuration (`RD-07` Exact Render Env Names)
-Set these **masked** environment variables in Render Dashboard → `jiya-one-api` → Environment (never commit values):
-- `ESCALATION_CRON_SECRET` — cryptographically random 32+ byte secret.
-- `ESCALATION_WORKER_USER_ID` — UUID of the existing non-login `ESCALATION_WORKER` row in `ghealth`.
-- *(Optional)* `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — upgrades `rateLimiterMode` from `in_memory_single_instance` to distributed atomic `/multi-exec`.
-- *(Optional)* `SENTRY_DSN` — enables structured exception reporting (`sentryConfigured: true`).
+- **Automated Cron Workflow:** [.github/workflows/escalation-cron.yml](../.github/workflows/escalation-cron.yml) (`*/15 * * * *`, sends `x-cron-secret`, skips safely until secret is configured).
+- Set these **masked** environment variables in Render Dashboard → `jiya-one-api` → Environment (and copy `ESCALATION_CRON_SECRET` to GitHub repo Secrets; never commit values):
+  - `ESCALATION_CRON_SECRET` — cryptographically random 32+ byte secret.
+  - `ESCALATION_WORKER_USER_ID` — UUID of the existing non-login `ESCALATION_WORKER` row in `ghealth`.
+  - *(Optional)* `UPSTASH_REDIS_REST_URL` & `UPSTASH_REDIS_REST_TOKEN` — upgrades `rateLimiterMode` from `in_memory_single_instance` to distributed atomic `/multi-exec`.
+  - *(Optional)* `SENTRY_DSN` — enables structured exception reporting (`sentryConfigured: true`).
 
 ## 6. DPDP Act 2023 & Clinical Governance Checklist (Requires Qualified Legal / Clinical Sign-Off)
 See full checklist in [DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md](./DPDP_AND_CLINICAL_APPROVAL_CHECKLIST.md).

@@ -23,7 +23,15 @@
 
 ---
 
-## 2. Genuine External Blockers Only (No Manual Coding Remaining)
+## 3. Sprint 2 Operational Readiness Findings (`2027-01-01`)
+- **Escalation Cron Workflow Added:** [.github/workflows/escalation-cron.yml](../.github/workflows/escalation-cron.yml) (`*/15 * * * *`, uses exact `x-cron-secret` header matching `EscalationSchedulerController`, skips safely until `ESCALATION_CRON_SECRET` is configured).
+- **Live `RD-07` Probe:** `POST /api/v1/internal/escalations/run` with invalid header → **`HTTP 503`** (fail-closed while env vars unset).
+- **Dependency Audit High-Severity Triage (`0` critical):** `multer` (unused — uploads use direct R2 presigned PUT), `lodash` (via `@nestjs/swagger`), `drizzle-orm` (parameterized `sql` tagged templates only — no dynamic identifiers), `@xmldom/xmldom` (build-time Expo CLI only).
+- **Android Emulator:** `NO_EMULATOR_INSTALLED` on host machine (physical Redmi QA `RD-09` excluded/pending).
+- **Operational Readiness Assessment:**
+  - **Internal synthetic-data pilot:** **GO**
+  - **Controlled real-user pilot:** **CONDITIONAL GO** *(pending `RD-07` Render+GitHub cron secrets & `RD-04` dedicated identities)*
+  - **Public / Commercial launch:** **NO-GO** *(pending excluded areas `RD-02`, `RD-06`, `RD-09`, `RD-10`, `RD-11`, `RD-12`)*
 1. **`RD-04` (Owner Identity Provisioning — Excluded OTP Path):** `0` active `ADMIN` rows exist in `ghealth`; live authenticated portal E2E requires owner-approved dedicated `ADMIN`, `PHARMACIST`, and `PROVIDER` identities.
 2. **`RD-07` (Render Masked Secrets):** `ESCALATION_CRON_SECRET`, `ESCALATION_WORKER_USER_ID`, and optional `UPSTASH_REDIS_REST_*` / `SENTRY_DSN` are unset (endpoint fails closed with `HTTP 503`).
 3. **`RD-08` (Vercel `OPENAI_API_KEY` Refresh):** Refreshing the stale key in `thekolli/ashvins` upgrades guest benign replies from `fallback_unavailable` (`HTTP 200`) to live OpenAI inference.

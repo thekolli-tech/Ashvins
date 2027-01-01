@@ -1,0 +1,37 @@
+name: Escalation Cron Sweep
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  run-escalation-sweep:
+    name: Trigger Authenticated Escalation Sweep
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+
+    steps:
+      - name: Call internal escalation endpoint (fail-closed)
+        env:
+          ESCALATION_CRON_SECRET: ${{ secrets.ESCALATION_CRON_SECRET }}
+          API_BASE_URL: https://jiya-one-api.onrender.com/api/v1
+        run: |
+          if [ -z "$ESCALATION_CRON_SECRET" ]; then
+            echo "ESCALATION_CRON_SECRET not configured in GitHub Secrets; skipping sweep safely."
+            exit 0
+          fi
+          HTTP_CODE=$(curl -sS -o /tmp/sweep.json -w "%{http_code}" \
+            -X POST "${API_BASE_URL}/internal/escalations/run" \
+            -H "x-cron-secret: ${ESCALATION_CRON_SECRET}" \
+            -H "Content-Type: application/json" \
+            --max-time 30)
+          echo "Escalation sweep HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Sweep did not succeed (HTTP ${HTTP_CODE})."
+            exit 1
+          fi
+          cat /tmp/sweep.json
+          echo ""
