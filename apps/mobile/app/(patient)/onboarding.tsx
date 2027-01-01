@@ -81,7 +81,10 @@ export default function OnboardingScreen() {
   const [langSearch, setLangSearch] = useState('');
   const [timezone] = useState('Asia/Kolkata');
 
-  const preferredLanguage: SupportedLocale = selectedLanguage.code === 'kn' ? 'kn' : 'en';
+  const SUPPORTED_SET = new Set<SupportedLocale>(['en', 'kn', 'te', 'ta', 'hi', 'ml']);
+  const preferredLanguage: SupportedLocale = SUPPORTED_SET.has(selectedLanguage.code as SupportedLocale)
+    ? (selectedLanguage.code as SupportedLocale)
+    : 'en';
   const filteredLanguages = WORLD_LANGUAGES.filter((l) => {
     const q = langSearch.trim().toLowerCase();
     if (!q) return true;
@@ -129,10 +132,8 @@ export default function OnboardingScreen() {
         if (status.profile.dateOfBirth) {
           setDateOfBirth((prev) => prev || status.profile.dateOfBirth!);
         }
-        if (status.profile.preferredLanguage === 'kn') {
-          const kn = WORLD_LANGUAGES.find((l) => l.code === 'kn');
-          if (kn) setSelectedLanguage(kn);
-        }
+        const savedLang = WORLD_LANGUAGES.find((l) => l.code === status.profile.preferredLanguage);
+        if (savedLang) setSelectedLanguage(savedLang);
       })
       .catch(() => undefined);
     return () => {

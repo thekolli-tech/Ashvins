@@ -1,6 +1,6 @@
 export type AppEnvironment = 'development' | 'staging' | 'production';
 
-export type SupportedLocale = 'en' | 'kn';
+export type SupportedLocale = 'en' | 'kn' | 'te' | 'ta' | 'hi' | 'ml';
 
 export type UserRole =
   | 'PATIENT'

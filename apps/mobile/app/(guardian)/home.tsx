@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
-import { getMessages } from '@g-health/localization';
+import { getLanguageNativeLabel, getMessages, getNextLocale } from '@g-health/localization';
 import type { GuardianInvitationView, SupportedLocale } from '@g-health/shared-types';
 import { mobileApiClient } from '../../src/services/api';
 import { useAuth } from '../../src/services/auth-context';
@@ -74,11 +74,11 @@ export default function GuardianHomeScreen() {
       rightAction={
         <Pressable
           accessibilityRole="button"
-          onPress={() => setLocale((l) => (l === 'en' ? 'kn' : 'en'))}
+          onPress={() => setLocale((l) => getNextLocale(l))}
           style={[styles.langBtn, { backgroundColor: theme.surface, borderColor: theme.border }]}
         >
           <Text style={[styles.langText, { color: theme.text }]}>
-            {locale === 'en' ? 'ಕನ್ನಡ' : 'EN'}
+            {getLanguageNativeLabel(locale)}
           </Text>
         </Pressable>
       }

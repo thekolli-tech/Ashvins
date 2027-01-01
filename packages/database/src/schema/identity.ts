@@ -86,7 +86,7 @@ export const patientProfiles = pgTable(
   },
   (t) => [
     uniqueIndex('patient_profiles_user_id_uq').on(t.userId),
-    check('patient_profiles_lang_chk', sql`${t.preferredLanguage} IN ('en', 'kn')`),
+    check('patient_profiles_lang_chk', sql`${t.preferredLanguage} IN ('en', 'kn', 'te', 'ta', 'hi', 'ml')`),
   ],
 );
 

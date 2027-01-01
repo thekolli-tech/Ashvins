@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 export const uuidSchema = z.string().uuid();
 
-export const supportedLocaleSchema = z.enum(['en', 'kn']);
+export const supportedLocaleSchema = z.enum(['en', 'kn', 'te', 'ta', 'hi', 'ml']);
 
 export const e164PhoneSchema = z
   .string()
