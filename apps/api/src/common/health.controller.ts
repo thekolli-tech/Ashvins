@@ -88,12 +88,16 @@ export class HealthController {
     const redisConfigured = Boolean(
       process.env.UPSTASH_REDIS_REST_URL?.trim() && process.env.UPSTASH_REDIS_REST_TOKEN?.trim(),
     );
+    const escalationCronConfigured = Boolean(process.env.ESCALATION_CRON_SECRET?.trim());
+    const sentryConfigured = Boolean(process.env.SENTRY_DSN?.trim());
     return {
       timestamp: new Date().toISOString(),
       uptimeSeconds: Math.round(process.uptime()),
       memoryRssMb: Math.round((process.memoryUsage().rss / (1024 * 1024)) * 10) / 10,
       nodeVersion: process.version,
       rateLimiterMode: redisConfigured ? 'redis_distributed' : 'in_memory_single_instance',
+      escalationCronConfigured,
+      sentryConfigured,
     };
   }
 }

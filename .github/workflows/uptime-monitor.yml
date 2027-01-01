@@ -1,0 +1,39 @@
+name: Production Uptime & Health Monitor
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-production-endpoints:
+    name: Verify API & Web Portal Availability
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Check Render API readiness, metrics, and legal pages
+        run: |
+          set -euo pipefail
+          READY=$(curl -sS -o /tmp/ready.json -w "%{http_code}" https://jiya-one-api.onrender.com/api/v1/health/ready)
+          echo "GET /health/ready -> HTTP $READY"
+          test "$READY" -eq 200
+          node -e "const d = require('/tmp/ready.json'); if (d.status !== 'ready') { console.error('API not ready:', d.dependencies); process.exit(1); }"
+
+          METRICS=$(curl -sS -o /tmp/metrics.json -w "%{http_code}" https://jiya-one-api.onrender.com/api/v1/health/metrics)
+          echo "GET /health/metrics -> HTTP $METRICS"
+          test "$METRICS" -eq 200
+
+          for url in \
+            "https://jiya-one-api.onrender.com/api/v1/legal/privacy" \
+            "https://jiya-one-api.onrender.com/api/v1/legal/terms" \
+            "https://ashvins-sand.vercel.app" \
+            "https://jiya-one-admin.vercel.app" \
+            "https://jiya-one-pharmacy.vercel.app"; do
+            CODE=$(curl -sS -o /dev/null -w "%{http_code}" "$url")
+            echo "$url -> HTTP $CODE"
+            test "$CODE" -eq 200
+          done
