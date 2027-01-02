@@ -118,4 +118,16 @@ export class GuardiansController {
   ) {
     return this.guardianCareService.listCheckins(user, patientId);
   }
+
+  @Delete('patients/:patientId/medicines/:medicinePlanId')
+  @ApiOperation({
+    summary: 'Delete a patient medicine reminder (requires active link + MANAGE_REMINDERS consent)',
+  })
+  deletePatientMedicine(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('patientId', ParseUUIDPipe) patientId: string,
+    @Param('medicinePlanId', ParseUUIDPipe) medicinePlanId: string,
+  ) {
+    return this.guardianCareService.deletePatientMedicineReminder(user, patientId, medicinePlanId);
+  }
 }

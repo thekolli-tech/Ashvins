@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   and,
   appointments,
@@ -334,6 +334,85 @@ export class GuardianCareService {
           status: r.status as DailyCheckinView['status'],
           createdAt: r.createdAt.toISOString(),
         }));
+      },
+    );
+  }
+
+  /**
+   * Allows a linked family member (guardian) WITH explicit active MANAGE_REMINDERS
+   * consent to delete a patient's medicine reminder. Every deletion is audited.
+   */
+  async deletePatientMedicineReminder(
+    user: AuthenticatedUser,
+    patientId: string,
+    medicinePlanId: string,
+  ): Promise<{ deleted: true; medicinePlanId: string; patientId: string }> {
+    return this.dbService.withRls(
+      { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [] },
+      async (tx) => {
+        const [link] = await tx
+          .select({ id: guardianLinks.id })
+          .from(guardianLinks)
+          .where(
+            and(
+              eq(guardianLinks.patientId, patientId),
+              eq(guardianLinks.guardianUserId, user.id),
+              eq(guardianLinks.status, 'active'),
+            ),
+          )
+          .limit(1);
+
+        if (!link) {
+          throw new ForbiddenException(
+            'Active guardian relationship required to delete a patient medicine reminder.',
+          );
+        }
+
+        const grants = await tx
+          .select({
+            permission: consentGrants.permission,
+            status: consentGrants.status,
+            expiresAt: consentGrants.expiresAt,
+          })
+          .from(consentGrants)
+          .where(
+            and(
+              eq(consentGrants.patientId, patientId),
+              eq(consentGrants.granteeUserId, user.id),
+              eq(consentGrants.status, 'active'),
+            ),
+          );
+
+        if (evaluatePermissionStatus(grants, 'MANAGE_REMINDERS') !== 'authorized') {
+          throw new ForbiddenException(
+            'Patient has not granted MANAGE_REMINDERS permission for deleting medicine reminders.',
+          );
+        }
+
+        const [deleted] = await tx
+          .delete(medicinePlans)
+          .where(
+            and(
+              eq(medicinePlans.id, medicinePlanId),
+              eq(medicinePlans.patientId, patientId),
+            ),
+          )
+          .returning({ id: medicinePlans.id, medicineName: medicinePlans.medicineName });
+
+        if (!deleted) {
+          throw new NotFoundException('Medicine reminder not found for this patient.');
+        }
+
+        await this.auditService.recordEvent(tx, {
+          actorId: user.id,
+          patientId,
+          action: 'GUARDIAN_MEDICINE_REMINDER_DELETED',
+          resourceType: 'medicine_plan',
+          resourceId: medicinePlanId,
+          metadata: { medicineName: deleted.medicineName },
+        });
+
+        return { deleted: true, medicinePlanId, patientId };
       },
     );
   }

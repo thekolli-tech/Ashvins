@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { brandColors, fontFamilies } from '@g-health/design-tokens';
 import { getMessages } from '@g-health/localization';
 import type { GuardianInvitationView, GuardianPatientOverview } from '@g-health/shared-types';
@@ -60,6 +60,41 @@ export default function GuardianCarePlanScreen() {
     }
   };
 
+  const executeDeleteMedicine = async (medicinePlanId: string) => {
+    if (!selectedPatientId) return;
+    setError(null);
+    try {
+      await mobileApiClient.deleteGuardianPatientMedicine(selectedPatientId, medicinePlanId);
+      const refreshed = await mobileApiClient.getGuardianPatientOverview(selectedPatientId);
+      setOverview(refreshed);
+    } catch {
+      setError(
+        'Cannot delete this reminder. Ask the patient to grant MANAGE_REMINDERS permission first.',
+      );
+    }
+  };
+
+  const confirmDeleteMedicine = (medicinePlanId: string, medicineName: string) => {
+    if (Platform.OS === 'web') {
+      void executeDeleteMedicine(medicinePlanId);
+      return;
+    }
+    Alert.alert(
+      'Delete reminder?',
+      `Remove "${medicineName}" from this patient's reminders?`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            void executeDeleteMedicine(medicinePlanId);
+          },
+        },
+      ],
+    );
+  };
+
   return (
     <AppShell
       mode="guardian"
@@ -111,16 +146,26 @@ export default function GuardianCarePlanScreen() {
       {overview ? (
         <>
           <DepthCard style={styles.card}>
-            <Text style={[styles.cardTitle, { color: theme.text }]}>Medicines (Read-only)</Text>
+            <Text style={[styles.cardTitle, { color: theme.text }]}>Medicines &amp; Reminders</Text>
             {overview.permissions.medicines === 'not_shared' ? (
               <Text style={[styles.body, { color: theme.textMuted }]}>{t.guardian.notShared}</Text>
             ) : overview.medicines.length === 0 ? (
               <Text style={[styles.body, { color: theme.textMuted }]}>No medicine plans recorded.</Text>
             ) : (
               overview.medicines.map((m) => (
-                <Text key={m.id} style={[styles.body, { color: theme.text }]}>
-                  • {m.medicineName} {m.strength ?? ''} ({m.schedule.times.join(', ')})
-                </Text>
+                <View key={m.id} style={styles.medRow}>
+                  <Text style={[styles.body, { color: theme.text, flex: 1 }]}>
+                    • {m.medicineName} {m.strength ?? ''} ({m.schedule.times.join(', ')})
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete ${m.medicineName}`}
+                    onPress={() => confirmDeleteMedicine(m.id, m.medicineName)}
+                    style={styles.deleteBtn}
+                  >
+                    <Text style={styles.deleteText}>Delete</Text>
+                  </Pressable>
+                </View>
               ))
             )}
           </DepthCard>
@@ -180,4 +225,14 @@ const styles = StyleSheet.create({
   input: { minHeight: 44, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, fontFamily: fontFamilies.sans, fontSize: 14 },
   addBtn: { minHeight: 44, backgroundColor: brandColors.pulseOrange, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   addText: { fontFamily: fontFamilies.display, color: '#FFFFFF', fontWeight: '600', fontSize: 14 },
+  medRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  deleteBtn: {
+    borderWidth: 1,
+    borderColor: '#FCA5A5',
+    backgroundColor: '#FEF2F2',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  deleteText: { fontFamily: fontFamilies.display, color: '#B91C1C', fontSize: 12, fontWeight: '600' },
 });

@@ -368,6 +368,16 @@ export class GHealthApiClient {
     return this.request<GuardianPatientOverview>(`/guardians/patients/${patientId}/overview`);
   }
 
+  deleteGuardianPatientMedicine(
+    patientId: string,
+    medicinePlanId: string,
+  ): Promise<{ deleted: true; medicinePlanId: string; patientId: string }> {
+    return this.request<{ deleted: true; medicinePlanId: string; patientId: string }>(
+      `/guardians/patients/${patientId}/medicines/${medicinePlanId}`,
+      { method: 'DELETE' },
+    );
+  }
+
   listCareNotes(patientId: string): Promise<CareNoteView[]> {
     return this.request<CareNoteView[]>(`/guardians/patients/${patientId}/notes`);
   }
