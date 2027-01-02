@@ -88,8 +88,25 @@ export function App() {
   const [provCity, setProvCity] = useState('');
   const [provMsg, setProvMsg] = useState<string | null>(null);
   const [provDocs, setProvDocs] = useState<
-    Record<string, Array<{ id: string; documentCategory: string; uploadStatus: string; mimeType: string }>>
+    Record<
+      string,
+      Array<{
+        id: string;
+        documentCategory: string;
+        uploadStatus: string;
+        mimeType: string;
+        licenseNumber?: string | null;
+        issuingAuthority?: string | null;
+        expiryDate?: string | null;
+        isExpired?: boolean;
+        isExpiringSoon?: boolean;
+      }>
+    >
   >({});
+  const [licNumber, setLicNumber] = useState('');
+  const [licAuthority, setLicAuthority] = useState('');
+  const [licIssueDate, setLicIssueDate] = useState('');
+  const [licExpiryDate, setLicExpiryDate] = useState('');
   const [pricingCat, setPricingCat] = useState<'pharmacy' | 'clinic' | 'lab' | 'hospital'>('pharmacy');
   const [pricingInterval, setPricingInterval] = useState<'monthly' | 'annual'>('monthly');
 
@@ -371,6 +388,11 @@ export function App() {
         mimeType: file.type || 'application/pdf',
         fileSize: file.size,
         checksumSha256,
+        ...(licNumber.trim() ? { licenseNumber: licNumber.trim() } : {}),
+        ...(licAuthority.trim() ? { issuingAuthority: licAuthority.trim() } : {}),
+        ...(licIssueDate.trim() ? { issueDate: licIssueDate.trim() } : {}),
+        ...(licExpiryDate.trim() ? { expiryDate: licExpiryDate.trim() } : {}),
+        isMandatory: true,
       });
       const putRes = await fetch(init.uploadUrl, {
         method: 'PUT',
@@ -888,6 +910,15 @@ export function App() {
                   placeholder="Street Address"
                   className={`w-full rounded-xl border px-3 py-2 text-xs ${surface}`}
                 />
+                <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs text-slate-700">
+                  <strong>License Metadata (for document upload below):</strong> Enter license number, issuing authority, issue date, and expiry date before choosing your PDF/image file. Platform approval is an internal JIYA ONE onboarding check and does not replace government licenses.
+                  <div className="mt-2 grid gap-2 sm:grid-cols-4">
+                    <input value={licNumber} onChange={(e) => setLicNumber(e.target.value)} placeholder="License #" className={`rounded-lg border px-2.5 py-1.5 text-xs ${surface}`} />
+                    <input value={licAuthority} onChange={(e) => setLicAuthority(e.target.value)} placeholder="Issuing Authority" className={`rounded-lg border px-2.5 py-1.5 text-xs ${surface}`} />
+                    <input value={licIssueDate} onChange={(e) => setLicIssueDate(e.target.value)} placeholder="Issue (YYYY-MM-DD)" className={`rounded-lg border px-2.5 py-1.5 text-xs ${surface}`} />
+                    <input value={licExpiryDate} onChange={(e) => setLicExpiryDate(e.target.value)} placeholder="Expiry (YYYY-MM-DD)" className={`rounded-lg border px-2.5 py-1.5 text-xs ${surface}`} />
+                  </div>
+                </div>
                 <button
                   type="button"
                   disabled={!sessionUser}
@@ -938,8 +969,15 @@ export function App() {
                               className="text-[11px]"
                             />
                             {(provDocs[mp.id] ?? []).length > 0 && (
-                              <div className={`mt-1 text-[11px] ${mutedText}`}>
-                                {(provDocs[mp.id] ?? []).map((d) => `${d.documentCategory}: ${d.uploadStatus}`).join(' · ')}
+                              <div className={`mt-1 space-y-0.5 text-[11px] ${mutedText}`}>
+                                {(provDocs[mp.id] ?? []).map((d) => (
+                                  <div key={d.id}>
+                                    {d.documentCategory}: <strong>{d.uploadStatus}</strong>
+                                    {d.licenseNumber ? ` · #${d.licenseNumber}` : ''}
+                                    {d.expiryDate ? ` · exp ${d.expiryDate}` : ''}
+                                    {d.isExpired ? <span className="ml-1 font-bold text-red-600">EXPIRED</span> : d.isExpiringSoon ? <span className="ml-1 font-bold text-amber-600">EXPIRING SOON</span> : null}
+                                  </div>
+                                ))}
                               </div>
                             )}
                           </td>

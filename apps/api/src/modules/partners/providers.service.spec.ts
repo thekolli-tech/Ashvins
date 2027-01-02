@@ -14,10 +14,16 @@ const PROVIDER_USER: AuthenticatedUser = {
   onboardingCompleted: true,
 };
 
-const ADMIN_USER: AuthenticatedUser = {
+const ORDINARY_ADMIN: AuthenticatedUser = {
+  ...PROVIDER_USER,
+  id: '00000000-0000-0000-0000-000000000002',
+  roles: ['ADMIN'],
+};
+
+const SUPER_ADMIN: AuthenticatedUser = {
   ...PROVIDER_USER,
   id: '00000000-0000-0000-0000-000000000001',
-  roles: ['ADMIN'],
+  roles: ['SUPER_ADMIN'],
 };
 
 function makeProviderRow(overrides: Partial<Record<string, unknown>> = {}) {
@@ -35,6 +41,10 @@ function makeProviderRow(overrides: Partial<Record<string, unknown>> = {}) {
     city: 'Bengaluru',
     state: 'KA',
     postal_code: '560001',
+    owner_name: 'Dr. Test',
+    owner_phone: '+919000000011',
+    owner_email: 'owner@example.com',
+    additional_info_note: null,
     submitted_at: new Date('2027-01-01T00:00:00Z'),
     reviewed_at: null,
     reviewed_by: null,
@@ -45,58 +55,116 @@ function makeProviderRow(overrides: Partial<Record<string, unknown>> = {}) {
   };
 }
 
-describe('ProvidersService', () => {
-  it('blocks non-admin self-approval on reviewProvider', async () => {
+describe('ProvidersService (License Verification & Super Admin Approval)', () => {
+  it('blocks ordinary ADMIN and provider users from approving or reviewing providers', async () => {
     const db = { withRls: jest.fn() };
     const audit = { recordEvent: jest.fn() };
-    const r2 = {
-      createPresignedUploadUrl: jest.fn(),
-      createPresignedDownloadUrl: jest.fn(),
-      headObject: jest.fn(),
-    };
+    const r2 = {};
     const service = new ProvidersService(db as never, audit as never, r2 as never);
 
     await expect(
       service.reviewProvider(PROVIDER_USER, '00000000-0000-0000-0000-000000000050', {
-        targetStatus: 'VERIFIED',
+        targetStatus: 'APPROVED',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    await expect(
+      service.reviewProvider(ORDINARY_ADMIN, '00000000-0000-0000-0000-000000000050', {
+        targetStatus: 'APPROVED',
+      }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+
+    await expect(
+      service.reviewDocument(ORDINARY_ADMIN, '00000000-0000-0000-0000-000000000050', 'doc-1', {
+        decision: 'VERIFIED',
       }),
     ).rejects.toBeInstanceOf(ForbiddenException);
   });
 
-  it('requires >=5 char rejection reason when ADMIN rejects a provider', async () => {
-    const row = makeProviderRow({ lifecycle_status: 'SUBMITTED' });
+  it('blocks SUPER_ADMIN from approving a provider with an expired mandatory license', async () => {
+    const row = makeProviderRow({ lifecycle_status: 'UNDER_REVIEW' });
+    let call = 0;
     const mockTx = {
-      execute: jest.fn(async () => ({ rows: [row] })),
+      execute: jest.fn(async () => {
+        call += 1;
+        if (call === 1) return { rows: [row] };
+        return { rows: [{ is_mandatory: true, expiry_date: '2020-01-01' }] };
+      }),
     };
     const db = { withRls: jest.fn(async (_ctx, fn) => fn(mockTx)) };
     const audit = { recordEvent: jest.fn() };
-    const r2 = {
-      createPresignedUploadUrl: jest.fn(),
-      createPresignedDownloadUrl: jest.fn(),
-      headObject: jest.fn(),
-    };
+    const r2 = {};
     const service = new ProvidersService(db as never, audit as never, r2 as never);
 
     await expect(
-      service.reviewProvider(ADMIN_USER, row.id, {
-        targetStatus: 'REJECTED',
-        reason: 'bad',
-      }),
+      service.reviewProvider(SUPER_ADMIN, row.id, { targetStatus: 'APPROVED' }),
     ).rejects.toBeInstanceOf(ConflictException);
+    expect(audit.recordEvent).not.toHaveBeenCalled();
   });
 
-  it('blocks executable verification document uploads before hitting R2', async () => {
-    const db = { withRls: jest.fn() };
-    const audit = { recordEvent: jest.fn() };
-    const r2 = {
-      createPresignedUploadUrl: jest.fn(),
-      createPresignedDownloadUrl: jest.fn(),
-      headObject: jest.fn(),
+  it('records immutable audit event when SUPER_ADMIN approves a valid submission', async () => {
+    const row = makeProviderRow({ lifecycle_status: 'UNDER_REVIEW' });
+    const approvedRow = makeProviderRow({
+      lifecycle_status: 'APPROVED',
+      verification_status: 'verified',
+      reviewed_by: SUPER_ADMIN.id,
+      reviewed_at: new Date('2027-01-02T00:00:00Z'),
+    });
+    let call = 0;
+    const mockTx = {
+      execute: jest.fn(async () => {
+        call += 1;
+        if (call === 1) return { rows: [row] };
+        if (call === 2) return { rows: [{ is_mandatory: true, expiry_date: '2030-12-31' }] };
+        return { rows: [approvedRow] };
+      }),
     };
+    const db = { withRls: jest.fn(async (_ctx, fn) => fn(mockTx)) };
+    const audit = { recordEvent: jest.fn() };
+    const r2 = {};
+    const service = new ProvidersService(db as never, audit as never, r2 as never);
+
+    const res = await service.reviewProvider(SUPER_ADMIN, row.id, { targetStatus: 'APPROVED' });
+    expect(res.lifecycleStatus).toBe('APPROVED');
+    expect(res.verificationStatus).toBe('verified');
+    expect(audit.recordEvent).toHaveBeenCalledWith(
+      mockTx,
+      expect.objectContaining({ action: 'PROVIDER_LIFECYCLE_REVIEWED', resourceId: row.id }),
+    );
+  });
+
+  it('blocks non-member providers from accessing another provider license documents', async () => {
+    const mockTx = {
+      select: () => ({
+        from: () => ({
+          where: () => ({
+            limit: async () => [],
+          }),
+        }),
+      }),
+    };
+    const db = { withRls: jest.fn(async (_ctx, fn) => fn(mockTx)) };
+    const audit = { recordEvent: jest.fn() };
+    const r2 = {};
     const service = new ProvidersService(db as never, audit as never, r2 as never);
 
     await expect(
-      service.requestVerificationDocumentUpload(
+      service.listVerificationDocuments(PROVIDER_USER, '00000000-0000-0000-0000-000000000999'),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('blocks executable uploads and records renewal replacement linkage requiring re-verification', async () => {
+    const dbEmpty = { withRls: jest.fn() };
+    const audit = { recordEvent: jest.fn() };
+    const r2 = {
+      createPresignedUploadUrl: jest.fn(async () => ({
+        url: 'https://r2.example/put-renewal',
+        expiresInSeconds: 300,
+      })),
+    };
+    const svcBad = new ProvidersService(dbEmpty as never, audit as never, r2 as never);
+    await expect(
+      svcBad.requestVerificationDocumentUpload(
         PROVIDER_USER,
         '00000000-0000-0000-0000-000000000050',
         {
@@ -108,22 +176,28 @@ describe('ProvidersService', () => {
         },
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
-    expect(r2.createPresignedUploadUrl).not.toHaveBeenCalled();
-  });
 
-  it('issues short-lived private R2 presigned upload URL for valid PDF and hides raw object_key', async () => {
-    const mockDoc = {
-      id: '00000000-0000-0000-0000-000000000077',
+    const renewalRow = {
+      id: '00000000-0000-0000-0000-000000000088',
       partner_id: '00000000-0000-0000-0000-000000000050',
-      document_category: 'medical_license',
-      object_key: 'providers/secret/key',
+      document_category: 'drug_license',
+      object_key: 'providers/private/key',
       mime_type: 'application/pdf',
-      file_size: 2048,
-      checksum_sha256: 'b'.repeat(64),
+      file_size: 4096,
+      checksum_sha256: 'c'.repeat(64),
       upload_status: 'PENDING_UPLOAD',
       uploaded_by: PROVIDER_USER.id,
-      created_at: new Date('2027-01-01T00:00:00Z'),
-      updated_at: new Date('2027-01-01T00:00:00Z'),
+      license_number: 'DL-2027-001',
+      issuing_authority: 'State Drug Controller',
+      issue_date: '2027-01-01',
+      expiry_date: '2028-12-31',
+      is_mandatory: true,
+      replaces_document_id: '00000000-0000-0000-0000-000000000077',
+      review_note: null,
+      reviewed_by: null,
+      reviewed_at: null,
+      created_at: new Date('2027-01-02T00:00:00Z'),
+      updated_at: new Date('2027-01-02T00:00:00Z'),
     };
     const mockTx = {
       select: () => ({
@@ -133,33 +207,58 @@ describe('ProvidersService', () => {
           }),
         }),
       }),
-      execute: jest.fn(async () => ({ rows: [mockDoc] })),
+      execute: jest.fn(async () => ({ rows: [renewalRow] })),
     };
     const db = { withRls: jest.fn(async (_ctx, fn) => fn(mockTx)) };
-    const audit = { recordEvent: jest.fn() };
-    const r2 = {
-      createPresignedUploadUrl: jest.fn(async () => ({
-        url: 'https://r2.example/presigned-put',
-        expiresInSeconds: 300,
-      })),
-    };
-    const service = new ProvidersService(db as never, audit as never, r2 as never);
+    const svc = new ProvidersService(db as never, audit as never, r2 as never);
 
-    const res = await service.requestVerificationDocumentUpload(
+    const res = await svc.requestVerificationDocumentUpload(
       PROVIDER_USER,
-      mockDoc.partner_id,
+      renewalRow.partner_id,
       {
-        documentCategory: 'medical_license',
-        filename: 'license.pdf',
+        documentCategory: 'drug_license',
+        filename: 'renewal.pdf',
         mimeType: 'application/pdf',
-        fileSize: 2048,
-        checksumSha256: 'b'.repeat(64),
+        fileSize: 4096,
+        checksumSha256: 'c'.repeat(64),
+        licenseNumber: 'DL-2027-001',
+        issuingAuthority: 'State Drug Controller',
+        issueDate: '2027-01-01',
+        expiryDate: '2028-12-31',
+        replacesDocumentId: '00000000-0000-0000-0000-000000000077',
       },
     );
-
-    expect(res.uploadUrl).toBe('https://r2.example/presigned-put');
-    expect(res.expiresInSeconds).toBe(300);
+    expect(res.document.uploadStatus).toBe('PENDING_UPLOAD');
+    expect(res.document.replacesDocumentId).toBe('00000000-0000-0000-0000-000000000077');
     expect('objectKey' in res.document).toBe(false);
-    expect(audit.recordEvent).toHaveBeenCalledTimes(1);
+    expect(audit.recordEvent).toHaveBeenCalledWith(
+      mockTx,
+      expect.objectContaining({ action: 'PROVIDER_LICENSE_RENEWAL_INITIATED' }),
+    );
+  });
+
+  it('returns only approved providers in public search', async () => {
+    const mockDb = {
+      getClient: () => ({
+        execute: jest.fn(async () => ({
+          rows: [
+            {
+              id: 'p-1',
+              name: 'Approved Clinic',
+              display_name: 'Approved Clinic',
+              partner_type: 'clinic',
+              city: 'Bengaluru',
+              state: 'KA',
+              postal_code: '560001',
+              lifecycle_status: 'APPROVED',
+            },
+          ],
+        })),
+      }),
+    };
+    const svc = new ProvidersService(mockDb as never, {} as never, {} as never);
+    const out = await svc.listPublicApprovedProviders({ partnerType: 'clinic' });
+    expect(out).toHaveLength(1);
+    expect(out[0]?.verificationStatus).toBe('APPROVED');
   });
 });

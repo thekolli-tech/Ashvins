@@ -13,6 +13,7 @@ export const rlsSessionContextSchema = z.object({
       'HOSPITAL_STAFF',
       'LAB_STAFF',
       'ADMIN',
+      'SUPER_ADMIN',
       'SUPPORT_AGENT',
       'ESCALATION_WORKER',
     ]),

@@ -645,12 +645,24 @@ export class GHealthApiClient {
 
   reviewAdminProvider(
     partnerId: string,
-    targetStatus: 'UNDER_REVIEW' | 'VERIFIED' | 'REJECTED' | 'SUSPENDED',
+    targetStatus:
+      | 'UNDER_REVIEW'
+      | 'ADDITIONAL_INFORMATION_REQUIRED'
+      | 'APPROVED'
+      | 'VERIFIED'
+      | 'REJECTED'
+      | 'SUSPENDED'
+      | 'EXPIRED',
     reason?: string,
+    additionalInfoNote?: string,
   ): Promise<{ id: string; lifecycleStatus: string; verificationStatus: string; rejectionReason: string | null }> {
     return this.request(`/providers/${partnerId}/review`, {
       method: 'PATCH',
-      body: JSON.stringify({ targetStatus, ...(reason ? { reason } : {}) }),
+      body: JSON.stringify({
+        targetStatus,
+        ...(reason ? { reason } : {}),
+        ...(additionalInfoNote ? { additionalInfoNote } : {}),
+      }),
     });
   }
 
@@ -662,10 +674,30 @@ export class GHealthApiClient {
       mimeType: string;
       fileSize: number;
       uploadStatus: string;
+      licenseNumber: string | null;
+      issuingAuthority: string | null;
+      issueDate: string | null;
+      expiryDate: string | null;
+      isMandatory: boolean;
+      isExpired: boolean;
+      isExpiringSoon: boolean;
+      reviewNote: string | null;
       createdAt: string;
     }>
   > {
     return this.request(`/providers/${partnerId}/documents`);
+  }
+
+  reviewProviderDocument(
+    partnerId: string,
+    docId: string,
+    decision: 'VERIFIED' | 'REJECTED',
+    reviewNote?: string,
+  ): Promise<{ id: string; uploadStatus: string; reviewNote: string | null }> {
+    return this.request(`/providers/${partnerId}/documents/${docId}/review`, {
+      method: 'PATCH',
+      body: JSON.stringify({ decision, ...(reviewNote ? { reviewNote } : {}) }),
+    });
   }
 
   getProviderDocumentDownloadUrl(
@@ -754,6 +786,11 @@ export class GHealthApiClient {
       mimeType: string;
       fileSize: number;
       checksumSha256: string;
+      licenseNumber?: string;
+      issuingAuthority?: string;
+      issueDate?: string;
+      expiryDate?: string;
+      isMandatory?: boolean;
     },
   ): Promise<{
     document: { id: string; uploadStatus: string };

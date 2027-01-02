@@ -4,7 +4,6 @@ import { getMessages } from '@g-health/localization';
 import type {
   ApiHealthResponse,
   AuthUserSummary,
-  PartnerVerificationStatus,
   PartnerView,
 } from '@g-health/shared-types';
 import type { ConfirmationResult } from 'firebase/auth';
@@ -92,7 +91,21 @@ export function App() {
   const [auditError, setAuditError] = useState<string | null>(null);
 
   const [providerDocs, setProviderDocs] = useState<
-    Record<string, Array<{ id: string; documentCategory: string; mimeType: string; fileSize: number; uploadStatus: string }>>
+    Record<
+      string,
+      Array<{
+        id: string;
+        documentCategory: string;
+        mimeType: string;
+        fileSize: number;
+        uploadStatus: string;
+        licenseNumber?: string | null;
+        issuingAuthority?: string | null;
+        expiryDate?: string | null;
+        isExpired?: boolean;
+        isExpiringSoon?: boolean;
+      }>
+    >
   >({});
 
   const handleUnauthorized = useCallback(async () => {
@@ -227,17 +240,6 @@ export function App() {
     }
   }, [client]);
 
-  const handleVerify = async (id: string, status: PartnerVerificationStatus) => {
-    setActionMessage(null);
-    try {
-      await client.verifyAdminPartner(id, status, `Updated via Admin Console to ${status}`);
-      setActionMessage(`Partner updated to "${status}" (audit event recorded).`);
-      await loadPartners();
-    } catch (err: unknown) {
-      setPartnersError(err instanceof Error ? err.message : 'Verification update failed.');
-    }
-  };
-
   const loadAnalytics = useCallback(async () => {
     try {
       const data = await client.getAdminAnalyticsOverview();
@@ -308,6 +310,33 @@ export function App() {
       setProviderDocs((prev) => ({ ...prev, [partnerId]: docs }));
     } catch (err: unknown) {
       setPartnersError(err instanceof Error ? err.message : 'Unable to load provider documents.');
+    }
+  };
+
+  const handleSuperAdminReview = async (
+    id: string,
+    targetStatus: 'APPROVED' | 'REJECTED' | 'ADDITIONAL_INFORMATION_REQUIRED' | 'SUSPENDED' | 'UNDER_REVIEW',
+  ) => {
+    setActionMessage(null);
+    setPartnersError(null);
+    try {
+      const reason =
+        targetStatus === 'REJECTED'
+          ? 'Submitted license or details could not be verified. Please resubmit with valid documents.'
+          : undefined;
+      const additionalInfoNote =
+        targetStatus === 'ADDITIONAL_INFORMATION_REQUIRED'
+          ? 'Please upload clear, unexpired copies of all mandatory establishment and operating licenses.'
+          : undefined;
+      await client.reviewAdminProvider(id, targetStatus, reason, additionalInfoNote);
+      setActionMessage(`Super Admin decision saved: "${targetStatus}" (audit event recorded).`);
+      await loadPartners();
+    } catch (err: unknown) {
+      setPartnersError(
+        err instanceof Error
+          ? err.message
+          : 'Platform SUPER_ADMIN authorization is required for provider decisions.',
+      );
     }
   };
 
@@ -726,21 +755,28 @@ export function App() {
                             </button>
                             <button
                               type="button"
-                              onClick={() => void handleVerify(p.id, 'verified')}
+                              onClick={() => void handleSuperAdminReview(p.id, 'APPROVED')}
                               className="rounded-lg bg-emerald-600 px-3 py-1 text-xs font-semibold text-white"
                             >
                               Approve
                             </button>
                             <button
                               type="button"
-                              onClick={() => void handleVerify(p.id, 'rejected')}
+                              onClick={() => void handleSuperAdminReview(p.id, 'ADDITIONAL_INFORMATION_REQUIRED')}
+                              className="rounded-lg bg-amber-600 px-3 py-1 text-xs font-semibold text-white"
+                            >
+                              Request Info
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => void handleSuperAdminReview(p.id, 'REJECTED')}
                               className="rounded-lg bg-red-600 px-3 py-1 text-xs font-semibold text-white"
                             >
                               Reject
                             </button>
                             <button
                               type="button"
-                              onClick={() => void handleVerify(p.id, 'suspended')}
+                              onClick={() => void handleSuperAdminReview(p.id, 'SUSPENDED')}
                               className="rounded-lg bg-slate-600 px-3 py-1 text-xs font-semibold text-white"
                             >
                               Suspend

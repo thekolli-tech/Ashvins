@@ -13,6 +13,9 @@ import { DatabaseService } from '../database/database.service';
 import { R2StorageService } from '../health-documents/r2-storage.service';
 import {
   assertValidProviderTransition,
+  hasExpiredMandatoryLicense,
+  isLicenseExpired,
+  isLicenseExpiringSoon,
   validateVerificationDocumentMeta,
   type ProviderLifecycleStatus,
 } from './provider-lifecycle';
@@ -33,6 +36,10 @@ export interface ProviderProfileView {
   city: string | null;
   state: string | null;
   postalCode: string | null;
+  ownerName: string | null;
+  ownerPhone: string | null;
+  ownerEmail: string | null;
+  additionalInfoNote: string | null;
   submittedAt: string | null;
   reviewedAt: string | null;
   reviewedBy: string | null;
@@ -50,6 +57,17 @@ export interface ProviderDocView {
   checksumSha256: string;
   uploadStatus: string;
   uploadedBy: string;
+  licenseNumber: string | null;
+  issuingAuthority: string | null;
+  issueDate: string | null;
+  expiryDate: string | null;
+  isMandatory: boolean;
+  replacesDocumentId: string | null;
+  isExpired: boolean;
+  isExpiringSoon: boolean;
+  reviewNote: string | null;
+  reviewedBy: string | null;
+  reviewedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -68,6 +86,10 @@ interface RawProviderRow {
   city: string | null;
   state: string | null;
   postal_code: string | null;
+  owner_name: string | null;
+  owner_phone: string | null;
+  owner_email: string | null;
+  additional_info_note: string | null;
   submitted_at: Date | string | null;
   reviewed_at: Date | string | null;
   reviewed_by: string | null;
@@ -86,21 +108,40 @@ interface RawDocRow {
   checksum_sha256: string;
   upload_status: string;
   uploaded_by: string;
+  license_number: string | null;
+  issuing_authority: string | null;
+  issue_date: Date | string | null;
+  expiry_date: Date | string | null;
+  is_mandatory: boolean | null;
+  replaces_document_id: string | null;
+  review_note: string | null;
+  reviewed_by: string | null;
+  reviewed_at: Date | string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
 
 function getRows<T>(result: unknown): T[] {
   if (Array.isArray(result)) return result as T[];
-  if (result && typeof result === 'object' && 'rows' in result && Array.isArray((result as { rows: unknown[] }).rows)) {
+  if (
+    result &&
+    typeof result === 'object' &&
+    'rows' in result &&
+    Array.isArray((result as { rows: unknown[] }).rows)
+  ) {
     return (result as { rows: T[] }).rows;
   }
   return [];
 }
 
-function toIso(value: Date | string | null): string | null {
+function toIso(value: Date | string | null | undefined): string | null {
   if (!value) return null;
   return value instanceof Date ? value.toISOString() : String(value);
+}
+
+function toDateOnly(value: Date | string | null | undefined): string | null {
+  if (!value) return null;
+  return value instanceof Date ? value.toISOString().slice(0, 10) : String(value).slice(0, 10);
 }
 
 function toProviderView(row: RawProviderRow): ProviderProfileView {
@@ -118,6 +159,10 @@ function toProviderView(row: RawProviderRow): ProviderProfileView {
     city: row.city,
     state: row.state,
     postalCode: row.postal_code,
+    ownerName: row.owner_name ?? null,
+    ownerPhone: row.owner_phone ?? null,
+    ownerEmail: row.owner_email ?? null,
+    additionalInfoNote: row.additional_info_note ?? null,
     submittedAt: toIso(row.submitted_at),
     reviewedAt: toIso(row.reviewed_at),
     reviewedBy: row.reviewed_by,
@@ -129,6 +174,7 @@ function toProviderView(row: RawProviderRow): ProviderProfileView {
 
 function toDocView(row: RawDocRow): ProviderDocView {
   // Never expose raw private objectKey to clients
+  const isMandatory = Boolean(row.is_mandatory ?? true);
   return {
     id: row.id,
     partnerId: row.partner_id,
@@ -138,6 +184,17 @@ function toDocView(row: RawDocRow): ProviderDocView {
     checksumSha256: row.checksum_sha256,
     uploadStatus: row.upload_status,
     uploadedBy: row.uploaded_by,
+    licenseNumber: row.license_number ?? null,
+    issuingAuthority: row.issuing_authority ?? null,
+    issueDate: toDateOnly(row.issue_date),
+    expiryDate: toDateOnly(row.expiry_date),
+    isMandatory,
+    replacesDocumentId: row.replaces_document_id ?? null,
+    isExpired: isLicenseExpired(row.expiry_date),
+    isExpiringSoon: isLicenseExpiringSoon(row.expiry_date, 30),
+    reviewNote: row.review_note ?? null,
+    reviewedBy: row.reviewed_by ?? null,
+    reviewedAt: toIso(row.reviewed_at),
     createdAt: toIso(row.created_at) ?? '',
     updatedAt: toIso(row.updated_at) ?? '',
   };
@@ -145,11 +202,13 @@ function toDocView(row: RawDocRow): ProviderDocView {
 
 function mapLifecycleToLegacyVerification(lifecycle: ProviderLifecycleStatus): string {
   switch (lifecycle) {
+    case 'APPROVED':
     case 'VERIFIED':
       return 'verified';
     case 'REJECTED':
       return 'rejected';
     case 'SUSPENDED':
+    case 'EXPIRED':
       return 'suspended';
     default:
       return 'pending';
@@ -164,12 +223,16 @@ export class ProvidersService {
     private readonly r2Storage: R2StorageService,
   ) {}
 
-  private async assertMemberOrAdmin(
+  private hasSuperAdmin(user: AuthenticatedUser): boolean {
+    return user.roles.includes('SUPER_ADMIN');
+  }
+
+  private async assertMemberOrSuperAdmin(
     tx: Parameters<Parameters<DatabaseService['withRls']>[1]>[0],
     user: AuthenticatedUser,
     partnerId: string,
   ): Promise<void> {
-    if (user.roles.includes('ADMIN')) return;
+    if (this.hasSuperAdmin(user)) return;
     const [member] = await tx
       .select({ id: partnerMembers.id })
       .from(partnerMembers)
@@ -183,8 +246,54 @@ export class ProvidersService {
       .limit(1);
 
     if (!member) {
-      throw new ForbiddenException('Active provider membership or ADMIN role is required.');
+      throw new ForbiddenException(
+        'Active provider membership or Platform SUPER_ADMIN role is required.',
+      );
     }
+  }
+
+  /**
+   * Public discovery search — STRICTLY returns only APPROVED / VERIFIED providers.
+   * Unapproved, draft, submitted, rejected, suspended, and expired providers NEVER appear.
+   */
+  async listPublicApprovedProviders(filter?: { partnerType?: ProviderType; city?: string }) {
+    const db = this.dbService.getClient();
+    const res = await db.execute(
+      sql`
+        SELECT id, name, display_name, partner_type, city, state, postal_code, lifecycle_status
+        FROM partners
+        WHERE lifecycle_status IN ('APPROVED', 'VERIFIED')
+        ORDER BY display_name ASC NULLS LAST, name ASC
+        LIMIT 100
+      `,
+    );
+    const rows = getRows<{
+      id: string;
+      name: string;
+      display_name: string | null;
+      partner_type: string;
+      city: string | null;
+      state: string | null;
+      postal_code: string | null;
+      lifecycle_status: string;
+    }>(res);
+
+    return rows
+      .filter((r) => !filter?.partnerType || r.partner_type === filter.partnerType)
+      .filter(
+        (r) =>
+          !filter?.city ||
+          (r.city ?? '').toLowerCase().includes(filter.city.trim().toLowerCase()),
+      )
+      .map((r) => ({
+        id: r.id,
+        name: r.display_name ?? r.name,
+        partnerType: r.partner_type as ProviderType,
+        city: r.city,
+        state: r.state,
+        postalCode: r.postal_code,
+        verificationStatus: 'APPROVED' as const,
+      }));
   }
 
   async listMyProviders(user: AuthenticatedUser): Promise<ProviderProfileView[]> {
@@ -205,16 +314,22 @@ export class ProvidersService {
     );
   }
 
-  async listAllProvidersForAdmin(user: AuthenticatedUser): Promise<ProviderProfileView[]> {
-    if (!user.roles.includes('ADMIN')) {
-      throw new ForbiddenException('ADMIN role required.');
+  async listAllProvidersForSuperAdmin(
+    user: AuthenticatedUser,
+    statusFilter?: ProviderLifecycleStatus,
+  ): Promise<ProviderProfileView[]> {
+    if (!this.hasSuperAdmin(user)) {
+      throw new ForbiddenException(
+        'Platform SUPER_ADMIN role is required to inspect provider verification applications.',
+      );
     }
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [] },
       async (tx) => {
-        const res = await tx.execute(
-          sql`SELECT * FROM partners ORDER BY created_at DESC LIMIT 100`,
-        );
+        const query = statusFilter
+          ? sql`SELECT * FROM partners WHERE lifecycle_status = ${statusFilter} ORDER BY created_at DESC LIMIT 100`
+          : sql`SELECT * FROM partners ORDER BY created_at DESC LIMIT 100`;
+        const res = await tx.execute(query);
         return getRows<RawProviderRow>(res).map(toProviderView);
       },
     );
@@ -233,6 +348,9 @@ export class ProvidersService {
       city?: string;
       state?: string;
       postalCode?: string;
+      ownerName?: string;
+      ownerPhone?: string;
+      ownerEmail?: string;
     },
   ): Promise<ProviderProfileView> {
     return this.dbService.withRls(
@@ -260,7 +378,8 @@ export class ProvidersService {
             INSERT INTO partners (
               name, display_name, partner_type, registration_number,
               verification_status, lifecycle_status,
-              contact_phone, contact_email, address_line, city, state, postal_code
+              contact_phone, contact_email, address_line, city, state, postal_code,
+              owner_name, owner_phone, owner_email
             ) VALUES (
               ${input.name},
               ${input.displayName ?? input.name},
@@ -273,7 +392,10 @@ export class ProvidersService {
               ${input.addressLine ?? null},
               ${input.city ?? null},
               ${input.state ?? null},
-              ${input.postalCode ?? null}
+              ${input.postalCode ?? null},
+              ${input.ownerName ?? null},
+              ${input.ownerPhone ?? null},
+              ${input.ownerEmail ?? null}
             )
             RETURNING *
           `,
@@ -312,12 +434,15 @@ export class ProvidersService {
       city?: string;
       state?: string;
       postalCode?: string;
+      ownerName?: string;
+      ownerPhone?: string;
+      ownerEmail?: string;
     },
   ): Promise<ProviderProfileView> {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
 
         const res = await tx.execute(
           sql`
@@ -330,6 +455,9 @@ export class ProvidersService {
               city = COALESCE(${input.city ?? null}, city),
               state = COALESCE(${input.state ?? null}, state),
               postal_code = COALESCE(${input.postalCode ?? null}, postal_code),
+              owner_name = COALESCE(${input.ownerName ?? null}, owner_name),
+              owner_phone = COALESCE(${input.ownerPhone ?? null}, owner_phone),
+              owner_email = COALESCE(${input.ownerEmail ?? null}, owner_email),
               updated_at = now()
             WHERE id = ${partnerId}::uuid
             RETURNING *
@@ -355,7 +483,7 @@ export class ProvidersService {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
 
         const curRes = await tx.execute(
           sql`SELECT * FROM partners WHERE id = ${partnerId}::uuid LIMIT 1`,
@@ -367,7 +495,7 @@ export class ProvidersService {
         assertValidProviderTransition({
           from,
           to: 'SUBMITTED',
-          isAdmin: user.roles.includes('ADMIN'),
+          isSuperAdmin: this.hasSuperAdmin(user),
         });
 
         const updRes = await tx.execute(
@@ -377,6 +505,7 @@ export class ProvidersService {
                 verification_status = 'pending',
                 submitted_at = now(),
                 rejection_reason = NULL,
+                additional_info_note = NULL,
                 updated_at = now()
             WHERE id = ${partnerId}::uuid
             RETURNING *
@@ -407,6 +536,12 @@ export class ProvidersService {
       mimeType: string;
       fileSize: number;
       checksumSha256: string;
+      licenseNumber?: string;
+      issuingAuthority?: string;
+      issueDate?: string;
+      expiryDate?: string;
+      isMandatory?: boolean;
+      replacesDocumentId?: string;
     },
   ): Promise<{ document: ProviderDocView; uploadUrl: string; expiresInSeconds: number }> {
     const check = validateVerificationDocumentMeta({
@@ -421,7 +556,7 @@ export class ProvidersService {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
 
         const docId = randomUUID();
         const objectKey = `providers/${partnerId}/verification/${docId}`;
@@ -436,7 +571,9 @@ export class ProvidersService {
           sql`
             INSERT INTO provider_verification_documents (
               id, partner_id, document_category, object_key,
-              mime_type, file_size, checksum_sha256, upload_status, uploaded_by
+              mime_type, file_size, checksum_sha256, upload_status, uploaded_by,
+              license_number, issuing_authority, issue_date, expiry_date,
+              is_mandatory, replaces_document_id
             ) VALUES (
               ${docId}::uuid,
               ${partnerId}::uuid,
@@ -446,7 +583,13 @@ export class ProvidersService {
               ${input.fileSize},
               ${input.checksumSha256},
               'PENDING_UPLOAD',
-              ${user.id}::uuid
+              ${user.id}::uuid,
+              ${input.licenseNumber ?? null},
+              ${input.issuingAuthority ?? null},
+              ${input.issueDate ?? null}::date,
+              ${input.expiryDate ?? null}::date,
+              ${input.isMandatory ?? true},
+              ${input.replacesDocumentId ?? null}::uuid
             )
             RETURNING *
           `,
@@ -456,10 +599,17 @@ export class ProvidersService {
 
         await this.auditService.recordEvent(tx, {
           actorId: user.id,
-          action: 'PROVIDER_DOC_UPLOAD_INITIATED',
+          action: input.replacesDocumentId
+            ? 'PROVIDER_LICENSE_RENEWAL_INITIATED'
+            : 'PROVIDER_DOC_UPLOAD_INITIATED',
           resourceType: 'provider_verification_document',
           resourceId: created.id,
-          metadata: { partnerId, category: input.documentCategory, mimeType: input.mimeType },
+          metadata: {
+            partnerId,
+            category: input.documentCategory,
+            mimeType: input.mimeType,
+            replacesDocumentId: input.replacesDocumentId ?? null,
+          },
         });
 
         return {
@@ -479,7 +629,7 @@ export class ProvidersService {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
 
         const res = await tx.execute(
           sql`SELECT * FROM provider_verification_documents WHERE id = ${docId}::uuid AND partner_id = ${partnerId}::uuid LIMIT 1`,
@@ -523,7 +673,7 @@ export class ProvidersService {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
         const res = await tx.execute(
           sql`SELECT * FROM provider_verification_documents WHERE partner_id = ${partnerId}::uuid ORDER BY created_at DESC`,
         );
@@ -540,7 +690,7 @@ export class ProvidersService {
     return this.dbService.withRls(
       { userId: user.id, userPhone: user.phone, roles: user.roles, partnerIds: [partnerId] },
       async (tx) => {
-        await this.assertMemberOrAdmin(tx, user, partnerId);
+        await this.assertMemberOrSuperAdmin(tx, user, partnerId);
         const res = await tx.execute(
           sql`SELECT * FROM provider_verification_documents WHERE id = ${docId}::uuid AND partner_id = ${partnerId}::uuid LIMIT 1`,
         );
@@ -562,18 +712,83 @@ export class ProvidersService {
     );
   }
 
-  async reviewProvider(
-    adminUser: AuthenticatedUser,
+  async reviewDocument(
+    superAdminUser: AuthenticatedUser,
     partnerId: string,
-    input: { targetStatus: ProviderLifecycleStatus; reason?: string },
-  ): Promise<ProviderProfileView> {
-    const isAdmin = adminUser.roles.includes('ADMIN');
-    if (!isAdmin) {
-      throw new ForbiddenException('Only an authorized ADMIN reviewer may review providers.');
+    docId: string,
+    input: { decision: 'VERIFIED' | 'REJECTED'; reviewNote?: string },
+  ): Promise<ProviderDocView> {
+    if (!this.hasSuperAdmin(superAdminUser)) {
+      throw new ForbiddenException(
+        'Only an authorized Platform SUPER_ADMIN may verify or reject license documents.',
+      );
+    }
+    if (input.decision === 'REJECTED' && (!input.reviewNote || input.reviewNote.trim().length < 5)) {
+      throw new BadRequestException('A review note (at least 5 characters) is required when rejecting a license.');
     }
 
     return this.dbService.withRls(
-      { userId: adminUser.id, userPhone: adminUser.phone, roles: adminUser.roles, partnerIds: [] },
+      {
+        userId: superAdminUser.id,
+        userPhone: superAdminUser.phone,
+        roles: superAdminUser.roles,
+        partnerIds: [],
+      },
+      async (tx) => {
+        const updRes = await tx.execute(
+          sql`
+            UPDATE provider_verification_documents
+            SET upload_status = ${input.decision},
+                review_note = ${input.reviewNote ?? null},
+                reviewed_by = ${superAdminUser.id}::uuid,
+                reviewed_at = now(),
+                updated_at = now()
+            WHERE id = ${docId}::uuid AND partner_id = ${partnerId}::uuid
+            RETURNING *
+          `,
+        );
+        const updated = getRows<RawDocRow>(updRes)[0];
+        if (!updated) throw new NotFoundException('Verification document not found.');
+
+        await this.auditService.recordEvent(tx, {
+          actorId: superAdminUser.id,
+          action: 'PROVIDER_LICENSE_REVIEWED',
+          resourceType: 'provider_verification_document',
+          resourceId: docId,
+          metadata: {
+            partnerId,
+            decision: input.decision,
+            ...(input.reviewNote ? { reviewNote: input.reviewNote } : {}),
+          },
+        });
+
+        return toDocView(updated);
+      },
+    );
+  }
+
+  async reviewProvider(
+    superAdminUser: AuthenticatedUser,
+    partnerId: string,
+    input: {
+      targetStatus: ProviderLifecycleStatus;
+      reason?: string;
+      additionalInfoNote?: string;
+    },
+  ): Promise<ProviderProfileView> {
+    if (!this.hasSuperAdmin(superAdminUser)) {
+      throw new ForbiddenException(
+        'Only an authorized Platform SUPER_ADMIN may review, approve, reject, or suspend providers.',
+      );
+    }
+
+    return this.dbService.withRls(
+      {
+        userId: superAdminUser.id,
+        userPhone: superAdminUser.phone,
+        roles: superAdminUser.roles,
+        partnerIds: [],
+      },
       async (tx) => {
         const curRes = await tx.execute(
           sql`SELECT * FROM partners WHERE id = ${partnerId}::uuid LIMIT 1`,
@@ -585,9 +800,28 @@ export class ProvidersService {
         assertValidProviderTransition({
           from,
           to: input.targetStatus,
-          isAdmin: true,
+          isSuperAdmin: true,
           rejectionReason: input.reason,
+          additionalInfoNote: input.additionalInfoNote,
         });
+
+        // Prevent approving providers with expired mandatory licenses
+        if (input.targetStatus === 'APPROVED' || input.targetStatus === 'VERIFIED') {
+          const docsRes = await tx.execute(
+            sql`SELECT is_mandatory, expiry_date FROM provider_verification_documents WHERE partner_id = ${partnerId}::uuid`,
+          );
+          const docs = getRows<{ is_mandatory: boolean | null; expiry_date: Date | string | null }>(
+            docsRes,
+          ).map((d) => ({
+            isMandatory: Boolean(d.is_mandatory ?? true),
+            expiryDate: d.expiry_date,
+          }));
+          if (hasExpiredMandatoryLicense(docs)) {
+            throw new ConflictException(
+              'Cannot approve provider: one or more mandatory licenses have expired.',
+            );
+          }
+        }
 
         const legacyStatus = mapLifecycleToLegacyVerification(input.targetStatus);
         const updRes = await tx.execute(
@@ -596,8 +830,9 @@ export class ProvidersService {
             SET lifecycle_status = ${input.targetStatus},
                 verification_status = ${legacyStatus},
                 reviewed_at = now(),
-                reviewed_by = ${adminUser.id}::uuid,
+                reviewed_by = ${superAdminUser.id}::uuid,
                 rejection_reason = ${input.targetStatus === 'REJECTED' ? (input.reason ?? null) : null},
+                additional_info_note = ${input.targetStatus === 'ADDITIONAL_INFORMATION_REQUIRED' ? (input.additionalInfoNote ?? null) : null},
                 updated_at = now()
             WHERE id = ${partnerId}::uuid
             RETURNING *
@@ -607,7 +842,7 @@ export class ProvidersService {
         if (!updated) throw new NotFoundException('Provider not found.');
 
         await this.auditService.recordEvent(tx, {
-          actorId: adminUser.id,
+          actorId: superAdminUser.id,
           action: 'PROVIDER_LIFECYCLE_REVIEWED',
           resourceType: 'partner',
           resourceId: partnerId,
@@ -616,6 +851,7 @@ export class ProvidersService {
             to: input.targetStatus,
             verificationStatus: legacyStatus,
             ...(input.reason ? { reason: input.reason } : {}),
+            ...(input.additionalInfoNote ? { additionalInfoNote: input.additionalInfoNote } : {}),
           },
         });
 

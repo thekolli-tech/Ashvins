@@ -11,6 +11,7 @@ export type UserRole =
   | 'HOSPITAL_STAFF'
   | 'LAB_STAFF'
   | 'ADMIN'
+  | 'SUPER_ADMIN'
   | 'SUPPORT_AGENT'
   | 'ESCALATION_WORKER';
 

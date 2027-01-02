@@ -4,43 +4,75 @@ export const PROVIDER_LIFECYCLE_STATUSES = [
   'DRAFT',
   'SUBMITTED',
   'UNDER_REVIEW',
+  'ADDITIONAL_INFORMATION_REQUIRED',
+  'APPROVED',
   'VERIFIED',
   'REJECTED',
   'SUSPENDED',
+  'EXPIRED',
 ] as const;
 
 export type ProviderLifecycleStatus = (typeof PROVIDER_LIFECYCLE_STATUSES)[number];
+
+export const PUBLIC_DISCOVERABLE_STATUSES: readonly ProviderLifecycleStatus[] = [
+  'APPROVED',
+  'VERIFIED',
+];
 
 export const ALLOWED_PROVIDER_TRANSITIONS: Record<
   ProviderLifecycleStatus,
   readonly ProviderLifecycleStatus[]
 > = {
   DRAFT: ['SUBMITTED'],
-  SUBMITTED: ['UNDER_REVIEW', 'VERIFIED', 'REJECTED'],
-  UNDER_REVIEW: ['VERIFIED', 'REJECTED'],
-  VERIFIED: ['SUSPENDED'],
+  SUBMITTED: [
+    'UNDER_REVIEW',
+    'ADDITIONAL_INFORMATION_REQUIRED',
+    'APPROVED',
+    'VERIFIED',
+    'REJECTED',
+  ],
+  UNDER_REVIEW: [
+    'ADDITIONAL_INFORMATION_REQUIRED',
+    'APPROVED',
+    'VERIFIED',
+    'REJECTED',
+    'EXPIRED',
+  ],
+  ADDITIONAL_INFORMATION_REQUIRED: ['SUBMITTED', 'UNDER_REVIEW', 'REJECTED'],
+  APPROVED: ['SUSPENDED', 'EXPIRED'],
+  VERIFIED: ['SUSPENDED', 'EXPIRED'],
   REJECTED: ['DRAFT', 'SUBMITTED'],
-  SUSPENDED: ['VERIFIED'],
+  SUSPENDED: ['APPROVED', 'VERIFIED', 'UNDER_REVIEW'],
+  EXPIRED: ['SUBMITTED', 'UNDER_REVIEW'],
 };
 
-const ADMIN_ONLY_TARGETS = new Set<ProviderLifecycleStatus>([
+const SUPER_ADMIN_ONLY_TARGETS = new Set<ProviderLifecycleStatus>([
   'UNDER_REVIEW',
+  'ADDITIONAL_INFORMATION_REQUIRED',
+  'APPROVED',
   'VERIFIED',
   'REJECTED',
   'SUSPENDED',
+  'EXPIRED',
 ]);
+
+export function isProviderPubliclyDiscoverable(status: ProviderLifecycleStatus): boolean {
+  return PUBLIC_DISCOVERABLE_STATUSES.includes(status);
+}
 
 export function assertValidProviderTransition(params: {
   from: ProviderLifecycleStatus;
   to: ProviderLifecycleStatus;
-  isAdmin: boolean;
+  isSuperAdmin: boolean;
+  isAdmin?: boolean;
   rejectionReason?: string;
+  additionalInfoNote?: string;
 }): void {
   if (params.from === params.to) return;
 
-  if (ADMIN_ONLY_TARGETS.has(params.to) && !params.isAdmin) {
+  if (SUPER_ADMIN_ONLY_TARGETS.has(params.to) && !params.isSuperAdmin) {
     throw new ForbiddenException(
-      `Only an authorized ADMIN reviewer may transition a provider to ${params.to}.`,
+      `Only an authorized Platform SUPER_ADMIN may transition a provider to ${params.to}. Ordinary administrators cannot approve or reject providers.`,
     );
   }
 
@@ -53,6 +85,43 @@ export function assertValidProviderTransition(params: {
   if (params.to === 'REJECTED' && (!params.rejectionReason || params.rejectionReason.trim().length < 5)) {
     throw new ConflictException('A rejection reason (at least 5 characters) is required.');
   }
+
+  if (
+    params.to === 'ADDITIONAL_INFORMATION_REQUIRED' &&
+    (!params.additionalInfoNote || params.additionalInfoNote.trim().length < 5)
+  ) {
+    throw new ConflictException('Please specify which additional information or documents are required.');
+  }
+}
+
+export function isLicenseExpired(expiryDate: string | Date | null | undefined, now = new Date()): boolean {
+  if (!expiryDate) return false;
+  const parsed = expiryDate instanceof Date ? expiryDate : new Date(expiryDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  // Treat expiry_date as valid through the end of that UTC calendar day
+  const endOfDay = new Date(
+    Date.UTC(parsed.getUTCFullYear(), parsed.getUTCMonth(), parsed.getUTCDate(), 23, 59, 59, 999),
+  );
+  return now.getTime() > endOfDay.getTime();
+}
+
+export function isLicenseExpiringSoon(
+  expiryDate: string | Date | null | undefined,
+  windowDays = 30,
+  now = new Date(),
+): boolean {
+  if (!expiryDate || isLicenseExpired(expiryDate, now)) return false;
+  const parsed = expiryDate instanceof Date ? expiryDate : new Date(expiryDate);
+  if (Number.isNaN(parsed.getTime())) return false;
+  const diffMs = parsed.getTime() - now.getTime();
+  return diffMs <= windowDays * 24 * 60 * 60 * 1000;
+}
+
+export function hasExpiredMandatoryLicense(
+  docs: ReadonlyArray<{ isMandatory: boolean; expiryDate: string | Date | null | undefined }>,
+  now = new Date(),
+): boolean {
+  return docs.some((doc) => doc.isMandatory && isLicenseExpired(doc.expiryDate, now));
 }
 
 export const ALLOWED_VERIFICATION_MIME_TYPES = new Set([
